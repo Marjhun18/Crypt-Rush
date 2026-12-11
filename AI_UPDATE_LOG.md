@@ -206,3 +206,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` - added a 40-second SWARM twist that doubles spawn pressure and halves regular enemy HP; Infinity's spawn cap still applies. Infinity now alternates SWARM and FAST ROUND on twist rounds.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: playtest SWARM at low and capped Infinity spawn rates; adjust pacing if needed.
+
+### 2026-12-11 - Guaranteed Infinity boss spawns at the enemy cap
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/world.py` and `ROLE3_ENEMIES_BOSSES_MODES.md` - queue boss rounds, free a slot by removing the farthest regular enemy if the 170-enemy cap is full, and award the free card only after the boss spawns.
+- Validation: forced a full-cap boss round and confirmed the boss and card appeared while live enemies stayed capped at 170; a headless Standard run reached Lich victory at 241.5 s; a headless 20-minute Infinity run reached round 20 and spawned all four scheduled bosses without exceptions. Infinity damage was disabled for the stress run. Update-only timing in a repeat run: mean 0.304 ms, p95 0.438 ms, p99 0.582 ms, max 1.686 ms. Rendering and device performance were not measured.
+- Follow-up: verify normal-player balance and performance on an Android device; an earlier instrumented stress pass had a transient 16.89 ms update spike, not repeated in the timing pass.

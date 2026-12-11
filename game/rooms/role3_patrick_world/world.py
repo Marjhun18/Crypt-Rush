@@ -61,6 +61,7 @@ class WorldMixin:
         self.active_twist = None
         self.twist_timer = 0.0
         self.boss = None
+        self.boss_queue = []
         self.end_timer = None
         self.dying = False
         self.won = False
@@ -157,6 +158,7 @@ class WorldMixin:
             return
         if self.mode == "infinity":
             self.update_infinity_round()
+            self.spawn_queued_boss()
             inf = MODES["infinity"]
             rate = 1.0 + 0.12 * self.infinity_round
         else:
@@ -199,11 +201,26 @@ class WorldMixin:
                 boss_id = boss_ids[(round_no // config["boss_every"] - 1) % len(boss_ids)]
                 boss = BOSSES[boss_id]
                 banner_parts.append("BOSS: " + boss["name"])
-                if len(self.enemies) < MAX_ENEMIES + 20:
-                    self.boss = self.spawn_enemy(boss["enemy_kind"], *self.ring_pos(150),
-                                                 boss_id=boss_id)
-                self.pending += 1
+                self.boss_queue.append(boss_id)
             self.show_banner(" ".join(banner_parts), YELLOW)
+
+    def spawn_queued_boss(self):
+        if not self.boss_queue:
+            return
+        live_count = sum(not enemy.dead for enemy in self.enemies)
+        if live_count >= MAX_ENEMIES + 20:
+            regulars = [enemy for enemy in self.enemies
+                        if not enemy.dead and enemy.kind != "boss"]
+            if not regulars:
+                return
+            regular = max(regulars, key=lambda enemy: math.hypot(
+                enemy.x - self.p.x, enemy.y - self.p.y))
+            regular.dead = True
+        boss_id = self.boss_queue.pop(0)
+        boss = BOSSES[boss_id]
+        self.boss = self.spawn_enemy(boss["enemy_kind"], *self.ring_pos(150),
+                                     boss_id=boss_id)
+        self.pending += 1
 
     def start_twist(self, twist_id, show_banner=True):
         twist = TWISTS[twist_id]

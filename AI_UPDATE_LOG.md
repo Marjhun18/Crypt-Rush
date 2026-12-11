@@ -161,3 +161,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `data/enemies.py`, `data/bosses.py`, `enemy.py`, `world.py`, `game/art.py`, `role4_marjhun_integration/ui.py`, and this brief — added the ranged Shooter with a first-seen banner and 0.55 s firing telegraph, visible FAST ROUND timer/tint, a 120-bullet cap, and a phase-2 telegraphed Lich charge.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: playtest the Shooter/twist/boss charge and tune balance. `Game.emit` remains absent, so conditional gameplay hooks are dormant.
+
+### 2026-12-11 — Keep responsive UI proportions across aspect ratios
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — size the dynamic world canvas from a stable 320x180 minimum logical viewport: landscape expands width while keeping 180 logical height; portrait expands height while keeping 320 logical width. Prevents short-wide windows from compressing the title/menu layout while preserving full-window playfield coverage.
+- Validation: compileall passed; draw/present checks passed at 1330x490 (489x180 logical) and 720x1280 (320x569 logical).
+- Follow-up: visually inspect menu/HUD at additional phone sizes and verify gameplay on device.

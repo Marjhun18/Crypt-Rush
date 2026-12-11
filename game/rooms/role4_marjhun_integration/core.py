@@ -50,7 +50,13 @@ class CoreMixin:
 
     def resize_playfield(self, ww, wh):
         old_w, old_h = W, H
-        new_w, new_h = max(120, ww // SCALE), max(100, wh // SCALE)
+        aspect = ww / max(1, wh)
+        if aspect >= (320 / 180):
+            new_h = 180
+            new_w = max(320, round(new_h * aspect))
+        else:
+            new_w = 320
+            new_h = max(180, round(new_w / max(0.1, aspect)))
         if (new_w, new_h) == (old_w, old_h):
             return
         # Keep every module's imported dimensions in sync with the dynamic canvas.

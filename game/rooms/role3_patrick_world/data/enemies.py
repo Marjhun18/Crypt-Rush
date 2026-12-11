@@ -40,7 +40,7 @@ ENEMIES = {
     "boss": {
         "id": "boss", "name": "THE LICH", "sprite": "boss",
         "hp": 15000, "speed": 28, "contact_dmg": 22, "xp": 80, "radius": 14,
-        "ai": "boss",
+        "ai": "boss", "boss_id": "lich",
         "ai_params": {},
         "tags": ["boss", "undead"],
         "spawn": {"from_time": 240, "weight": 0, "max_alive": 1},

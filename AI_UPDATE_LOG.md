@@ -143,3 +143,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` — moved the five Standard event definitions into `MODES` and made the director dispatch line, ring, and boss events from their data.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: smoke-test event timing and formations when requested; boss phases and Infinity mode remain future work.
+
+### 2026-12-11 - Lich boss phases moved to data
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/enemies.py`, `enemy.py`, and `world.py` — moved the Lich phase thresholds, speed, attack intervals, patterns, and summons into boss data; added conditional emit calls for spawn, phase, and kill hooks.
+- Validation: `git diff --check` passed. Tests were not run.
+- Follow-up: the shared `Game.emit` hook bus is not implemented in the current integration code, so the conditional hook calls are dormant until Role 4 adds that API; playtest and compare the Lich fight when requested.

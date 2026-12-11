@@ -3,6 +3,7 @@ from ...entities import *
 
 from .enemy import Enemy
 from .data.enemies import ENEMIES
+from .data.bosses import BOSSES
 from .data.modes import MODES
 
 
@@ -56,7 +57,13 @@ class WorldMixin:
         hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
         e = Enemy(kind, x, y, hpm)
         self.enemies.append(e)
+        self._emit_hook("on_enemy_spawn", enemy=e)
         return e
+
+    def _emit_hook(self, name, **context):
+        emit = getattr(self, "emit", None)
+        if emit is not None:
+            emit(name, game=self, **context)
 
     def pick_kind(self):
         t = self.time
@@ -174,6 +181,7 @@ class WorldMixin:
     def kill_enemy(self, e):
         e.dead = True
         self.kills += 1
+        self._emit_hook("on_kill", enemy=e)
         self.audio.play("kill")
         col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN, "boss": PINK}[e.kind]
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
@@ -296,9 +304,17 @@ class WorldMixin:
                 self.hurt_player(e.dmg, ux, uy)
 
     def boss_ai(self, e, dt, ux, uy, d):
+        boss = BOSSES[e.boss_id]
         hp_frac = e.hp / e.maxhp
-        phase2 = hp_frac < 0.5
-        sp = e.speed * (1.5 if phase2 else 1.0)
+        phase_index = 0
+        for i, phase in enumerate(boss["phases"][1:], 1):
+            if hp_frac < phase["hp_below"]:
+                phase_index = i
+        if phase_index != e.phase:
+            e.phase = phase_index
+            self._emit_hook("on_boss_phase", boss=e, phase=phase_index + 1)
+        phase = boss["phases"][phase_index]
+        sp = e.speed * phase.get("speed_mul", 1.0)
         if d > 70:
             mx, my = ux * sp, uy * sp
         else:
@@ -307,31 +323,39 @@ class WorldMixin:
         e.y += (my + e.ky) * dt
         e.atk -= dt
         if e.atk <= 0:
-            e.atk = 1.7 if phase2 else 2.5
-            pat = e.pat % 3
+            e.atk = phase["attack_every"]
+            pattern = phase["patterns"][e.pat % len(phase["patterns"])]
             e.pat += 1
-            if pat == 0:
-                off = random.uniform(0, 6.28)
-                for i in range(14):
-                    self.boss_bullet(e, off + i * 6.2832 / 14, 62)
-            elif pat == 1:
-                base = math.atan2(uy, ux)
-                for i in range(-2, 3):
-                    self.boss_bullet(e, base + i * 0.22, 85)
-            else:
-                off = random.uniform(0, 6.28)
-                for i in range(10):
-                    self.boss_bullet(e, off + i * 6.2832 / 10, 50)
-                    self.boss_bullet(e, off + i * 6.2832 / 10 + 0.3, 80)
+            self._boss_attack(pattern, e, ux, uy)
             self.audio.play("nova")
-        e.atk2 -= dt
-        if e.atk2 <= 0:
-            e.atk2 = 5.0 if phase2 else 7.5
-            for i in range(6):
-                a = i / 6 * 6.2832
-                if len(self.enemies) < MAX_ENEMIES + 20:
-                    self.spawn_enemy("skel", e.x + math.cos(a) * 24, e.y + math.sin(a) * 24)
-            self.burst(e.x, e.y, PURPLE, 24, 100, 0.5)
+        summon = phase.get("summon")
+        if summon:
+            e.atk2 -= dt
+            if e.atk2 <= 0:
+                e.atk2 = summon["every"]
+                for i in range(summon["count"]):
+                    a = i / summon["count"] * 6.2832
+                    if len(self.enemies) < MAX_ENEMIES + 20:
+                        self.spawn_enemy(summon["kind"], e.x + math.cos(a) * 24,
+                                         e.y + math.sin(a) * 24)
+                self.burst(e.x, e.y, PURPLE, 24, 100, 0.5)
+
+    def _boss_attack(self, pattern, e, ux, uy):
+        if pattern == "ring14":
+            offset = random.uniform(0, 6.28)
+            for i in range(14):
+                self.boss_bullet(e, offset + i * 6.2832 / 14, 62)
+        elif pattern == "aimed5":
+            base = math.atan2(uy, ux)
+            for i in range(-2, 3):
+                self.boss_bullet(e, base + i * 0.22, 85)
+        elif pattern == "double_ring":
+            offset = random.uniform(0, 6.28)
+            for i in range(10):
+                self.boss_bullet(e, offset + i * 6.2832 / 10, 50)
+                self.boss_bullet(e, offset + i * 6.2832 / 10 + 0.3, 80)
+        else:
+            raise ValueError("unknown boss attack pattern: %s" % pattern)
 
     def boss_bullet(self, e, a, speed):
         self.ebul.append([e.x, e.y, math.cos(a) * speed, math.sin(a) * speed, 6.0])

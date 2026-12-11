@@ -98,9 +98,9 @@ class CoreMixin:
         self.anim += dt
         if self.state == "splash":
             self.intro_t += dt
-            if self.intro_t >= 4.5:
+            if self.intro_t >= 2.5:
                 self.set_state("title")
-                self.title_fade = 1.0
+                self.title_fade = 0.5
         elif self.title_fade > 0:
             self.title_fade = max(0.0, self.title_fade - dt)
         for ev in pygame.event.get():

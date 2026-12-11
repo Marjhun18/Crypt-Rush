@@ -189,3 +189,8 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/core.py` and `ui.py` — start on black, fade the Somehow Studios image in over 1 second, hold it until 3.5 seconds, fade it to black through 4.5 seconds, then fade the game title in over 1 second.
 - Validation: compileall passed; dummy-driver checks confirmed splash startup, transition to title after 4.5 seconds, and fade completion.
 - Follow-up: review splash pacing on the actual display.
+### 2026-12-11 — Correct studio splash fade direction and pacing
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/ui.py` — fade the studio image up from black over 0.5 seconds, hold it briefly, and fade it back to black over 0.5 seconds; `core.py` — shorten splash completion to 2.5 seconds and title fade-in to 0.5 seconds.
+- Validation: compileall passed; dummy-driver startup began in splash state and transitioned to title with fade after 2.6 seconds.
+- Follow-up: review timing on the actual display.

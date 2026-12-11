@@ -14,7 +14,7 @@ class UIMixin:
             if self.title_fade > 0:
                 veil = pygame.Surface((W, H))
                 veil.fill(BLACK)
-                veil.set_alpha(int(255 * self.title_fade / 1.0))
+                veil.set_alpha(int(255 * self.title_fade / 0.5))
                 s.blit(veil, (0, 0))
         elif st == "shop":
             self.draw_shop(s)
@@ -222,10 +222,18 @@ class UIMixin:
         size = (max(1, int(iw * scale)), max(1, int(ih * scale)))
         image = pygame.transform.scale(self.splash_image, size)
         surf.blit(image, ((W - size[0]) // 2, (H - size[1]) // 2))
-        # Fade the studio card to black before the title screen appears.
-        fade = max(0.0, min(1.0, (self.intro_t - 1.35) / 0.65))
-        if fade:
+        # Quick black fade-in, brief studio hold, then a short fade to black.
+        t = self.intro_t
+        if t < 0.5:
+            alpha = round(255 * (1.0 - t / 0.5))
+        elif t < 2.0:
+            alpha = 0
+        elif t < 2.5:
+            alpha = round(255 * ((t - 2.0) / 0.5))
+        else:
+            alpha = 255
+        if alpha:
             veil = pygame.Surface((W, H))
             veil.fill(BLACK)
-            veil.set_alpha(round(255 * fade))
+            veil.set_alpha(alpha)
             surf.blit(veil, (0, 0))

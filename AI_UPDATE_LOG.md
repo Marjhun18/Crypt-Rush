@@ -297,3 +297,9 @@ questions, or planning-only replies when no files changed.
 - Validation: `python -m compileall -q game main.py crypt_rush.py tests` passed; `git diff --check` passed; `python -m unittest discover -s tests -v` passed 28 tests. A dummy-SDL Game initialization plus legacy-save migration smoke reached `splash` and preserved gold 125 and one Standard win.
 - Follow-up: save v2 is ready for Role 1 integration. Grimoire, records UI, settings UI, and future-screen migration remain intentionally unimplemented.
 
+### 2026-12-11 - Add Room 1 Grimoire collection screen
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `menu.py` adds the GRIMOIRE title entry, safe Role 2 skill/super collection state helpers, tabs, entry list, selected metadata panel, and Back navigation; `core.py` adds Grimoire state/input dispatch and mouse/touch title/tab/entry routing; `ui.py` dispatches Grimoire rendering; `tests/test_role1_grimoire.py` covers menu navigation, all 11 skills, HAILSTORM, states, missing collection data, persistence, mouse/touch, and headless drawing. Documentation was updated in `CRYPT_RUSH_CONTEXT.md`, the Role 1 brief, and this log.
+- Validation: `python -m compileall -q game main.py crypt_rush.py tests` passed; `git diff --check` passed; `python -m unittest discover -s tests -v` passed all 37 tests. Dummy-SDL Grimoire rendering and navigation checks passed; no manual gameplay/device verification was performed.
+- Follow-up: Room 2 must continue reporting `mark_skill_seen`, `mark_skill_maxed`, and `discover_super` through the existing save API when appropriate. No changes to skill combat mechanics or other Role 2/3/4 systems are included.
+

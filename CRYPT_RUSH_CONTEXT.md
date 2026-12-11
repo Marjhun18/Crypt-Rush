@@ -160,6 +160,17 @@ Writing uses `.tmp` plus `os.replace`. Existing gameplay code may still read
 `best_time`, `best_kills`, `wins`, `fastest_win`, and `meta` through the
 compatibility aliases on `SaveData`.
 
+### Room 1 Grimoire
+The title menu includes a GRIMOIRE entry. It opens a `grimoire` state with
+SKILLS and SUPERS tabs. The screen reads Role 2's `SKILLS` and `SUPERS`
+definitions directly and renders only their names, descriptions, category,
+tags, unlock rule, and super requirements. Locked entries show `???`.
+Skill states are `LOCKED`, `DISCOVERED`, `UNLOCKED`, or `MAXED`, based on
+`unlocked.skills`, `collection.skills_seen`, and `collection.skills_maxed`.
+There is no separate discovered/unlocked super distinction in the current
+Role 2 save flow: `supers_discovered` or `unlocked.supers` is rendered
+`UNLOCKED`, while all other supers are `LOCKED`.
+
 ---
 
 ## 6. Audio design

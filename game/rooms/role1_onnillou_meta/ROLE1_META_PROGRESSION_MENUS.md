@@ -45,6 +45,18 @@ You do NOT design in-run skill effects (Role 2) or enemies/bosses/modes rules (R
 - `SaveData` preserves the V2 structure while exposing legacy record aliases
   (`best_time`, `best_kills`, `wins`, `fastest_win`) to existing gameplay code.
 
+**Implemented Grimoire**
+- The title menu opens a `grimoire` state with SKILLS and SUPERS tabs.
+- Ordinary skills come from Role 2's `SKILLS`; the super comes from `SUPERS`.
+- Skill states use existing V2 data: unlocked list, `skills_seen`,
+  `skills_maxed`, and missing data falls back safely to locked.
+- Super states use `supers_discovered` and `unlocked.supers`. The current Role 2
+  flow records a taken super through `discover_super`; it does not distinguish
+  a discovered super from an unlocked super, so the Grimoire renders it
+  UNLOCKED. Future Role 2/4 integration can populate unlock events separately.
+- Keyboard supports left/right for tabs and up/down for entries. Mouse and
+  touch support tab, entry, back, and title navigation within this screen.
+
 ### 3.2 UI toolkit (`ui.py`)
 A tiny immediate-style toolkit used by ALL menus:
 - `Button(rect, label, on_press, enabled=True)`, `Label`, `ProgressPips`, `ListView(rows, row_h, scroll)`, `Panel`, `Toggle`, `Slider`.

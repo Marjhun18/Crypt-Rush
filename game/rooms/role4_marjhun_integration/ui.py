@@ -20,6 +20,8 @@ class UIMixin:
             self.draw_mode_select(s)
         elif st == "shop":
             self.draw_shop(s)
+        elif st == "grimoire":
+            self.draw_grimoire(s)
         else:
             self.draw_world(s)
             self.draw_hud(s)

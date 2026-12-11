@@ -87,7 +87,7 @@ class WorldMixin:
         a = random.uniform(0, 6.2832)
         return self.p.x + math.cos(a) * radius, self.p.y + math.sin(a) * radius
 
-    def spawn_enemy(self, kind, x, y):
+    def spawn_enemy(self, kind, x, y, boss_id=None):
         if self.mode == "infinity":
             if kind == "boss":
                 hpm = min(MODES["infinity"]["boss_hp_mul_cap"],
@@ -101,7 +101,7 @@ class WorldMixin:
                 hpm = min(MODES["infinity"]["hp_mul_cap"], hpm)
         else:
             hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
-        e = Enemy(kind, x, y, hpm)
+        e = Enemy(kind, x, y, hpm, boss_id=boss_id)
         self.enemies.append(e)
         definition = ENEMIES[kind]
         if kind not in self.seen_enemy_types and definition.get("first_seen_banner"):
@@ -189,12 +189,13 @@ class WorldMixin:
                 self.start_twist(twist_id, show_banner=False)
                 banner_parts.append(TWISTS[twist_id]["name"])
             if round_no % config["boss_every"] == 0:
-                banner_parts.append("BOSS")
                 boss_ids = tuple(BOSSES)
                 boss_id = boss_ids[(round_no // config["boss_every"] - 1) % len(boss_ids)]
                 boss = BOSSES[boss_id]
+                banner_parts.append("BOSS: " + boss["name"])
                 if len(self.enemies) < MAX_ENEMIES + 20:
-                    self.boss = self.spawn_enemy(boss["enemy_kind"], *self.ring_pos(150))
+                    self.boss = self.spawn_enemy(boss["enemy_kind"], *self.ring_pos(150),
+                                                 boss_id=boss_id)
                 self.pending += 1
             self.show_banner(" ".join(banner_parts), YELLOW)
 
@@ -524,7 +525,7 @@ class WorldMixin:
             e.telegraph_timer = 0.55
             e.telegraph_angle = e.charge_angle
             e.telegraph_range = 100
-            self.show_banner("LICH CHARGES!", RED, 0.55)
+            self.show_banner("%s CHARGES!" % BOSSES[e.boss_id]["name"], RED, 0.55)
         else:
             raise ValueError("unknown boss attack pattern: %s" % pattern)
 

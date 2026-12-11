@@ -22,4 +22,25 @@ BOSSES = {
             },
         ],
     },
+    "bone_warden": {
+        "id": "bone_warden",
+        "name": "BONE WARDEN",
+        "enemy_kind": "boss",
+        "phases": [
+            {
+                "hp_below": 1.0,
+                "speed_mul": 0.8,
+                "attack_every": 2.8,
+                "patterns": ["double_ring", "aimed5"],
+                "summon": {"kind": "skel", "count": 8, "every": 8.0},
+            },
+            {
+                "hp_below": 0.5,
+                "speed_mul": 1.25,
+                "attack_every": 1.9,
+                "patterns": ["aimed5", "charge", "double_ring"],
+                "summon": {"kind": "skel", "count": 8, "every": 6.0},
+            },
+        ],
+    },
 }

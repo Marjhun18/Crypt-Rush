@@ -194,3 +194,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/ui.py` — fade the studio image up from black over 0.5 seconds, hold it briefly, and fade it back to black over 0.5 seconds; `core.py` — shorten splash completion to 2.5 seconds and title fade-in to 0.5 seconds.
 - Validation: compileall passed; dummy-driver startup began in splash state and transitioned to title with fade after 2.6 seconds.
 - Follow-up: review timing on the actual display.
+
+### 2026-12-11 - Added an alternate Infinity boss
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `enemy.py`, and `world.py` - added the Bone Warden with a distinct two-phase attack/summon pattern, allowed Infinity boss spawns to select a boss definition, announced each selected boss by name, and documented the rotation. It reuses the existing boss sprite and supported attacks.
+- Validation: `git diff --check` passed. Tests and gameplay checks were not run.
+- Follow-up: playtest the Bone Warden in a later Infinity boss round and tune its summon/attack pacing.

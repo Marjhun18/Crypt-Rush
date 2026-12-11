@@ -1,0 +1,325 @@
+﻿from ...shared import *
+from ...entities import *
+
+from .enemy import Enemy
+
+class WorldMixin:
+    def new_run(self, start=True):
+        self.p = Player(self.save["meta"])
+        self.enemies, self.bolts, self.ebul, self.gems = [], [], [], []
+        self.parts, self.texts = [], []
+        self.time = 0.0
+        self.kills = 0
+        self.spawn_acc = 0.0
+        self.trauma = 0.0
+        self.freeze = 0.0
+        self.timescale = 1.0
+        self.flash_t = 0.0
+        self.done_events = set()
+        self.boss = None
+        self.end_timer = None
+        self.dying = False
+        self.won = False
+        self.banner = None
+        self.nova_ring = None
+        self.nova_id = 0
+        self.blade_angle = 0.0
+        self.pending = 0
+        self.choices, self.sel = [], 0
+        if start:
+            self.audio.music("calm")
+            self.set_state("play")
+
+    def ring_pos(self, radius):
+        a = random.uniform(0, 6.2832)
+        return self.p.x + math.cos(a) * radius, self.p.y + math.sin(a) * radius
+
+    def spawn_enemy(self, kind, x, y):
+        hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
+        e = Enemy(kind, x, y, hpm)
+        self.enemies.append(e)
+        return e
+
+    def pick_kind(self):
+        t = self.time
+        wb = max(0.25, 1.0 - t / 150.0)
+        ws = min(1.0, t / 40.0) * 0.7
+        wo = 0.0 if t < 70 else min(0.5, (t - 70) / 200.0)
+        return random.choices(("bat", "skel", "ooze"), (wb, ws, wo))[0]
+
+    def show_banner(self, text, col=YELLOW, dur=2.4):
+        self.banner = [text, dur, col]
+
+    def director(self, dt):
+        t = self.time
+        if self.end_timer is not None:
+            return
+        rate = 0.75 + t * 0.02 + (t / 60.0) ** 1.6 * 0.5
+        if self.boss:
+            rate *= 0.55
+        self.spawn_acc += rate * dt
+        while self.spawn_acc >= 1.0:
+            self.spawn_acc -= 1.0
+            if len(self.enemies) < MAX_ENEMIES:
+                self.spawn_enemy(self.pick_kind(), *self.ring_pos(200))
+        events = ((40, "swarm"), (95, "ring_skel"), (150, "swarm2"), (190, "ring_ooze"), (BOSS_TIME, "boss"))
+        for ts, name in events:
+            if t >= ts and name not in self.done_events:
+                self.done_events.add(name)
+                self.run_event(name)
+
+    def run_event(self, name):
+        p = self.p
+        if name in ("swarm", "swarm2"):
+            self.show_banner("BAT SWARM!", PINK)
+            sides = 1 if name == "swarm" else 2
+            for s in range(sides):
+                ang = random.uniform(0, 6.2832) + s * math.pi
+                cx, cy = p.x + math.cos(ang) * 195, p.y + math.sin(ang) * 195
+                for i in range(18 if sides == 1 else 14):
+                    off = (i - 8.5) * 9
+                    self.spawn_enemy("bat", cx - math.sin(ang) * off, cy + math.cos(ang) * off)
+        elif name in ("ring_skel", "ring_ooze"):
+            self.show_banner("THEY SURROUND YOU!", RED)
+            n, kind = (26, "skel") if name == "ring_skel" else (12, "ooze")
+            for i in range(n):
+                a = i / n * 6.2832
+                self.spawn_enemy(kind, p.x + math.cos(a) * 178, p.y + math.sin(a) * 178)
+            if name == "ring_ooze":
+                for i in range(14):
+                    a = (i + 0.5) / 14 * 6.2832
+                    self.spawn_enemy("skel", p.x + math.cos(a) * 205, p.y + math.sin(a) * 205)
+        elif name == "boss":
+            self.show_banner("THE LICH AWAKENS", PURPLE, 3.2)
+            self.boss = self.spawn_enemy("boss", *self.ring_pos(150))
+            self.audio.play("boss")
+            self.audio.music("boss")
+            self.trauma = 1.0
+
+    def burst(self, x, y, color, n, speed, life, size=1):
+        for _ in range(n):
+            a = random.uniform(0, 6.2832)
+            s = random.uniform(0.25, 1.0) * speed
+            lf = life * random.uniform(0.6, 1.0)
+            self.parts.append([x, y, math.cos(a) * s, math.sin(a) * s, lf, lf, color, size])
+        if len(self.parts) > 500:
+            del self.parts[:len(self.parts) - 500]
+
+    def float_text(self, x, y, s, color=WHITE):
+        if len(self.texts) < 40:
+            self.texts.append([x, y, s, color, 0.6])
+
+    def hurt_enemy(self, e, dmg, kx, ky, crit=False):
+        if e.dead:
+            return
+        e.hp -= dmg
+        e.flash = 0.08
+        k = 0.12 if e.kind == "boss" else 1.0
+        e.kx += kx * k
+        e.ky += ky * k
+        self.float_text(e.x, e.y - e.r - 2, str(int(dmg)), YELLOW if crit else WHITE)
+        self.audio.play("hit")
+        if e.hp <= 0:
+            self.kill_enemy(e)
+
+    def kill_enemy(self, e):
+        e.dead = True
+        self.kills += 1
+        self.audio.play("kill")
+        col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN, "boss": PINK}[e.kind]
+        self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
+        self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
+        kind = "xp"
+        if random.random() < 0.012 and e.kind != "boss":
+            kind = "heal"
+        self.gems.append(Gem(e.x + random.uniform(-2, 2), e.y + random.uniform(-2, 2), e.xp, kind))
+        if len(self.gems) > 260:
+            old = self.gems.pop(0)
+            if old.kind == "xp":
+                self.gain_xp(old.val)
+        if e.kind == "boss":
+            self.win_sequence()
+
+    def win_sequence(self):
+        self.won = True
+        self.end_timer = 2.4
+        self.timescale = 0.35
+        self.freeze = 0.25
+        self.flash_t = 0.7
+        self.ebul.clear()
+        for e in self.enemies:
+            if e.kind != "boss" and not e.dead:
+                e.dead = True
+                self.burst(e.x, e.y, WHITE, 6, 80, 0.5)
+        self.audio.play("win")
+
+    def gain_xp(self, v):
+        p = self.p
+        p.xp += v * p.xp_mult
+        while p.xp >= p.need:
+            p.xp -= p.need
+            p.level += 1
+            p.need = need_xp(p.level)
+            self.pending += 1
+
+    def hurt_player(self, dmg, ux=0.0, uy=0.0):
+        p = self.p
+        if p.iframes > 0 or self.dying:
+            return
+        p.hp -= dmg
+        p.iframes = 0.6
+        self.trauma = min(1.0, self.trauma + 0.55)
+        self.freeze = 0.07
+        self.burst(p.x, p.y, RED, 12, 70, 0.5)
+        self.float_text(p.x, p.y - 12, "-%d" % dmg, RED)
+        self.audio.play("hurt")
+        if p.hp <= 0:
+            self.player_down()
+
+    def player_down(self, force=False):
+        p = self.p
+        if p.revive and not force:
+            p.revive = False
+            p.hp = p.maxhp * 0.5
+            p.iframes = 2.5
+            for e in self.enemies:
+                d = math.hypot(e.x - p.x, e.y - p.y)
+                if d < 150:
+                    self.hurt_enemy(e, 60, (e.x - p.x) / (d or 1) * 260, (e.y - p.y) / (d or 1) * 260)
+            self.nova_ring = [0.0, 150.0, -1]
+            self.show_banner("SECOND LIFE!", CYAN)
+            self.audio.play("levelup")
+            self.trauma = 1.0
+            self.flash_t = 0.4
+            return
+        self.dying = True
+        self.end_timer = 1.5
+        self.timescale = 0.3
+        self.burst(p.x, p.y, RED, 40, 120, 0.8, 2)
+        self.audio.play("lose")
+
+    def finish(self, won):
+        s = self.save
+        gold = self.kills // 4 + int(self.time / 6) + (100 if won else 0)
+        new_time = self.time > s["best_time"]
+        new_kills = self.kills > s["best_kills"]
+        s["gold"] += gold
+        s["runs"] += 1
+        if new_time:
+            s["best_time"] = self.time
+        if new_kills:
+            s["best_kills"] = self.kills
+        if won:
+            s["wins"] += 1
+            if s["fastest_win"] <= 0 or self.time < s["fastest_win"]:
+                s["fastest_win"] = self.time
+        write_save(s)
+        self.result = dict(won=won, gold=gold, time=self.time, kills=self.kills, level=self.p.level,
+                           new_time=new_time, new_kills=new_kills)
+        self.audio.music("calm")
+        self.set_state("victory" if won else "gameover")
+
+    def update_enemies(self, dt):
+        p = self.p
+        for e in self.enemies:
+            if e.dead:
+                continue
+            e.t += dt
+            if e.flash > 0:
+                e.flash -= dt
+            if e.orb_cd > 0:
+                e.orb_cd -= dt
+            dx, dy = p.x - e.x, p.y - e.y
+            d = math.hypot(dx, dy) or 1.0
+            ux, uy = dx / d, dy / d
+            if abs(dx) > 2:
+                e.face = 1 if dx > 0 else -1
+            if e.kind == "boss":
+                self.boss_ai(e, dt, ux, uy, d)
+            else:
+                w = math.sin(e.t * 5) * 28 if e.kind == "bat" else math.sin(e.t * 2.2) * 9
+                e.x += (ux * e.speed - uy * w + e.kx) * dt
+                e.y += (uy * e.speed + ux * w + e.ky) * dt
+                if d > 330:
+                    e.x, e.y = self.ring_pos(200)
+            decay = max(0.0, 1 - 9 * dt)
+            e.kx *= decay
+            e.ky *= decay
+            if d < e.r + 4:
+                self.hurt_player(e.dmg, ux, uy)
+
+    def boss_ai(self, e, dt, ux, uy, d):
+        hp_frac = e.hp / e.maxhp
+        phase2 = hp_frac < 0.5
+        sp = e.speed * (1.5 if phase2 else 1.0)
+        if d > 70:
+            mx, my = ux * sp, uy * sp
+        else:
+            mx, my = -uy * sp * 0.9, ux * sp * 0.9
+        e.x += (mx + e.kx) * dt
+        e.y += (my + e.ky) * dt
+        e.atk -= dt
+        if e.atk <= 0:
+            e.atk = 1.7 if phase2 else 2.5
+            pat = e.pat % 3
+            e.pat += 1
+            if pat == 0:
+                off = random.uniform(0, 6.28)
+                for i in range(14):
+                    self.boss_bullet(e, off + i * 6.2832 / 14, 62)
+            elif pat == 1:
+                base = math.atan2(uy, ux)
+                for i in range(-2, 3):
+                    self.boss_bullet(e, base + i * 0.22, 85)
+            else:
+                off = random.uniform(0, 6.28)
+                for i in range(10):
+                    self.boss_bullet(e, off + i * 6.2832 / 10, 50)
+                    self.boss_bullet(e, off + i * 6.2832 / 10 + 0.3, 80)
+            self.audio.play("nova")
+        e.atk2 -= dt
+        if e.atk2 <= 0:
+            e.atk2 = 5.0 if phase2 else 7.5
+            for i in range(6):
+                a = i / 6 * 6.2832
+                if len(self.enemies) < MAX_ENEMIES + 20:
+                    self.spawn_enemy("skel", e.x + math.cos(a) * 24, e.y + math.sin(a) * 24)
+            self.burst(e.x, e.y, PURPLE, 24, 100, 0.5)
+
+    def boss_bullet(self, e, a, speed):
+        self.ebul.append([e.x, e.y, math.cos(a) * speed, math.sin(a) * speed, 6.0])
+
+    def update_bullets(self, dt):
+        p = self.p
+        for b in self.ebul:
+            b[0] += b[2] * dt
+            b[1] += b[3] * dt
+            b[4] -= dt
+            if (b[0] - p.x) ** 2 + (b[1] - p.y) ** 2 < 36:
+                b[4] = 0
+                self.hurt_player(12)
+        self.ebul = [b for b in self.ebul if b[4] > 0]
+
+    def update_gems(self, dt):
+        p = self.p
+        keep = []
+        mag2 = p.magnet ** 2
+        for g in self.gems:
+            dx, dy = p.x - g.x, p.y - g.y
+            d2 = dx * dx + dy * dy
+            if g.pull > 0 or d2 < mag2:
+                g.pull = min(g.pull + 500 * dt, 260)
+                d = math.sqrt(d2) or 1.0
+                g.x += dx / d * g.pull * dt
+                g.y += dy / d * g.pull * dt
+            if d2 < 49 and not self.dying:
+                if g.kind == "heal":
+                    p.hp = min(p.maxhp, p.hp + 20)
+                    self.float_text(p.x, p.y - 12, "+20", GREEN)
+                    self.audio.play("levelup")
+                else:
+                    self.gain_xp(g.val)
+                    self.audio.play("gem")
+                continue
+            keep.append(g)
+        self.gems = keep

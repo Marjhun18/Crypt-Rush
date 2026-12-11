@@ -1,0 +1,66 @@
+from .shared import *
+
+class Art:
+    """All pre-rendered graphics."""
+
+    def __init__(self):
+        self.frames, self.flash = {}, {}
+        sets = {
+            "player": [make_sprite(PLAYER_A), make_sprite(PLAYER_B)],
+            "bat": [make_sprite(BAT_A), make_sprite(BAT_B)],
+            "skel": [make_sprite(SKEL_A), make_sprite(SKEL_B)],
+            "boss": [make_sprite(BOSS, 2)] * 2,
+        }
+        ooze = make_sprite(OOZE)
+        sets["ooze"] = [ooze, pygame.transform.scale(ooze, (15, 8))]
+        for k, imgs in sets.items():
+            self.frames[k] = [(i, pygame.transform.flip(i, True, False)) for i in imgs]
+            fl = [silhouette(i) for i in imgs]
+            self.flash[k] = [(i, pygame.transform.flip(i, True, False)) for i in fl]
+        self.icon = pygame.transform.scale(self.frames["player"][0][0], (22, 28))
+        self.tomb = make_sprite(TOMB)
+        self.shadows = {}
+        for r in (4, 5, 6, 7, 10, 16):
+            s = pygame.Surface((r * 2 + 2, r // 2 + 3), pygame.SRCALPHA)
+            pygame.draw.ellipse(s, (0, 0, 0, 90), s.get_rect())
+            self.shadows[r] = s
+        self.tiles = self._make_tiles()
+        self.variant = [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 3, 3, 4, 4, 5, 2]
+        self.vignette = self._make_vignette()
+        self.dim = pygame.Surface((W, H), pygame.SRCALPHA)
+        self.dim.fill((8, 6, 20, 165))
+        self.white = pygame.Surface((W, H))
+        self.white.fill(WHITE)
+
+    @staticmethod
+    def _make_tiles():
+        rng = random.Random(5)
+        tiles = []
+        for v in range(6):
+            t = pygame.Surface((16, 16))
+            t.fill((38, 34, 62) if v % 2 == 0 else (34, 30, 56))
+            pygame.draw.line(t, (28, 25, 47), (0, 15), (15, 15))
+            pygame.draw.line(t, (28, 25, 47), (15, 0), (15, 15))
+            for _ in range(7):
+                t.set_at((rng.randrange(15), rng.randrange(15)), (48, 44, 76) if rng.random() < .5 else (30, 27, 50))
+            if v == 3:
+                for a, b in (((3, 4), (7, 8)), ((7, 8), (6, 12)), ((7, 8), (12, 9))):
+                    pygame.draw.line(t, (22, 19, 38), a, b)
+            elif v == 4:
+                for _ in range(9):
+                    t.set_at((rng.randrange(2, 13), rng.randrange(2, 13)), (44, 84, 84))
+            elif v == 5:
+                for p in ((4, 5), (5, 5), (6, 6), (5, 7), (4, 7), (9, 10), (10, 10), (11, 11)):
+                    t.set_at(p, (200, 198, 210))
+            tiles.append(t)
+        return tiles
+
+    @staticmethod
+    def _make_vignette():
+        s = pygame.Surface((W, H), pygame.SRCALPHA)
+        for i in range(20, 0, -1):
+            k = i / 20.0
+            a = int(175 * k ** 2.3)
+            rx, ry = int(k * W * 0.82), int(k * H * 1.0)
+            pygame.draw.ellipse(s, (8, 6, 20, a), (W // 2 - rx, H // 2 - ry, rx * 2, ry * 2))
+        return s

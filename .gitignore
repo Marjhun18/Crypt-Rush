@@ -1,0 +1,9 @@
+# Generated Android build output and caches
+.buildozer/
+bin/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# Local player progress is not source-controlled
+crypt_rush_save.json

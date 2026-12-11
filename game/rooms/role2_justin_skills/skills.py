@@ -1,0 +1,211 @@
+﻿from ...shared import *
+from ...entities import *
+from .content import UPGRADES, UP_BY_KEY, HEAL_CARD
+
+
+class SkillsMixin:
+    def roll_choices(self):
+        p = self.p
+        pool = [u for u in UPGRADES if p.upg.get(u["key"], 0) < u["max"]]
+        if not pool:
+            return [HEAL_CARD]
+        picks = random.sample(pool, min(3, len(pool)))
+        # an early-run nudge: first level-up always offers a way to hit harder
+        return picks
+
+    def begin_levelup(self):
+        self.pending -= 1
+        self.choices = self.roll_choices()
+        self.sel = 0
+        self.set_state("levelup")
+        self.audio.play("levelup")
+
+    def pick_upgrade(self):
+        p = self.p
+        card = self.choices[self.sel]
+        if card["key"] == "heal":
+            p.hp = min(p.maxhp, p.hp + p.maxhp * 0.4)
+        else:
+            card["fn"](p)
+            p.upg[card["key"]] = p.upg.get(card["key"], 0) + 1
+            if card["key"] == "nova":
+                p.nova_t = min(p.nova_t, 1.0)
+        self.audio.play("confirm")
+        self.burst(p.x, p.y, card["col"], 20, 80, 0.6)
+        if self.pending > 0:
+            self.begin_levelup()
+        else:
+            self.set_state("play")
+
+    def nearest_enemy(self, rng):
+        p, best, bd = self.p, None, rng * rng
+        for e in self.enemies:
+            d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2
+            if e.kind == "boss":
+                d *= 0.2            # the Lich is always a priority target
+            if d < bd and not e.dead:
+                best, bd = e, d
+        return best
+
+    def update_play(self, real_dt):
+        self.trauma = max(0.0, self.trauma - real_dt * 1.4)
+        if self.flash_t > 0:
+            self.flash_t -= real_dt
+        if self.end_timer is not None:
+            self.end_timer -= real_dt
+            if self.end_timer <= 0:
+                self.finish(self.won)
+                return
+        if self.freeze > 0:
+            self.freeze -= real_dt
+            return
+        dt = real_dt * self.timescale
+        p = self.p
+        self.time += dt
+        if self.banner:
+            self.banner[1] -= real_dt
+            if self.banner[1] <= 0:
+                self.banner = None
+
+        # --- player movement
+        if not self.dying:
+            mx, my = self.get_move()
+            p.moving = bool(mx or my)
+            if p.moving:
+                n = math.hypot(mx, my)
+                p.x += mx / n * p.speed * dt
+                p.y += my / n * p.speed * dt
+                p.walk += dt
+                if mx:
+                    p.face = 1 if mx > 0 else -1
+            if p.iframes > 0:
+                p.iframes -= dt
+            if p.regen and p.hp < p.maxhp:
+                p.hp = min(p.maxhp, p.hp + p.regen * dt)
+
+            # --- auto fire
+            p.fire_cd -= dt
+            if p.fire_cd <= 0:
+                tgt = self.nearest_enemy(165)
+                if tgt:
+                    p.fire_cd = p.interval
+                    base = math.atan2(tgt.y - p.y, tgt.x - p.x)
+                    for i in range(p.count):
+                        a = base + (i - (p.count - 1) / 2.0) * 0.17
+                        crit = random.random() < p.crit
+                        dmg = p.bolt_dmg * p.dmg_mult * (2 if crit else 1)
+                        self.bolts.append(Bolt(p.x, p.y, math.cos(a) * 235, math.sin(a) * 235, dmg, p.pierce, crit))
+                    self.audio.play("shoot")
+                else:
+                    p.fire_cd = 0.05
+
+            self.update_blades(dt)
+            self.update_nova(dt)
+
+        self.update_bolts(dt)
+        self.update_enemies(dt)
+        self.update_bullets(dt)
+        self.director(dt)
+        self.update_gems(dt)
+
+        for pt in self.parts:
+            pt[0] += pt[2] * dt
+            pt[1] += pt[3] * dt
+            pt[2] *= 1 - 3 * dt
+            pt[3] *= 1 - 3 * dt
+            pt[4] -= dt
+        self.parts = [pt for pt in self.parts if pt[4] > 0]
+        for tx in self.texts:
+            tx[1] -= 22 * dt
+            tx[4] -= dt
+        self.texts = [tx for tx in self.texts if tx[4] > 0]
+        self.enemies = [e for e in self.enemies if not e.dead]
+
+        if self.pending > 0 and not self.dying and self.end_timer is None:
+            self.begin_levelup()
+
+    def update_blades(self, dt):
+        p = self.p
+        if p.blades <= 0:
+            return
+        self.blade_angle += (3.2 + 0.3 * p.blades) * dt
+        n = p.blades
+        dmg = (7 + 1.5 * n) * p.dmg_mult
+        for i in range(n):
+            a = self.blade_angle + i * 6.2832 / n
+            bx, by = p.x + math.cos(a) * 27, p.y + math.sin(a) * 27
+            for e in self.enemies:
+                if e.orb_cd <= 0 and (e.x - bx) ** 2 + (e.y - by) ** 2 < (e.r + 5) ** 2:
+                    e.orb_cd = 0.3
+                    self.hurt_enemy(e, dmg, math.cos(a) * 60, math.sin(a) * 60)
+
+    def update_nova(self, dt):
+        p = self.p
+        if p.nova_lvl > 0:
+            p.nova_t -= dt
+            if p.nova_t <= 0:
+                p.nova_t = max(2.2, 6.2 - 0.85 * p.nova_lvl)
+                self.nova_id += 1
+                self.nova_ring = [0.0, 48.0 + 14 * p.nova_lvl, self.nova_id]
+                self.audio.play("nova")
+                self.trauma = min(1.0, self.trauma + 0.25)
+        ring = self.nova_ring
+        if ring:
+            ring[0] += ring[1] / 0.35 * dt
+            if ring[2] >= 0:
+                dmg = (14 + 7 * p.nova_lvl) * p.dmg_mult
+                for e in self.enemies:
+                    if e.nova == ring[2]:
+                        continue
+                    d = math.hypot(e.x - p.x, e.y - p.y)
+                    if abs(d - ring[0]) < 14:
+                        e.nova = ring[2]
+                        self.hurt_enemy(e, dmg, (e.x - p.x) / (d or 1) * 230, (e.y - p.y) / (d or 1) * 230)
+            if ring[0] > ring[1]:
+                self.nova_ring = None
+
+    def update_bolts(self, dt):
+        for b in self.bolts:
+            b.x += b.vx * dt
+            b.y += b.vy * dt
+            b.life -= dt
+            for e in self.enemies:
+                if e.dead or id(e) in b.hit:
+                    continue
+                rr = e.r + 3
+                if (e.x - b.x) ** 2 + (e.y - b.y) ** 2 < rr * rr:
+                    b.hit.add(id(e))
+                    n = math.hypot(b.vx, b.vy)
+                    self.hurt_enemy(e, b.dmg, b.vx / n * 90, b.vy / n * 90, b.crit)
+                    self.burst(b.x, b.y, CYAN, 3, 50, 0.25)
+                    if b.pierce <= 0:
+                        b.life = 0
+                        break
+                    b.pierce -= 1
+        self.bolts = [b for b in self.bolts if b.life > 0]
+
+    def draw_levelup(self, surf):
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "LEVEL UP!", W // 2, 12, YELLOW, 3, "c")
+        n = len(self.choices)
+        cw, ch, gap = 92, 88, 8
+        x0 = (W - (n * cw + (n - 1) * gap)) // 2
+        for i, u in enumerate(self.choices):
+            x, y = x0 + i * (cw + gap), 44 - (4 if i == self.sel else 0)
+            sel = i == self.sel
+            pygame.draw.rect(surf, BLACK, (x - 2, y - 2, cw + 4, ch + 4))
+            pygame.draw.rect(surf, WHITE if sel else DGRAY, (x - 1, y - 1, cw + 2, ch + 2))
+            pygame.draw.rect(surf, (36, 30, 62) if sel else (26, 22, 46), (x, y, cw, ch))
+            pygame.draw.rect(surf, u["col"], (x, y, cw, 3))
+            draw_text(surf, "%d" % (i + 1), x + 4, y + 7, GRAY, 1)
+            pygame.draw.rect(surf, BLACK, (x + cw // 2 - 11, y + 12, 22, 22))
+            pygame.draw.rect(surf, u["col"], (x + cw // 2 - 9, y + 14, 18, 18))
+            draw_text(surf, u["name"][0], x + cw // 2, y + 18, BLACK, 2, "c", shadow=False)
+            draw_text(surf, u["name"], x + cw // 2, y + 40, WHITE, 1, "c")
+            for j, line in enumerate(textwrap.wrap(u["desc"], 21)[:4]):
+                draw_text(surf, line, x + cw // 2, y + 51 + j * 7, GRAY, 1, "c")
+            lv = self.p.upg.get(u["key"], 0)
+            if u["key"] != "heal":
+                lab = "NEW!" if lv == 0 and u["key"] in ("blades", "nova") else "LV %d > %d" % (lv, lv + 1)
+                draw_text(surf, lab, x + cw // 2, y + ch - 9, YELLOW if lv == 0 else CYAN, 1, "c")
+        draw_text(surf, "A/D SELECT   ENTER PICK   R REROLL (%d)" % self.p.rerolls, W // 2, H - 14, GRAY, 1, "c")

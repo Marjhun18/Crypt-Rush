@@ -1,0 +1,197 @@
+﻿from ...shared import *
+from ...entities import *
+
+
+class UIMixin:
+    def draw(self):
+        s = self.canvas
+        st = self.state
+        if st == "title":
+            self.draw_title(s)
+        elif st == "shop":
+            self.draw_shop(s)
+        else:
+            self.draw_world(s)
+            self.draw_hud(s)
+            if st == "levelup":
+                self.draw_levelup(s)
+            elif st == "pause":
+                self.draw_pause(s)
+            elif st in ("gameover", "victory"):
+                self.draw_result(s)
+
+    def draw_floor(self, surf, camx, camy):
+        art = self.art
+        tx0, ty0 = camx // 16, camy // 16
+        for ty in range(ty0, (camy + H) // 16 + 1):
+            for tx in range(tx0, (camx + W) // 16 + 1):
+                h = ((tx * 73856093) ^ (ty * 19349663)) & 0xFFFF
+                tile = art.tiles[art.variant[h % 16]]
+                x, y = tx * 16 - camx, ty * 16 - camy
+                surf.blit(tile, (x, y))
+                if h % 61 == 0:
+                    surf.blit(art.tomb, (x + 4, y - 5))
+
+    def draw_world(self, surf):
+        p, art = self.p, self.art
+        shx = shy = 0
+        if self.trauma > 0:
+            m = self.trauma ** 2 * 7
+            shx, shy = int(random.uniform(-m, m)), int(random.uniform(-m, m))
+        cx, cy = int(p.x - W / 2) + shx, int(p.y - H / 2) + shy
+        self.draw_floor(surf, cx, cy)
+
+        for g in self.gems:
+            x, y = int(g.x - cx), int(g.y - cy)
+            if -4 < x < W + 4 and -4 < y < H + 4:
+                if g.kind == "heal":
+                    pygame.draw.rect(surf, RED, (x - 2, y - 1, 5, 3))
+                    pygame.draw.rect(surf, RED, (x - 1, y - 2, 3, 5))
+                    surf.set_at((x, y), WHITE)
+                else:
+                    col = BLUE if g.val < 2 else GREEN if g.val < 5 else RED
+                    bob = int(math.sin(self.anim * 6 + g.x) * 1)
+                    pygame.draw.polygon(surf, col, ((x, y - 3 + bob), (x + 2, y + bob), (x, y + 3 + bob), (x - 2, y + bob)))
+                    surf.set_at((x - 0, y - 1 + bob), WHITE)
+
+        es = sorted(self.enemies, key=lambda e: e.y)
+        for e in es:
+            if e.y <= p.y:
+                self.draw_enemy(surf, e, cx, cy)
+        if not (self.dying and self.end_timer is not None and self.end_timer < 1.3):
+            self.draw_player(surf, cx, cy)
+        for e in es:
+            if e.y > p.y:
+                self.draw_enemy(surf, e, cx, cy)
+
+        # orbit blades
+        if p.blades and not self.dying:
+            for i in range(p.blades):
+                a = self.blade_angle + i * 6.2832 / p.blades
+                x, y = int(p.x + math.cos(a) * 27 - cx), int(p.y + math.sin(a) * 27 - cy)
+                pygame.draw.polygon(surf, WHITE, ((x, y - 4), (x + 2, y), (x, y + 4), (x - 2, y)))
+                pygame.draw.polygon(surf, CYAN, ((x, y - 2), (x + 1, y), (x, y + 2), (x - 1, y)))
+
+        if self.nova_ring:
+            r = int(self.nova_ring[0])
+            maxr = self.nova_ring[1]
+            fade = 1 - r / maxr
+            col = (int(120 + 120 * fade), int(90 + 100 * fade), 255)
+            pygame.draw.circle(surf, col, (int(p.x - cx), int(p.y - cy)), max(1, r), 2)
+            if r > 6:
+                pygame.draw.circle(surf, WHITE, (int(p.x - cx), int(p.y - cy)), r - 3, 1)
+
+        for b in self.bolts:
+            x, y = int(b.x - cx), int(b.y - cy)
+            pygame.draw.rect(surf, YELLOW if b.crit else CYAN, (x - 1, y - 1, 3, 3))
+            surf.set_at((x, y), WHITE)
+            surf.set_at((int(x - b.vx * 0.02), int(y - b.vy * 0.02)), BLUE)
+        for b in self.ebul:
+            x, y = int(b[0] - cx), int(b[1] - cy)
+            pygame.draw.circle(surf, ORANGE, (x, y), 3)
+            pygame.draw.circle(surf, YELLOW, (x, y), 1)
+        for pt in self.parts:
+            surf.fill(pt[6], (int(pt[0] - cx), int(pt[1] - cy), pt[7], pt[7]))
+        for tx in self.texts:
+            draw_text(surf, tx[2], tx[0] - cx, tx[1] - cy, tx[3], 1, "c")
+
+        surf.blit(art.vignette, (0, 0))
+        if self.flash_t > 0:
+            art.white.set_alpha(int(255 * clamp(self.flash_t, 0, 1) * 0.8))
+            surf.blit(art.white, (0, 0))
+
+    def draw_player(self, surf, cx, cy):
+        p, art = self.p, self.art
+        if p.iframes > 0 and int(p.iframes * 18) % 2 == 0:
+            return
+        idx = int(p.walk * 8) % 2 if p.moving else 0
+        img = art.frames["player"][idx][0 if p.face > 0 else 1]
+        x, y = int(p.x - cx), int(p.y - cy)
+        bob = -1 if (p.moving and idx == 1) else 0
+        sh = art.shadows[6]
+        surf.blit(sh, (x - sh.get_width() // 2, y + 5))
+        surf.blit(img, (x - img.get_width() // 2, y - img.get_height() // 2 + bob))
+
+    def draw_enemy(self, surf, e, cx, cy):
+        art = self.art
+        x, y = int(e.x - cx), int(e.y - cy)
+        if x < -40 or x > W + 40 or y < -40 or y > H + 40:
+            return
+        k = e.kind
+        idx = int(e.t * (10 if k == "bat" else 4 if k == "ooze" else 5)) % 2 if k != "boss" else 0
+        bank = art.flash if e.flash > 0 else art.frames
+        img = bank[k][idx][0 if e.face > 0 else 1]
+        w, h = img.get_size()
+        bob = int(math.sin(e.t * 6) * 2) if k == "bat" else 0
+        if k == "boss":
+            bob = int(math.sin(e.t * 2) * 2)
+        sh = art.shadows[16 if k == "boss" else e.r if e.r in art.shadows else 6]
+        if k != "bat":
+            surf.blit(sh, (x - sh.get_width() // 2, y + h // 2 - 3))
+        surf.blit(img, (x - w // 2, y - h // 2 + bob))
+
+    def draw_hud(self, surf):
+        p = self.p
+        # HP
+        draw_bar(surf, 6, 6, 70, 8, p.hp / p.maxhp, RED)
+        draw_text(surf, "HP %d/%d" % (math.ceil(max(0, p.hp)), p.maxhp), 9, 7, WHITE, 1)
+        draw_text(surf, "LV %d" % p.level, 6, 18, YELLOW, 1)
+        # timer / kills
+        draw_text(surf, fmt_time(self.time), W // 2, 5, WHITE, 2, "c")
+        draw_text(surf, "KILLS %d" % self.kills, W - 6, 6, WHITE, 1, "r")
+        if self.p.revive:
+            draw_text(surf, "REVIVE READY", W - 6, 14, CYAN, 1, "r")
+        # xp bar
+        pygame.draw.rect(surf, BLACK, (0, H - 5, W, 5))
+        pygame.draw.rect(surf, (40, 60, 120), (0, H - 4, W, 3))
+        pygame.draw.rect(surf, CYAN, (0, H - 4, int(W * p.xp / p.need), 3))
+        pygame.draw.rect(surf, WHITE, (0, H - 4, int(W * p.xp / p.need), 1))
+        # upgrade pips
+        x = 6
+        for key, lv in p.upg.items():
+            u = UP_BY_KEY[key]
+            pygame.draw.rect(surf, BLACK, (x - 1, H - 15, 12, 9))
+            pygame.draw.rect(surf, u["col"], (x, H - 14, 10, 7))
+            draw_text(surf, str(lv), x + 3, H - 13, BLACK, 1, shadow=False)
+            x += 13
+        # boss bar
+        if self.boss and not self.boss.dead:
+            draw_bar(surf, W // 2 - 60, 24, 120, 5, self.boss.hp / self.boss.maxhp, PURPLE)
+            draw_text(surf, "THE LICH", W // 2, 31, PINK, 1, "c")
+        if self.banner:
+            t = self.banner[1]
+            if t > 0.3 or int(t * 20) % 2 == 0:
+                draw_text(surf, self.banner[0], W // 2, 46, self.banner[2], 2, "c")
+        # Subtle mobile affordances; the left half is a virtual drag joystick.
+        if self.is_mobile:
+            pygame.draw.circle(surf, (70, 66, 92), (27, H - 25), 13, 1)
+            pygame.draw.circle(surf, (120, 116, 150), (27, H - 25), 3)
+            pygame.draw.rect(surf, (70, 66, 92), (W - 20, 5, 14, 10), 1)
+            draw_text(surf, "II", W - 13, 7, WHITE, 1, "c")
+
+    def draw_pause(self, surf):
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "PAUSED", W // 2, 56, WHITE, 4, "c")
+        draw_text(surf, "ENTER / P - RESUME", W // 2, 96, YELLOW, 1, "c")
+        draw_text(surf, "G - GIVE UP (KEEP YOUR GOLD)", W // 2, 108, GRAY, 1, "c")
+
+    def draw_result(self, surf):
+        r = self.result
+        surf.blit(self.art.dim, (0, 0))
+        if r["won"]:
+            draw_text(surf, "VICTORY!", W // 2, 20, YELLOW, 5, "c")
+            draw_text(surf, "THE LICH IS DUST", W // 2, 52, PINK, 1, "c")
+        else:
+            draw_text(surf, "YOU DIED", W // 2, 20, RED, 5, "c")
+            draw_text(surf, "THE CRYPT CLAIMS ANOTHER", W // 2, 52, GRAY, 1, "c")
+        rows = [("SURVIVED", fmt_time(r["time"]) + ("  NEW BEST!" if r["new_time"] else "")),
+                ("KILLS", "%d%s" % (r["kills"], "  NEW BEST!" if r["new_kills"] else "")),
+                ("LEVEL", str(r["level"])),
+                ("GOLD EARNED", "+%d" % r["gold"]),
+                ("TOTAL GOLD", str(self.save["gold"]))]
+        for i, (a, b) in enumerate(rows):
+            y = 70 + i * 12
+            draw_text(surf, a, W // 2 - 8, y, GRAY, 1, "r")
+            draw_text(surf, b, W // 2 + 8, y, YELLOW if "GOLD" in a else WHITE, 1)
+        if self.state_t > 0.8 and int(self.anim * 2) % 2 == 0:
+            draw_text(surf, "ENTER - TRY AGAIN     ESC - MENU", W // 2, H - 22, WHITE, 1, "c")

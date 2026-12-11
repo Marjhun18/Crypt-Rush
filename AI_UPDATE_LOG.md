@@ -108,3 +108,8 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/core.py` — render through fixed 320x180 logical canvas, scale uniformly to fit the resizable window, and center with black letterboxing instead of binding game drawing to SDL's stretched scaled surface.
 - Validation: compileall passed; dummy-driver resize to 1600x630, draw, and presentation passed.
 - Follow-up: visually verify resizing/fullscreen on the user's display; pixel-art output is nearest-neighbor scaled.
+### 2026-12-11 — Make playfield adapt to portrait and landscape windows
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — dynamic logical canvas follows resizable window dimensions at the game's pixel scale, updates imported W/H constants, and uses the entire window rather than letterboxing; player remains centered on resize; touch coordinates map to the adaptive viewport.
+- Validation: compileall passed; dummy-driver portrait (720x1280 => 180x320 logical) and wide (1600x700 => 400x175 logical) draw/present checks passed.
+- Follow-up: playtest on actual device in portrait/landscape; narrow-screen HUD/menu readability and combat balance may need responsive adjustments.

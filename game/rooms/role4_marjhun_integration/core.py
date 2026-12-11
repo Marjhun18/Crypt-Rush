@@ -10,8 +10,7 @@ class CoreMixin:
         pygame.mixer.pre_init(22050, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption("CRYPT RUSH")
-        # Fixed logical canvas letterboxed into a resizable window; preserve pixel-art aspect ratio.
-        self.manual = True
+        # Resizable full-window playfield; logical dimensions track the window so portrait and landscape both use the whole screen.
         self.window = pygame.display.set_mode((W * SCALE, H * SCALE), pygame.RESIZABLE)
         self.canvas = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
@@ -49,13 +48,26 @@ class CoreMixin:
         draw_text(self.canvas, "LOADING...", W // 2, H // 2 - 3, WHITE, 1, "c")
         self.present()
 
+    def resize_playfield(self, ww, wh):
+        old_w, old_h = W, H
+        new_w, new_h = max(120, ww // SCALE), max(100, wh // SCALE)
+        if (new_w, new_h) == (old_w, old_h):
+            return
+        # Keep every module's imported dimensions in sync with the dynamic canvas.
+        for mod in tuple(sys.modules.values()):
+            namespace = getattr(mod, "__dict__", {})
+            if namespace.get("W") == old_w and namespace.get("H") == old_h and mod.__name__.startswith("game"):
+                namespace["W"], namespace["H"] = new_w, new_h
+        self.canvas = pygame.Surface((new_w, new_h))
+        if self.p is not None:
+            self.p.x += (new_w - old_w) / 2
+            self.p.y += (new_h - old_h) / 2
+
     def present(self):
         ww, wh = self.window.get_size()
-        scale = min(ww / W, wh / H)
-        size = (max(1, int(W * scale)), max(1, int(H * scale)))
-        frame = pygame.transform.scale(self.canvas, size)
-        self.window.fill(BLACK)
-        self.window.blit(frame, ((ww - size[0]) // 2, (wh - size[1]) // 2))
+        self.resize_playfield(ww, wh)
+        frame = pygame.transform.scale(self.canvas, (ww, wh))
+        self.window.blit(frame, (0, 0))
         pygame.display.flip()
     def set_state(self, name):
         self.state = name
@@ -107,13 +119,9 @@ class CoreMixin:
                 return dx / max(length, 24), dy / max(length, 24)
         return mx, my
 
-    def finger_coords(ev):
-        """Map normalized device coordinates through the aspect-fit viewport."""
-        ww, wh = pygame.display.get_window_size()
-        scale = min(ww / W, wh / H)
-        ox, oy = (ww - W * scale) / 2, (wh - H * scale) / 2
-        return ((ev.x * ww - ox) / scale, (ev.y * wh - oy) / scale)
-
+    def finger_coords(self, ev):
+        ww, wh = self.window.get_size()
+        return ev.x * ww / SCALE, ev.y * wh / SCALE
     def on_finger_down(self, ev):
         """Mobile controls: drag on the left to move; tap UI to activate it."""
         x, y = self.finger_coords(ev)

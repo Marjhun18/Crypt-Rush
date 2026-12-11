@@ -1,5 +1,11 @@
 # AI Update Log
 
+### 2026-12-11 — Room 4 claim recorded
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/CLAIM_STATUS.md` — recorded the room claim on `main` at 2026-12-11 05:05:11 UTC.
+- Validation: `origin/main` fetched successfully; the room lock was OPEN before this update. Publication pending.
+- Follow-up: publish the claim commit so other clones can see the lock.
+
 Every AI that changes project code, content, documentation, tests, or build
 configuration must read this file first and append a dated entry in the same
 work session. Record what actually changed and what was actually tested; never
@@ -74,3 +80,9 @@ questions, or planning-only replies when no files changed.
 - Changed: Indexed each room's claim-status file and documented shared-lock visibility, release, and emergency assist in `game/rooms/README.md`.
 - Validation: Verified all four room directories contain a status file, role brief, and system prompt; checked claim phrase and response header per room.
 - Follow-up: Current checkout has no Git remote, so claims remain local until the shared remote is configured and the lock commit is published.
+
+## 2026-12-11 - Automatic room-prompt selection
+- Room/owner: All rooms / integration.
+- Changed: Added root `AGENTS.md` so the AI selects and reads the matching room prompt from `I own room 1-4`; users no longer need to open prompt files manually.
+- Validation: Checked all four prompt/brief/status paths against the current tree; verified the automatic claim/assist and log instructions are present.
+- Follow-up: Repository must include this file on the shared branch for fresh clones to use it.

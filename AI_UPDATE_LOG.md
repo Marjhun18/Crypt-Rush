@@ -25,6 +25,12 @@ questions, or planning-only replies when no files changed.
 - Validation: fetched `origin` and confirmed the shared room 3 status was OPEN. No tests run; no feature code changed.
 - Follow-up: none; claim publication is in progress before feature work.
 
+### 2026-12-11 — Room 3 claim published
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` — marked the claim published after pushing `role3/room-claim` to `origin`.
+- Validation: push succeeded and the branch tracks `origin/role3/room-claim`. No tests run; no feature code changed.
+- Follow-up: none.
+
 ## 2026-12-11 — Project handoff baseline (retrospective)
 - Room/owner: Integration / shared project baseline.
 - Changed: Modular game package, four owner rooms, role briefs, shared contract,

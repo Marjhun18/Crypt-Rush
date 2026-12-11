@@ -3,6 +3,7 @@ from ...entities import *
 
 from .enemy import Enemy
 from .data.enemies import ENEMIES
+from .data.modes import MODES
 
 
 def _move_wavering_chaser(enemy, dt, ux, uy):
@@ -16,6 +17,8 @@ ENEMY_AI = {
     "weave": _move_wavering_chaser,
     "chase": _move_wavering_chaser,
 }
+
+BANNER_COLORS = {"pink": PINK, "red": RED, "purple": PURPLE}
 
 
 class WorldMixin:
@@ -97,39 +100,50 @@ class WorldMixin:
                 kind = self.pick_kind()
                 if kind is not None:
                     self.spawn_enemy(kind, *self.ring_pos(200))
-        events = ((40, "swarm"), (95, "ring_skel"), (150, "swarm2"), (190, "ring_ooze"), (BOSS_TIME, "boss"))
-        for ts, name in events:
-            if t >= ts and name not in self.done_events:
-                self.done_events.add(name)
-                self.run_event(name)
+        events = MODES["standard"]["events"]
+        for event in events:
+            event_id = event["id"]
+            if t >= event["t"] and event_id not in self.done_events:
+                self.done_events.add(event_id)
+                self.run_event(event)
 
-    def run_event(self, name):
-        p = self.p
-        if name in ("swarm", "swarm2"):
-            self.show_banner("BAT SWARM!", PINK)
-            sides = 1 if name == "swarm" else 2
-            for s in range(sides):
-                ang = random.uniform(0, 6.2832) + s * math.pi
-                cx, cy = p.x + math.cos(ang) * 195, p.y + math.sin(ang) * 195
-                for i in range(18 if sides == 1 else 14):
-                    off = (i - 8.5) * 9
-                    self.spawn_enemy("bat", cx - math.sin(ang) * off, cy + math.cos(ang) * off)
-        elif name in ("ring_skel", "ring_ooze"):
-            self.show_banner("THEY SURROUND YOU!", RED)
-            n, kind = (26, "skel") if name == "ring_skel" else (12, "ooze")
-            for i in range(n):
-                a = i / n * 6.2832
-                self.spawn_enemy(kind, p.x + math.cos(a) * 178, p.y + math.sin(a) * 178)
-            if name == "ring_ooze":
-                for i in range(14):
-                    a = (i + 0.5) / 14 * 6.2832
-                    self.spawn_enemy("skel", p.x + math.cos(a) * 205, p.y + math.sin(a) * 205)
-        elif name == "boss":
-            self.show_banner("THE LICH AWAKENS", PURPLE, 3.2)
-            self.boss = self.spawn_enemy("boss", *self.ring_pos(150))
+    def run_event(self, event):
+        color = BANNER_COLORS[event.get("banner_color", "red")]
+        self.show_banner(event["banner"], color, event.get("banner_duration", 2.4))
+        if event["type"] == "line":
+            self._spawn_line(event)
+        elif event["type"] == "ring":
+            self._spawn_ring(event["kind"], event["count"], event["radius"])
+            extra = event.get("extra")
+            if extra:
+                self._spawn_ring(extra["kind"], extra["count"], extra["radius"], extra.get("phase", 0))
+        elif event["type"] == "boss":
+            self.boss = self.spawn_enemy(event["boss"], *self.ring_pos(event["spawn_radius"]))
             self.audio.play("boss")
             self.audio.music("boss")
             self.trauma = 1.0
+
+    def _spawn_line(self, event):
+        p = self.p
+        sides = event.get("sides", 1)
+        count = event["count"]
+        center = event.get("offset_center", (count - 1) / 2)
+        for side in range(sides):
+            angle = random.uniform(0, 6.2832) + side * math.pi
+            cx = p.x + math.cos(angle) * event["spawn_radius"]
+            cy = p.y + math.sin(angle) * event["spawn_radius"]
+            for i in range(count):
+                offset = (i - center) * event["spacing"]
+                x = cx - math.sin(angle) * offset
+                y = cy + math.cos(angle) * offset
+                self.spawn_enemy(event["kind"], x, y)
+
+    def _spawn_ring(self, kind, count, radius, phase=0):
+        p = self.p
+        for i in range(count):
+            angle = (i + phase) / count * 6.2832
+            self.spawn_enemy(kind, p.x + math.cos(angle) * radius,
+                             p.y + math.sin(angle) * radius)
 
     def burst(self, x, y, color, n, speed, life, size=1):
         for _ in range(n):

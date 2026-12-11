@@ -1,0 +1,40 @@
+"""Mode definitions and the Standard run's scripted events."""
+
+MODES = {
+    "standard": {
+        "id": "standard",
+        "name": "STANDARD",
+        "unlock": "default",
+        "ends_on_boss": "boss",
+        "events": [
+            {
+                "id": "bat_swarm_40", "t": 40, "type": "line",
+                "kind": "bat", "count": 18, "sides": 1,
+                "spawn_radius": 195, "spacing": 9, "offset_center": 8.5,
+                "banner": "BAT SWARM!", "banner_color": "pink",
+            },
+            {
+                "id": "skeleton_ring_95", "t": 95, "type": "ring",
+                "kind": "skel", "count": 26, "radius": 178,
+                "banner": "THEY SURROUND YOU!", "banner_color": "red",
+            },
+            {
+                "id": "bat_swarm_150", "t": 150, "type": "line",
+                "kind": "bat", "count": 14, "sides": 2,
+                "spawn_radius": 195, "spacing": 9, "offset_center": 8.5,
+                "banner": "BAT SWARM!", "banner_color": "pink",
+            },
+            {
+                "id": "ooze_ring_190", "t": 190, "type": "ring",
+                "kind": "ooze", "count": 12, "radius": 178,
+                "extra": {"kind": "skel", "count": 14, "radius": 205, "phase": 0.5},
+                "banner": "THEY SURROUND YOU!", "banner_color": "red",
+            },
+            {
+                "id": "lich_240", "t": 240, "type": "boss",
+                "boss": "boss", "spawn_radius": 150,
+                "banner": "THE LICH AWAKENS", "banner_color": "purple", "banner_duration": 3.2,
+            },
+        ],
+    },
+}

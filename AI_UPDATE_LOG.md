@@ -137,3 +137,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/enemies.py`, `content.py`, `enemy.py`, and `world.py` — moved enemy stats, AI parameters, tags, and spawn-weight curves into definitions; wired entity creation and current spawn/movement behavior to that data.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: run a standard-mode smoke test and balance comparison when requested; event timelines and boss phases remain in their existing code.
+
+### 2026-12-11 - Standard timeline events moved to mode data
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` — moved the five Standard event definitions into `MODES` and made the director dispatch line, ring, and boss events from their data.
+- Validation: `git diff --check` passed. Tests were not run.
+- Follow-up: smoke-test event timing and formations when requested; boss phases and Infinity mode remain future work.

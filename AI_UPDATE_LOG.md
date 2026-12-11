@@ -287,6 +287,12 @@ questions, or planning-only replies when no files changed.
 
 ### 2026-12-11 - Add HAILSTORM data and readiness checks
 - Room/owner: Room 2 / benenor3nz.
-- Changed: `game/rooms/role2_justin_skills/content.py` adds the HAILSTORM super definition with permanent `multi`/`rate` ingredient IDs, level 8 readiness, retained ingredients, and the approved `on_fire:hailstorm_ring` hook declaration; `tests/test_role2_skills.py` adds schema, recipe, player-level, and duplicate-ownership tests.
+- Changed: `game/rooms/role2_justin_skills/content.py` adds the HAILSTORM super definition with permanent `multi`/`rate` ingredient IDs, level 8 readiness, retained ingredients, and the `on_fire:hailstorm_ring` hook declaration; `tests/test_role2_skills.py` adds schema, recipe, player-level, and duplicate-ownership tests.
 - Validation: `python -m py_compile` passed for the modified Room 2 modules and test; `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 9 tests; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with no exceptions.
-- Follow-up: Room 4 has not implemented or approved `Game.emit`/`on_fire`, so the every-fourth-volley counter, 16-bolt ring effect, visible activation effect, and their gameplay tests remain blocked until that shared hook is available.
+- Follow-up: Commit `7af2f0f` was pushed to `role2/room-claim`. Room 4 has not implemented or approved `Game.emit`/`on_fire`, so the actual every-fourth-volley counter, 16-bolt ring firing effect, visible activation effect, and their gameplay tests remain blocked until that shared hook is available.
+
+### 2026-12-11 - Complete Room 2 Phase 2 level-up offers
+- Room/owner: Room 2 / benenor3nz.
+- Changed: `game/rooms/role2_justin_skills/content.py` adds super readiness hints and descriptions while preserving legacy card exports; `game/rooms/role2_justin_skills/supers.py` owns the HAILSTORM definition; `game/rooms/role2_justin_skills/skills.py` adds validated offer generation/application, ready-super slot 1 guarantees, locked/maxed filtering, reroll preservation, weapon pity, and a distinct gold super-card frame; `tests/test_role2_skills.py` adds Phase 2 coverage.
+- Validation: `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 18 tests; `python -m unittest discover -s tests -v` passed all 18 tests; `python -m py_compile` passed for the modified Room 2 modules and test; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with 1 bolt and no exceptions; `git diff --check` passed.
+- Follow-up: HAILSTORM combat behavior remains blocked because Room 4 has not implemented or approved `Game.emit`/`on_fire`. No commit or push was performed.

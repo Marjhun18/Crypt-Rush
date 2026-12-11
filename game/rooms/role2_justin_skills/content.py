@@ -1,4 +1,5 @@
 ﻿from ...shared import *
+from .supers import SUPERS
 
 
 def _levels(max_level, effects):
@@ -167,23 +168,6 @@ SKILLS = {
     },
 }
 
-SUPERS = {
-    "hailstorm": {
-        "id": "hailstorm",
-        "name": "HAILSTORM",
-        "requires": {
-            "multi": 3,
-            "rate": 3,
-        },
-        "min_player_level": 8,
-        "replaces": [],
-        "hooks": ["on_fire:hailstorm_ring"],
-        "desc": ["EVERY 4TH VOLLEY", "FIRES A FULL RING"],
-        "unlock": "default",
-    },
-}
-
-
 def apply_skill_level(player, skill_id):
     """Apply the next level's data-defined effects to a player."""
     skill = SKILLS[skill_id]
@@ -235,6 +219,39 @@ def ready_supers(player):
     ]
 
 
+def almost_ready(player):
+    """Return supers missing exactly one requirement."""
+    result = []
+    for super_id, super_skill in SUPERS.items():
+        if player.upg.get(super_id, 0) > 0:
+            continue
+
+        missing = []
+        for skill_id, required_level in super_skill["requires"].items():
+            level = player.upg.get(skill_id, 0)
+            if level < required_level:
+                missing.append((skill_id, required_level - level))
+
+        player_gap = super_skill["min_player_level"] - player.level
+        if player_gap > 0:
+            missing.append(("player_level", player_gap))
+
+        if len(missing) == 1:
+            result.append((super_id, missing))
+    return result
+
+
+def describe(skill_or_super_id, level):
+    """Describe the next level for a skill or the current super."""
+    if skill_or_super_id in SUPERS:
+        return list(SUPERS[skill_or_super_id]["desc"])
+
+    skill = SKILLS[skill_or_super_id]
+    if level >= skill["max_level"]:
+        return list(skill["desc"])
+    return list(skill["desc"])
+
+
 def _make_legacy_apply(skill_id):
     """Temporary adapter for the existing SkillsMixin interface."""
     def apply(player):
@@ -255,7 +272,16 @@ UPGRADES = [
     for skill_id, skill in SKILLS.items()
 ]
 
-UP_BY_KEY = {upgrade["key"]: upgrade for upgrade in UPGRADES}
+class _LegacyUpgradeLookup(dict):
+    def __missing__(self, key):
+        if key in SUPER_CARDS:
+            return SUPER_CARDS[key]
+        raise KeyError(key)
+
+
+UP_BY_KEY = _LegacyUpgradeLookup(
+    {upgrade["key"]: upgrade for upgrade in UPGRADES}
+)
 
 HEAL_CARD = {
     "key": "heal",
@@ -264,4 +290,19 @@ HEAL_CARD = {
     "max": 99,
     "col": RED,
     "fn": None,
+}
+
+SUPER_CARDS = {
+    super_id: {
+        "key": super_id,
+        "name": super_skill["name"],
+        "desc": " ".join(super_skill["desc"]),
+        "max": 1,
+        "col": YELLOW,
+        "fn": None,
+        "kind": "super",
+        "level_from": 0,
+        "level_to": 1,
+    }
+    for super_id, super_skill in SUPERS.items()
 }

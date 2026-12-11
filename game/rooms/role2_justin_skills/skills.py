@@ -1,17 +1,166 @@
 from ...shared import *
 from ...entities import *
-from .content import UPGRADES, UP_BY_KEY, HEAL_CARD, apply_skill_level
+from .content import (
+    HEAL_CARD,
+    SKILLS,
+    SUPER_CARDS,
+    UPGRADES,
+    UP_BY_KEY,
+    almost_ready,
+    apply_skill_level,
+    describe,
+    ready_supers,
+)
+
+
+def _save_unlocked(save, skill_id):
+    if save is None:
+        return True
+    is_unlocked = getattr(save, "is_unlocked", None)
+    if callable(is_unlocked):
+        return bool(is_unlocked("skills", skill_id))
+    if isinstance(save, dict):
+        unlocked = save.get("unlocked", {})
+        if isinstance(unlocked, dict) and "skills" in unlocked:
+            return skill_id in unlocked["skills"]
+    return True
+
+
+def _call_save(save, method_name, *args):
+    method = getattr(save, method_name, None)
+    if callable(method):
+        method(*args)
+
+
+def _offer_for_card(card):
+    if card["key"] == "heal":
+        return {
+            "id": "heal",
+            "kind": "heal",
+            "level_from": 0,
+            "level_to": 1,
+        }
+    return {
+        "id": card["key"],
+        "kind": card.get("kind", "skill"),
+        "level_from": card.get("level_from", 0),
+        "level_to": card.get("level_to", 1),
+    }
+
+
+def _card_for_offer(offer):
+    if offer["kind"] == "heal":
+        return HEAL_CARD
+    if offer["kind"] == "super":
+        return SUPER_CARDS[offer["id"]]
+    card = dict(UP_BY_KEY[offer["id"]])
+    card.update({
+        "kind": "skill",
+        "level_from": offer["level_from"],
+        "level_to": offer["level_to"],
+    })
+    return card
+
+
+def roll_offers(player, save=None, rng=random, n=3, force_weapon=False):
+    """Build level-up offers without changing the legacy card interface."""
+    ready = ready_supers(player)
+    available = [
+        skill
+        for skill in UPGRADES
+        if player.upg.get(skill["key"], 0) < skill["max"]
+        and _save_unlocked(save, skill["key"])
+    ]
+
+    selected = []
+    if ready:
+        selected.append({
+            "id": ready[0],
+            "kind": "super",
+            "level_from": 0,
+            "level_to": 1,
+        })
+
+    remaining = list(available)
+    if force_weapon:
+        weapons = [
+            skill for skill in remaining
+            if SKILLS[skill["key"]]["kind"] == "weapon"
+        ]
+        if weapons:
+            weapon = rng.choice(weapons)
+            selected.append({
+                "id": weapon["key"],
+                "kind": "skill",
+                "level_from": player.upg.get(weapon["key"], 0),
+                "level_to": player.upg.get(weapon["key"], 0) + 1,
+            })
+            remaining.remove(weapon)
+
+    while len(selected) < n and remaining:
+        skill = rng.choice(remaining)
+        remaining.remove(skill)
+        level = player.upg.get(skill["key"], 0)
+        selected.append({
+            "id": skill["key"],
+            "kind": "skill",
+            "level_from": level,
+            "level_to": level + 1,
+        })
+
+    while len(selected) < n:
+        selected.append({
+            "id": "heal",
+            "kind": "heal",
+            "level_from": 0,
+            "level_to": 1,
+        })
+
+    return selected[:n]
+
+
+def apply_offer(game, offer):
+    """Apply a validated offer while keeping the current integration surface."""
+    player = game.p
+    offer_id = offer["id"]
+    kind = offer["kind"]
+
+    if kind == "heal":
+        player.hp = min(player.maxhp, player.hp + player.maxhp * 0.4)
+        return
+
+    if kind == "super":
+        if not ready_supers(player) or offer_id not in ready_supers(player):
+            raise ValueError("Super skill is not ready: " + offer_id)
+        if player.upg.get(offer_id, 0) > 0:
+            raise ValueError("Super skill is already owned: " + offer_id)
+        player.upg[offer_id] = 1
+        _call_save(game.save, "discover_super", offer_id)
+        return
+
+    if kind != "skill" or offer_id not in SKILLS:
+        raise ValueError("Unsupported offer: " + offer_id)
+
+    level = player.upg.get(offer_id, 0)
+    if level != offer["level_from"]:
+        raise ValueError("Offer level is stale: " + offer_id)
+    apply_skill_level(player, offer_id)
+    player.upg[offer_id] = level + 1
+    _call_save(game.save, "mark_skill_seen", offer_id)
+    if player.upg[offer_id] >= SKILLS[offer_id]["max_level"]:
+        _call_save(game.save, "mark_skill_maxed", offer_id)
 
 
 class SkillsMixin:
     def roll_choices(self):
-        p = self.p
-        pool = [u for u in UPGRADES if p.upg.get(u["key"], 0) < u["max"]]
-        if not pool:
-            return [HEAL_CARD]
-        picks = random.sample(pool, min(3, len(pool)))
-        # an early-run nudge: first level-up always offers a way to hit harder
-        return picks
+        offers = roll_offers(
+            self.p,
+            self.save,
+            random,
+            3,
+            force_weapon=getattr(self, "_weapon_pity_streak", 0) >= 3,
+        )
+        return [_card_for_offer(offer) for offer in offers]
 
     def begin_levelup(self):
         self.pending -= 1
@@ -23,13 +172,18 @@ class SkillsMixin:
     def pick_upgrade(self):
         p = self.p
         card = self.choices[self.sel]
-        if card["key"] == "heal":
-            p.hp = min(p.maxhp, p.hp + p.maxhp * 0.4)
+        offer = _offer_for_card(card)
+        apply_offer(self, offer)
+        if card["key"] == "nova":
+            p.nova_t = min(p.nova_t, 1.0)
+        if card.get("kind") == "super":
+            self._weapon_pity_streak = 0
+        elif card["key"] == "heal":
+            self._weapon_pity_streak = getattr(self, "_weapon_pity_streak", 0) + 1
+        elif SKILLS[card["key"]]["kind"] == "weapon":
+            self._weapon_pity_streak = 0
         else:
-            apply_skill_level(p, card["key"])
-            p.upg[card["key"]] = p.upg.get(card["key"], 0) + 1
-            if card["key"] == "nova":
-                p.nova_t = min(p.nova_t, 1.0)
+            self._weapon_pity_streak = getattr(self, "_weapon_pity_streak", 0) + 1
         self.audio.play("confirm")
         self.burst(p.x, p.y, card["col"], 20, 80, 0.6)
         if self.pending > 0:
@@ -196,8 +350,13 @@ class SkillsMixin:
             pygame.draw.rect(surf, BLACK, (x - 2, y - 2, cw + 4, ch + 4))
             pygame.draw.rect(surf, WHITE if sel else DGRAY, (x - 1, y - 1, cw + 2, ch + 2))
             pygame.draw.rect(surf, (36, 30, 62) if sel else (26, 22, 46), (x, y, cw, ch))
-            pygame.draw.rect(surf, u["col"], (x, y, cw, 3))
+            is_super = u.get("kind") == "super"
+            pygame.draw.rect(surf, YELLOW if is_super else u["col"], (x, y, cw, 3))
+            if is_super:
+                pygame.draw.rect(surf, YELLOW, (x - 2, y - 2, cw + 4, ch + 4), 2)
             draw_text(surf, "%d" % (i + 1), x + 4, y + 7, GRAY, 1)
+            if is_super:
+                draw_text(surf, "SUPER!", x + cw - 4, y + 7, YELLOW, 1, "r")
             pygame.draw.rect(surf, BLACK, (x + cw // 2 - 11, y + 12, 22, 22))
             pygame.draw.rect(surf, u["col"], (x + cw // 2 - 9, y + 14, 18, 18))
             draw_text(surf, u["name"][0], x + cw // 2, y + 18, BLACK, 2, "c", shadow=False)

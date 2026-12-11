@@ -1,5 +1,7 @@
 from .shared import *
 
+# Upgrade icons are defined in shared.py UPGRADE_ICONS
+
 SHOOTER_A = [
     "...kkk...", "..krrrk..", ".krrcrrk.", "krrrcrrrk",
     "krrrcrrrk", ".krrrrrk.", "..k...k..", ".kk...kk.",
@@ -46,6 +48,11 @@ class Art:
             fl = [silhouette(i) for i in imgs]
             self.flash[k] = [(i, pygame.transform.flip(i, True, False)) for i in fl]
         self.icon = pygame.transform.scale(self.frames["player"][0][0], (22, 28))
+        # Upgrade icons (10x10 each, with color tinting)
+        self.upgrade_icons = {}
+        for key, rows in UPGRADE_ICONS.items():
+            base = make_sprite(rows)
+            self.upgrade_icons[key] = pygame.transform.scale(base, (10, 10))
         self.tomb = make_sprite(TOMB)
         self.shadows = {}
         for r in (4, 5, 6, 7, 10, 16):
@@ -73,6 +80,11 @@ class Art:
         self.white.fill(WHITE)
         self.fast_round_tint = pygame.Surface((W, H), pygame.SRCALPHA)
         self.fast_round_tint.fill((110, 86, 24, 24))
+        # Rebuild upgrade icons at new scale (they're small, scale with canvas)
+        self.upgrade_icons = {}
+        for key, rows in UPGRADE_ICONS.items():
+            base = make_sprite(rows)
+            self.upgrade_icons[key] = pygame.transform.scale(base, (10, 10))
     @staticmethod
     def _make_tiles():
         rng = random.Random(5)

@@ -217,6 +217,43 @@ BOSS = [
 ]
 TOMB = ["..kkkk..", ".kaaaak.", "kaaaaaak", "kaakkaak", "kaaaaaak", "kaakkaak", "kaaaaaak", "kAAAAAAk", "kkkkkkkk"]
 
+# Upgrade skill icons (8x8 each) - use 'w' (white) for tinting
+UPGRADE_ICONS = {
+    "dmg": [       # POWER BOLT - lightning bolt
+        "........", "....w...", "...www..", "..w.w.w.", ".w...w..", "w.....w.", "........", "........",
+    ],
+    "rate": [      # RAPID FIRE - three dots (fast)
+        "........", "........", "..w.w.w.", "........", "..w.w.w.", "........", "........", "........",
+    ],
+    "multi": [     # MULTI BOLT - split arrows
+        "........", "....w...", "...w.w..", "..w...w.", ".w.....w", "........", "........", "........",
+    ],
+    "pierce": [    # PIERCING - arrow through line
+        "........", "....w...", "...www..", "....w...", "....w...", "...www..", "........", "........",
+    ],
+    "speed": [     # SWIFT BOOTS - wing/boot
+        "........", "........", ".ww..ww.", "w.w..w.w", ".wwww.w.", "..ww.ww.", "........", "........",
+    ],
+    "magnet": [    # MAGNETISM - horseshoe magnet
+        "........", ".ww..ww.", "w......w", "w......w", "w......w", ".wwwwwwww", "........", "........",
+    ],
+    "vigor": [     # VITALITY - heart
+        "........", ".ww.ww..", "wwwwwwww", "wwwwwwww", ".wwwwww.", "..wwww..", "...ww...", "........",
+    ],
+    "blades": [    # ORBIT BLADES - spinning blades
+        "........", "...w....", "..www...", ".wwwww..", "..www...", "...w....", "........", "........",
+    ],
+    "nova": [      # SHOCKWAVE - ring blast
+        "........", "..wwww..", ".w....w.", ".w....w.", ".w....w.", "..wwww..", "........", "........",
+    ],
+    "regen": [     # REGEN - cross/plus
+        "........", "....w...", "....w...", "..wwwww.", "....w...", "....w...", "........", "........",
+    ],
+    "crit": [      # LUCKY STAR - star
+        "........", "....w...", "...www..", "..wwwww.", "...www..", "....w...", "........", "........",
+    ],
+}
+
 
 def make_sprite(rows, scale=1):
     w = max(len(r) for r in rows)

@@ -25,6 +25,18 @@ Keep entries append-only. Do not delete or rewrite earlier entries; add a
 correction entry if something needs correcting. Do not log routine reads,
 questions, or planning-only replies when no files changed.
 
+### 2026-12-11 — Room 3 claim recorded locally
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` — recorded the claim on `role3/room-claim`; publishing now.
+- Validation: fetched `origin` and confirmed the shared room 3 status was OPEN. No tests run; no feature code changed.
+- Follow-up: none; claim publication is in progress before feature work.
+
+### 2026-12-11 — Room 3 claim published
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` — marked the claim published after pushing `role3/room-claim` to `origin`.
+- Validation: push succeeded and the branch tracks `origin/role3/room-claim`. No tests run; no feature code changed.
+- Follow-up: none.
+
 ## 2026-12-11 â€” Project handoff baseline (retrospective)
 - Room/owner: Integration / shared project baseline.
 - Changed: Modular game package, four owner rooms, role briefs, shared contract,
@@ -113,3 +125,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/core.py` — dynamic logical canvas follows resizable window dimensions at the game's pixel scale, updates imported W/H constants, and uses the entire window rather than letterboxing; player remains centered on resize; touch coordinates map to the adaptive viewport.
 - Validation: compileall passed; dummy-driver portrait (720x1280 => 180x320 logical) and wide (1600x700 => 400x175 logical) draw/present checks passed.
 - Follow-up: playtest on actual device in portrait/landscape; narrow-screen HUD/menu readability and combat balance may need responsive adjustments.
+
+### 2026-12-11 - Room 3 claim merged to main
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` and this log — integrated the published claim into `main` at Master's request.
+- Validation: merged `role3/room-claim` onto the latest fetched `origin/main`; publication to `origin/main` pending. No tests run; no feature code changed.
+- Follow-up: push the merge commit to `origin/main`.

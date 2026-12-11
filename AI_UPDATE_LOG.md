@@ -172,3 +172,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/art.py` — added `Art.resize()` to rebuild vignette, pause dim, flash, and tint buffers to viewport size; `game/rooms/role4_marjhun_integration/core.py` — refresh art overlays whenever the adaptive playfield changes dimensions.
 - Validation: compileall passed; dummy-driver resize to 1085x780 produced matching (320x230) canvas/dim/vignette surfaces and rendered the pause screen.
 - Follow-up: verify on device; continue checking effects at portrait and unusual aspect ratios.
+
+### 2026-12-11 - Added Infinity mode gameplay core
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` — added unlocked mode start/Standard-win continuation, 60-second rounds, every-third-round twists, every-fifth-round bosses and free cards, bounded scaling, Infinity gold, and score result data.
+- Validation: `git diff --check` passed. Tests and gameplay checks were not run.
+- Follow-up: Role 1/4 must wire menu and victory entry, score display, and persistent Infinity records; current save helpers do not provide the required record API.

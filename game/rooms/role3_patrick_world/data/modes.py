@@ -52,4 +52,18 @@ MODES = {
             },
         ],
     },
+    "infinity": {
+        "id": "infinity",
+        "name": "INFINITY",
+        "description": "ENDLESS ROUNDS. HOW LONG CAN YOU LAST?",
+        "unlock": "mode_win:standard",
+        "round_seconds": 60,
+        "boss_every": 5,
+        "twist_every": 3,
+        "twists": ["fast_round"],
+        "spawn_rate_cap": 3.5,
+        "speed_mul_cap": 1.4,
+        "hp_mul_cap": 6.0,
+        "boss_hp_mul_cap": 3.0,
+    },
 }

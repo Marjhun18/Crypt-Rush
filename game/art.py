@@ -1,6 +1,7 @@
 from .shared import *
 
-# Upgrade icons are defined in shared.py UPGRADE_ICONS
+# Upgrade icons are defined in shared.py UPGRADE_ICONS (legacy 8x8 tinted)
+# New 14x14 hand-drawn icons from ICON_ROWS + build_skill_icons()
 
 SHOOTER_A = [
     "...kkk...", "..krrrk..", ".krrcrrk.", "krrrcrrrk",
@@ -96,7 +97,10 @@ class Art:
             fl = [silhouette(i) for i in imgs]
             self.flash[k] = [(i, pygame.transform.flip(i, True, False)) for i in fl]
         self.icon = pygame.transform.scale(self.frames["player"][0][0], (22, 28))
-        # Upgrade icons (10x10 each, with color tinting)
+        # New skill icons: 14x14 (HUD) and 28x28 (level-up cards)
+        self.icons = build_skill_icons()
+        self.icons2 = {k: pygame.transform.scale(v, (28, 28)) for k, v in self.icons.items()}
+        # Legacy upgrade icons (10x10 tinted) - kept for compat
         self.upgrade_icons = {}
         for key, rows in UPGRADE_ICONS.items():
             base = make_sprite(rows)
@@ -128,7 +132,10 @@ class Art:
         self.white.fill(WHITE)
         self.fast_round_tint = pygame.Surface((W, H), pygame.SRCALPHA)
         self.fast_round_tint.fill((110, 86, 24, 24))
-        # Rebuild upgrade icons at new scale (they're small, scale with canvas)
+        # Rebuild skill icons (they're small, scale with canvas)
+        self.icons = build_skill_icons()
+        self.icons2 = {k: pygame.transform.scale(v, (28, 28)) for k, v in self.icons.items()}
+        # Legacy upgrade icons
         self.upgrade_icons = {}
         for key, rows in UPGRADE_ICONS.items():
             base = make_sprite(rows)

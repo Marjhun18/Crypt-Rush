@@ -217,7 +217,7 @@ BOSS = [
 ]
 TOMB = ["..kkkk..", ".kaaaak.", "kaaaaaak", "kaakkaak", "kaaaaaak", "kaakkaak", "kaaaaaak", "kAAAAAAk", "kkkkkkkk"]
 
-# Upgrade skill icons (8x8 each) - use 'w' (white) for tinting
+# Upgrade skill icons (8x8 each) - use 'w' (white) for tinting (legacy, kept for compat)
 UPGRADE_ICONS = {
     "dmg": [       # POWER BOLT - lightning bolt
         "........", "....w...", "...www..", "..w.w.w.", ".w...w..", "w.....w.", "........", "........",
@@ -253,6 +253,116 @@ UPGRADE_ICONS = {
         "........", "....w...", "...www..", "..wwwww.", "...www..", "....w...", "........", "........",
     ],
 }
+
+# ----------------------------------------------------------------------------
+# Skill icons (14x14). Every skill/upgrade ships ONE icon, keyed by its id. No letters.
+# ----------------------------------------------------------------------------
+ICON_ROWS = {
+    "dmg": [   # impact starburst
+        "......oo......", ".o....oo....o.", "..o...yy...o..", "...o..yy..o...", "....oyyyyo....",
+        ".....yyyy.....", "ooyyyywwyyyyoo", "ooyyyywwyyyyoo", ".....yyyy.....", "....oyyyyo....",
+        "...o..yy..o...", "..o...yy...o..", ".o....oo....o.", "......oo......",
+    ],
+    "rate": [  # fast-forward chevrons
+        "..............", ".yy...yy......", "..yy...yy.....", "...yy...yy....", "....yy...yy...",
+        ".....yy...yy..", "......yy...yy.", "......yy...yy.", ".....yy...yy..", "....yy...yy...",
+        "...yy...yy....", "..yy...yy.....", ".yy...yy......", "..............",
+    ],
+    "speed": [  # winged boot with speed lines
+        ".....kkkkk....", ".....kGGGk....", ".....kgggk....", ".....kgggk....", ".....kgggk....",
+        ".....kgggk....", ".....kggggkk..", "yy...kggggggk.", ".yy..kgwggggk.", "yy...kggggggk.",
+        "....kkkkkkkkk.", "...kBBBBBBBBk.", "...kkkkkkkkkk.", "..............",
+    ],
+    "magnet": [  # horseshoe magnet
+        "...kkkkkkkk...", "..krrrrrrrrk..", ".krrrrrrrrrrk.", ".krrrkkkkrrrk.", ".krrk....krrk.",
+        ".krrk....krrk.", ".krrk....krrk.", ".krrk....krrk.", ".krrk....krrk.", ".kwwk....kwwk.",
+        ".kwwk....kwwk.", ".kaak....kaak.", ".kkkk....kkkk.", "..............",
+    ],
+    "vigor": [  # heart
+        "..............", "..kkkk..kkkk..", ".krrrrkkrrrrk.", "krrwrrrrrrrrrk", "krwrrrrrrrrrrk",
+        "krrrrrrrrrrrrk", "krrrrrrrrrrrrk", ".krrrrrrrrrrk.", "..krrrrrrrrk..", "...krrrrrrk...",
+        "....krrrrk....", ".....krrk.....", "......kk......", "..............",
+    ],
+    "regen": [  # healing cross
+        "..............", "....kkkkkk....", "....kggggk....", "....kggggk....", ".kkkkggggkkkk.",
+        ".kggggwwggggk.", ".kggggwwggggk.", ".kkkkggggkkkk.", "....kggggk....", "....kggggk....",
+        "....kkkkkk....",
+    ],
+    "heal": [  # potion bottle
+        ".....kkkk.....", ".....kBBk.....", ".....kwwk.....", ".....kwwk.....", "....kwwwwk....",
+        "...kwrrrrwk...", "..kwrrrrrrwk..", "..kwrrrrrrwk..", "..kwrrnrrrwk..", "..kwrrrrrrwk..",
+        "...kwrrrrwk...", "....kkkkkk....",
+    ],
+}
+
+
+def _rows_icon(rows):
+    s = pygame.Surface((14, 14), pygame.SRCALPHA)
+    oy = (14 - len(rows)) // 2
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row.ljust(14, ".")[:14]):
+            if ch != ".":
+                s.set_at((x, y + oy), PAL[ch])
+    return s
+
+
+def _dart(s, tx, ty, dx, dy, col, edge):
+    nx, ny = -dy, dx
+    head = ((tx, ty), (tx - dx * 4 + nx * 2.2, ty - dy * 4 + ny * 2.2), (tx - dx * 2.6, ty - dy * 2.6),
+            (tx - dx * 4 - nx * 2.2, ty - dy * 4 - ny * 2.2))
+    pygame.draw.polygon(s, col, head)
+    pygame.draw.polygon(s, edge, head, 1)
+
+
+def build_skill_icons():
+    """Returns {skill_id: 14x14 surface}."""
+    icons = {k: _rows_icon(v) for k, v in ICON_ROWS.items()}
+    # MULTI BOLT: three darts fanning out
+    s = pygame.Surface((14, 14), pygame.SRCALPHA)
+    for ang in (-130, -90, -50):
+        a = math.radians(ang)
+        dx, dy = math.cos(a), math.sin(a)
+        tip = (7 + dx * 10, 13 + dy * 10)
+        pygame.draw.line(s, BLUE, (7, 13), (tip[0] - dx * 3, tip[1] - dy * 3), 1)
+        _dart(s, tip[0], tip[1], dx, dy, CYAN, BLUE)
+    icons["multi"] = s
+    # PIERCING: a dart that goes straight through a wall
+    s = pygame.Surface((14, 14), pygame.SRCALPHA)
+    pygame.draw.rect(s, BLACK, (4, 1, 6, 12))
+    pygame.draw.rect(s, (90, 88, 120), (5, 2, 4, 10))
+    pygame.draw.rect(s, (130, 128, 160), (5, 2, 1, 10))
+    pygame.draw.line(s, BLUE, (0, 7), (10, 7), 1)
+    _dart(s, 13, 7, 1, 0, CYAN, BLUE)
+    s.set_at((11, 7), WHITE)
+    icons["pierce"] = s
+    # ORBIT BLADES: three blades circling a centre
+    s = pygame.Surface((14, 14), pygame.SRCALPHA)
+    pygame.draw.circle(s, (80, 78, 110), (7, 7), 5, 1)
+    pygame.draw.rect(s, PURPLE, (6, 6, 2, 2))
+    for ang in (-90, 30, 150):
+        a = math.radians(ang)
+        bx, by = 7 + math.cos(a) * 5, 7 + math.sin(a) * 5
+        pts = ((bx, by - 2.4), (bx + 1.6, by), (bx, by + 2.4), (bx - 1.6, by))
+        pygame.draw.polygon(s, WHITE, pts)
+        pygame.draw.polygon(s, BLUE, pts, 1)
+    icons["blades"] = s
+    # SHOCKWAVE: expanding rings
+    s = pygame.Surface((14, 14), pygame.SRCALPHA)
+    pygame.draw.circle(s, PURPLE, (7, 7), 6, 1)
+    pygame.draw.circle(s, (196, 160, 255), (7, 7), 4, 1)
+    pygame.draw.circle(s, WHITE, (7, 7), 2, 1)
+    s.set_at((7, 7), WHITE)
+    icons["nova"] = s
+    # LUCKY STAR
+    s = pygame.Surface((14, 14), pygame.SRCALPHA)
+    pts = [(7 + (6.8 if i % 2 == 0 else 2.9) * math.cos(-math.pi / 2 + i * math.pi / 5),
+            7.6 + (6.8 if i % 2 == 0 else 2.9) * math.sin(-math.pi / 2 + i * math.pi / 5)) for i in range(10)]
+    pygame.draw.polygon(s, YELLOW, pts)
+    pygame.draw.polygon(s, (200, 140, 20), pts, 1)
+    s.set_at((6, 5), WHITE)
+    s.set_at((7, 4), WHITE)
+    icons["crit"] = s
+    return icons
 
 
 def make_sprite(rows, scale=1):

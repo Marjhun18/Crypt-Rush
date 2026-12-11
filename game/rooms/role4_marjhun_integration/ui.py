@@ -217,19 +217,19 @@ class UIMixin:
         pygame.draw.rect(surf, (40, 60, 120), (0, H - 4, W, 3))
         pygame.draw.rect(surf, CYAN, (0, H - 4, int(W * p.xp / p.need), 3))
         pygame.draw.rect(surf, WHITE, (0, H - 4, int(W * p.xp / p.need), 1))
-        # upgrade icons with level
-        x = 4
+        # upgrade icons with level - new 14x14 icons in badge layout
+        x = 6
         for key, lv in p.upg.items():
             u = UP_BY_KEY[key]
-            icon = self.art.upgrade_icons.get(key)
+            # Badge: black bg -> colored border -> dark inner -> 14x14 icon -> level number
+            pygame.draw.rect(surf, BLACK, (x - 1, H - 24, 18, 18))
+            pygame.draw.rect(surf, u["col"], (x, H - 23, 16, 16))
+            pygame.draw.rect(surf, (30, 26, 52), (x + 1, H - 22, 14, 14))
+            icon = self.art.icons.get(key)
             if icon:
-                # Draw icon tinted with upgrade color
-                tinted = icon.copy()
-                tinted.fill(u["col"], special_flags=pygame.BLEND_RGBA_MULT)
-                surf.blit(tinted, (x, H - 14))
-                # Level number on top-right of icon
-                draw_text(surf, str(lv), x + 8, H - 14, WHITE, 1, shadow=True)
-            x += 12
+                surf.blit(icon, (x + 1, H - 22))
+            draw_text(surf, str(lv), x + 10, H - 16, WHITE, 1)
+            x += 19
         # boss bar
         if self.boss and not self.boss.dead:
             draw_bar(surf, W // 2 - 60, 24, 120, 5, self.boss.hp / self.boss.maxhp, PURPLE)

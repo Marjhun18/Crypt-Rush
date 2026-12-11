@@ -198,12 +198,17 @@ class SkillsMixin:
             pygame.draw.rect(surf, (36, 30, 62) if sel else (26, 22, 46), (x, y, cw, ch))
             pygame.draw.rect(surf, u["col"], (x, y, cw, 3))
             draw_text(surf, "%d" % (i + 1), x + 4, y + 7, GRAY, 1)
-            pygame.draw.rect(surf, BLACK, (x + cw // 2 - 11, y + 12, 22, 22))
-            pygame.draw.rect(surf, u["col"], (x + cw // 2 - 9, y + 14, 18, 18))
-            draw_text(surf, u["name"][0], x + cw // 2, y + 18, BLACK, 2, "c", shadow=False)
-            draw_text(surf, u["name"], x + cw // 2, y + 40, WHITE, 1, "c")
-            for j, line in enumerate(textwrap.wrap(u["desc"], 21)[:4]):
-                draw_text(surf, line, x + cw // 2, y + 51 + j * 7, GRAY, 1, "c")
+            # 28x28 icon in center
+            ix = x + cw // 2 - 16
+            pygame.draw.rect(surf, BLACK, (ix, y + 9, 32, 32))
+            pygame.draw.rect(surf, u["col"], (ix + 1, y + 10, 30, 30))
+            pygame.draw.rect(surf, (30, 26, 52), (ix + 2, y + 11, 28, 28))
+            icon2 = self.art.icons2.get(u["key"])
+            if icon2:
+                surf.blit(icon2, (ix + 2, y + 11))
+            draw_text(surf, u["name"], x + cw // 2, y + 44, WHITE, 1, "c")
+            for j, line in enumerate(textwrap.wrap(u["desc"], 21)[:3]):
+                draw_text(surf, line, x + cw // 2, y + 54 + j * 7, GRAY, 1, "c")
             lv = self.p.upg.get(u["key"], 0)
             if u["key"] != "heal":
                 lab = "NEW!" if lv == 0 and u["key"] in ("blades", "nova") else "LV %d > %d" % (lv, lv + 1)

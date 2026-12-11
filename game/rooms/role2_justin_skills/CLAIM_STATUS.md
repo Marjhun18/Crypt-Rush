@@ -1,9 +1,10 @@
 # Room 2 claim status
 
 - Room: Justin / Skills & super kills
-- Status: OPEN
-- Owner: none
-- Branch: none
-- Claimed at (UTC): none
+- Status: CLAIMED
+- Owner: benenor3nz
+- Branch: role2/room-claim
+- Claimed at (UTC): 2026-12-11 06:35:41 UTC
 - Emergency assistant: none
 - Assistance scope: none
+- Visibility: LOCAL ONLY - pending push

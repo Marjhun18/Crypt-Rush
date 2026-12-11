@@ -149,3 +149,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/enemies.py`, `enemy.py`, and `world.py` — moved the Lich phase thresholds, speed, attack intervals, patterns, and summons into boss data; added conditional emit calls for spawn, phase, and kill hooks.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: the shared `Game.emit` hook bus is not implemented in the current integration code, so the conditional hook calls are dormant until Role 4 adds that API; playtest and compare the Lich fight when requested.
+### 2026-12-11 — Room 2 claim recorded locally
+
+- Room/owner: Room 2 / benenor3nz (Justin — Skills & Super Kills).
+- Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` — recorded Room 2 ownership on branch `role2/room-claim`.
+- Validation: Confirmed the shared Room 2 lock was OPEN, fetched and pulled the latest `origin/main`, and created the claim branch. No tests run.
+- Follow-up: Publish the claim branch so the team can see the ownership record.

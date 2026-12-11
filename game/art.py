@@ -42,6 +42,17 @@ class Art:
         self.fast_round_tint = pygame.Surface((W, H), pygame.SRCALPHA)
         self.fast_round_tint.fill((110, 86, 24, 24))
 
+    def resize(self, width, height):
+        """Rebuild full-screen overlays for the current logical viewport."""
+        global W, H
+        W, H = width, height
+        self.vignette = self._make_vignette()
+        self.dim = pygame.Surface((W, H), pygame.SRCALPHA)
+        self.dim.fill((8, 6, 20, 165))
+        self.white = pygame.Surface((W, H))
+        self.white.fill(WHITE)
+        self.fast_round_tint = pygame.Surface((W, H), pygame.SRCALPHA)
+        self.fast_round_tint.fill((110, 86, 24, 24))
     @staticmethod
     def _make_tiles():
         rng = random.Random(5)

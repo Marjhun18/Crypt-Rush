@@ -65,6 +65,8 @@ class CoreMixin:
             if namespace.get("W") == old_w and namespace.get("H") == old_h and mod.__name__.startswith("game"):
                 namespace["W"], namespace["H"] = new_w, new_h
         self.canvas = pygame.Surface((new_w, new_h))
+        if hasattr(self, "art"):
+            self.art.resize(new_w, new_h)
         if self.p is not None:
             self.p.x += (new_w - old_w) / 2
             self.p.y += (new_h - old_h) / 2

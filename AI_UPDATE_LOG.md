@@ -167,3 +167,8 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/core.py` — size the dynamic world canvas from a stable 320x180 minimum logical viewport: landscape expands width while keeping 180 logical height; portrait expands height while keeping 320 logical width. Prevents short-wide windows from compressing the title/menu layout while preserving full-window playfield coverage.
 - Validation: compileall passed; draw/present checks passed at 1330x490 (489x180 logical) and 720x1280 (320x569 logical).
 - Follow-up: visually inspect menu/HUD at additional phone sizes and verify gameplay on device.
+### 2026-12-11 — Resize full-screen overlays with the adaptive canvas
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/art.py` — added `Art.resize()` to rebuild vignette, pause dim, flash, and tint buffers to viewport size; `game/rooms/role4_marjhun_integration/core.py` — refresh art overlays whenever the adaptive playfield changes dimensions.
+- Validation: compileall passed; dummy-driver resize to 1085x780 produced matching (320x230) canvas/dim/vignette surfaces and rendered the pause screen.
+- Follow-up: verify on device; continue checking effects at portrait and unusual aspect ratios.

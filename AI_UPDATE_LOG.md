@@ -200,3 +200,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `enemy.py`, and `world.py` - added the Bone Warden with a distinct two-phase attack/summon pattern, allowed Infinity boss spawns to select a boss definition, announced each selected boss by name, and documented the rotation. It reuses the existing boss sprite and supported attacks.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: playtest the Bone Warden in a later Infinity boss round and tune its summon/attack pacing.
+
+### 2026-12-11 - Added the Infinity SWARM twist
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` - added a 40-second SWARM twist that doubles spawn pressure and halves regular enemy HP; Infinity's spawn cap still applies. Infinity now alternates SWARM and FAST ROUND on twist rounds.
+- Validation: `git diff --check` passed. Tests and gameplay checks were not run.
+- Follow-up: playtest SWARM at low and capped Infinity spawn rates; adjust pacing if needed.

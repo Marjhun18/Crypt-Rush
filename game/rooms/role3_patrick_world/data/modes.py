@@ -9,6 +9,15 @@ TWISTS = {
         "duration": 40,
         "enemy_speed_mul": 1.3,
     },
+    "swarm": {
+        "id": "swarm",
+        "name": "SWARM",
+        "banner": "SWARM ROUND!",
+        "banner_color": "red",
+        "duration": 40,
+        "spawn_rate_mul": 2.0,
+        "enemy_hp_mul": 0.5,
+    },
 }
 
 MODES = {
@@ -60,7 +69,7 @@ MODES = {
         "round_seconds": 60,
         "boss_every": 5,
         "twist_every": 3,
-        "twists": ["fast_round"],
+        "twists": ["fast_round", "swarm"],
         "spawn_rate_cap": 3.5,
         "speed_mul_cap": 1.4,
         "hp_mul_cap": 6.0,

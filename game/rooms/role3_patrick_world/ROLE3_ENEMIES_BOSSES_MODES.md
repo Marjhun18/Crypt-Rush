@@ -26,7 +26,7 @@ You do not own skills (Role 2) or menus/saves (Role 1). You register your enemie
 - `data/modes.py`: Standard timeline events at 40 s (bat line), 95 s (skeleton ring), 120 s (FAST ROUND twist), 150 s (two bat lines), 190 s (ooze + skeleton rings), and 240 s (Lich). FAST ROUND raises enemy speed by 30% for 40 s.
 - Director spawn rate remains `0.75 + 0.02t + (t/60)^1.6 * 0.5` per second (x0.55 while the boss lives). Non-boss HP multiplier remains `1 + t/80`; enemy cap remains 150.
 - `data/bosses.py`: Lich phase definitions. Phase 2 starts below 50% HP, speeds up, attacks more often, and includes a telegraphed charge. Boss bullets are capped at 120 alive; boss death still triggers `win_sequence()`.
-- `data/modes.py` also defines Infinity. Room 3 provides `start_mode("infinity")`, `continue_infinity()`, 60-second rounds, twists every third round, and rotating Lich/Bone Warden boss rounds with free level-up cards every fifth round. Spawn/speed/HP scaling is capped, and results include round, score, and bosses killed. The alternate boss reuses the existing boss sprite and attack patterns. Menu entries, result display, and persistent records still need Role 1/4 integration.
+- `data/modes.py` also defines Infinity. Room 3 provides `start_mode("infinity")`, `continue_infinity()`, 60-second rounds, alternating FAST ROUND/SWARM twists every third round, and rotating Lich/Bone Warden boss rounds with free level-up cards every fifth round. SWARM doubles spawn pressure and halves regular enemy HP for 40 seconds; the Infinity spawn cap still applies. Spawn/speed/HP scaling is capped, and results include round, score, and bosses killed. The alternate boss reuses the existing boss sprite and attack patterns. Menu entries, result display, and persistent records still need Role 1/4 integration.
 - The existing integration code does not yet provide `Game.emit`; room 3 hook calls are conditional and dormant until that API is added.
 - Run end: `finish(won)` computes gold = `kills//4 + int(time/6) + (100 if won)`.
 - Win flow: boss dies -> slow-mo, all other enemies die, `finish(True)` -> victory screen.
@@ -103,6 +103,7 @@ MODES["standard"] = {
 }
 MODES["infinity"] = {"id": "infinity", "name": "INFINITY", "unlock": "mode_win:standard", "round_seconds": 60, "boss_every": 5, "twist_every": 3, ...}
 TWISTS["fast_round"] = {"id": "fast_round", "name": "FAST ROUND", "banner": "THEY MOVE FASTER!", "duration": 40, "enemy_speed_mul": 1.3}
+TWISTS["swarm"] = {"id": "swarm", "name": "SWARM", "banner": "SWARM ROUND!", "duration": 40, "spawn_rate_mul": 2.0, "enemy_hp_mul": 0.5}
 ```
 Event `type` values: `line`, `ring`, `boss`, `twist`, `spawn_burst`. Twist fields are multipliers and flags applied by the director (`enemy_speed_mul`, `enemy_hp_mul`, `spawn_rate_mul`, `darkness`, `no_regen`, `elite_chance`). Adding a new twist field needs a short code change in the director only.
 

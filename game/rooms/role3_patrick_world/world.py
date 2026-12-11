@@ -101,6 +101,8 @@ class WorldMixin:
                 hpm = min(MODES["infinity"]["hp_mul_cap"], hpm)
         else:
             hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
+        if kind != "boss" and self.active_twist:
+            hpm *= self.active_twist.get("enemy_hp_mul", 1.0)
         e = Enemy(kind, x, y, hpm, boss_id=boss_id)
         self.enemies.append(e)
         definition = ENEMIES[kind]
@@ -156,11 +158,15 @@ class WorldMixin:
         if self.mode == "infinity":
             self.update_infinity_round()
             inf = MODES["infinity"]
-            rate = min(inf["spawn_rate_cap"], 1.0 + 0.12 * self.infinity_round)
+            rate = 1.0 + 0.12 * self.infinity_round
         else:
             rate = 0.75 + t * 0.02 + (t / 60.0) ** 1.6 * 0.5
         if self.boss:
             rate *= 0.55
+        if self.active_twist:
+            rate *= self.active_twist.get("spawn_rate_mul", 1.0)
+        if self.mode == "infinity":
+            rate = min(inf["spawn_rate_cap"], rate)
         self.spawn_acc += rate * dt
         while self.spawn_acc >= 1.0:
             self.spawn_acc -= 1.0

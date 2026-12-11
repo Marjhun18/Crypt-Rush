@@ -14,7 +14,7 @@ class UIMixin:
             if self.title_fade > 0:
                 veil = pygame.Surface((W, H))
                 veil.fill(BLACK)
-                veil.set_alpha(int(255 * self.title_fade / 0.55))
+                veil.set_alpha(int(255 * self.title_fade / 1.0))
                 s.blit(veil, (0, 0))
         elif st == "shop":
             self.draw_shop(s)

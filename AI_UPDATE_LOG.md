@@ -184,3 +184,8 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/data/somehow_studios.jpg` — added the supplied studio card; `game/rooms/role4_marjhun_integration/core.py` and `ui.py` — show the card on launch, fade to black, then fade in the CRYPT RUSH title; `buildozer.spec` — include JPEG assets in Android packages.
 - Validation: `py -3.13 -m compileall -q game main.py crypt_rush.py` passed; dummy-driver startup loaded the 1344x756 splash and the 2-second transition reached the title state with fade active.
 - Follow-up: verify splash timing and asset inclusion in an Android build/device launch.
+### 2026-12-11 — Slow down and fade in studio splash
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` and `ui.py` — start on black, fade the Somehow Studios image in over 1 second, hold it until 3.5 seconds, fade it to black through 4.5 seconds, then fade the game title in over 1 second.
+- Validation: compileall passed; dummy-driver checks confirmed splash startup, transition to title after 4.5 seconds, and fade completion.
+- Follow-up: review splash pacing on the actual display.

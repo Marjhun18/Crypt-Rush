@@ -22,7 +22,7 @@ You do NOT design in-run skill effects (Role 2) or enemies/bosses/modes rules (R
 
 ## 2. What exists today (in `crypt_rush.py`)
 - States: `title`, `shop`, plus `play`, `levelup`, `pause`, `gameover`, `victory`. Navigation is `Game.set_state(name)`.
-- Title menu: 3 items (START RUN, UPGRADES, QUIT), keyboard only (`on_key`).
+- Title menu: 3 items (MODES, UPGRADES, QUIT). The Modes screen offers Standard and Infinity; Infinity stays locked until the first Standard win. Keyboard and touch both select a mode.
 - Shop: `META` list of 6 permanent upgrades (`vigor, might, haste, greed, reroll, revive`), `buy_meta(i)`, drawn by `draw_shop`.
 - Save: `load_save()` / `write_save()` with `DEFAULT_SAVE` = `gold, best_time, best_kills, wins, runs, fastest_win, meta{}`. **No version field.** Save path is script-relative (`SAVE_PATH`), which will NOT work inside a mobile app.
 - Text: custom 3x5 font via `draw_text(...)`. `draw_bar`. Menus have no touch/mouse support.

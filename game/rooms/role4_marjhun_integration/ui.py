@@ -16,6 +16,8 @@ class UIMixin:
                 veil.fill(BLACK)
                 veil.set_alpha(int(255 * self.title_fade / 0.5))
                 s.blit(veil, (0, 0))
+        elif st == "modes":
+            self.draw_mode_select(s)
         elif st == "shop":
             self.draw_shop(s)
         else:

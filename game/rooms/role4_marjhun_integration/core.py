@@ -34,6 +34,7 @@ class CoreMixin:
             self.splash_image = None
         self.state_t = 0.0
         self.menu_i = 0
+        self.mode_i = 0
         self.shop_i = 0
         self.anim = 0.0
         self.real_dt = 1 / 60
@@ -159,6 +160,18 @@ class CoreMixin:
                 self.menu_i = max(0, min(2, int((y - menu_top) // item_h)))
                 self.on_key(pygame.K_RETURN)
             return
+        if self.state == "modes":
+            top = H // 2 - 38
+            button_x, button_w, button_h = 36, W - 72, 36
+            for i in range(2):
+                y0 = top + i * 44
+                if button_x <= x < button_x + button_w and y0 <= y < y0 + button_h:
+                    self.mode_i = i
+                    self.on_key(pygame.K_RETURN)
+                    break
+            if y >= H - 24:
+                self.on_key(pygame.K_ESCAPE)
+            return
         if self.state == "shop":
             # Back button at bottom (proportional)
             if y > H - int(H * 0.16):  # ~28 of 180
@@ -220,11 +233,26 @@ class CoreMixin:
             elif confirm:
                 self.audio.play("confirm")
                 if self.menu_i == 0:
-                    self.new_run(start=True)
+                    self.mode_i = 0
+                    self.set_state("modes")
                 elif self.menu_i == 1:
                     self.set_state("shop")
                 else:
                     self.quit()
+        elif st == "modes":
+            if up or down or left or right:
+                self.mode_i = (self.mode_i + (1 if down or right else -1)) % 2
+                self.audio.play("select")
+            elif confirm:
+                if self.mode_i == 0:
+                    self.audio.play("confirm")
+                    self.new_run(start=True, mode="standard")
+                elif self.start_mode("infinity"):
+                    self.audio.play("confirm")
+                else:
+                    self.audio.play("deny")
+            elif back:
+                self.set_state("title")
         elif st == "shop":
             if up or down:
                 self.shop_i = (self.shop_i + (1 if down else -1)) % len(META)

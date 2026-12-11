@@ -37,7 +37,7 @@ class MetaMixin:
         draw_text(surf, "A 16-BIT SURVIVAL ROGUELITE", W // 2, 56, CYAN, 1, "c")
         img = self.art.frames["player"][int(t * 4) % 2][0]
         surf.blit(pygame.transform.scale(img, (img.get_width() * 2, img.get_height() * 2)), (W // 2 - 70, 98))
-        items = ("START RUN", "UPGRADES", "QUIT")
+        items = ("MODES", "UPGRADES", "QUIT")
         for i, it in enumerate(items):
             sel = i == self.menu_i
             y = 82 + i * 17
@@ -49,6 +49,34 @@ class MetaMixin:
                   W // 2, H - 26, WHITE, 1, "c")
         hint = "DRAG LEFT TO MOVE   AUTO-FIRE   TAP II TO PAUSE" if self.is_mobile else "WASD MOVE   AUTO-FIRE   P PAUSE   M MUTE   F11 FULLSCREEN"
         draw_text(surf, hint, W // 2, H - 14, GRAY, 1, "c")
+
+    def draw_mode_select(self, surf):
+        self.draw_floor(surf, int(self.anim * 6), 0)
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "SELECT MODE", W // 2, H // 2 - 68, YELLOW, 3, "c")
+        unlocked = self.save.get("wins", 0) > 0
+        top = H // 2 - 38
+        x, width, height = 36, W - 72, 36
+        for i in range(2):
+            y = top + i * 44
+            selected = i == self.mode_i
+            pygame.draw.rect(surf, (50, 42, 90) if selected else (30, 26, 48),
+                             (x, y, width, height))
+            pygame.draw.rect(surf, YELLOW if selected else DGRAY,
+                             (x, y, width, height), 2 if selected else 1)
+            if i == 0:
+                draw_text(surf, "STANDARD", W // 2, y + 11,
+                          WHITE if selected else GRAY, 2, "c")
+            elif unlocked:
+                draw_text(surf, "INFINITY", W // 2, y + 11,
+                          WHITE if selected else GRAY, 2, "c")
+            else:
+                draw_text(surf, "INFINITY LOCKED", W // 2, y + 4,
+                          GRAY, 2, "c")
+                draw_text(surf, "WIN STANDARD TO UNLOCK", W // 2, y + 24,
+                          GRAY, 1, "c")
+        draw_text(surf, "UP/DOWN SELECT  ENTER PLAY  ESC BACK",
+                  W // 2, H - 16, GRAY, 1, "c")
 
     def draw_shop(self, surf):
         surf.fill(BLACK)

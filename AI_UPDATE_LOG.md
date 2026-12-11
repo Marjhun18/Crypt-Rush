@@ -236,3 +236,9 @@ questions, or planning-only replies when no files changed.
 - Changed: Room 3 `data/bosses.py` and `enemy.py` now provide a sprite key per boss; `game/art.py` pre-renders Bone Warden and Crypt Matriarch sprites with flash frames; Room 4 `ui.py` selects frames by the enemy's sprite key; Room 4 `CLAIM_STATUS.md` records the narrow assistance scope.
 - Validation: `git diff --check` passed. Gameplay/rendering tests were not run.
 - Follow-up: visually inspect the three boss sprites in a live run and tune pixel shapes if needed.
+
+### 2026-12-11 - Added Infinity mode selection to the menu
+- Room/owner: Room 1 / Onnillou and Room 4 / Marjhun assisted by Patrick Paton-og; room owners/statuses unchanged.
+- Changed: Room 1 `menu.py` and role brief now provide a MODES entry with Standard and a locked-until-first-win Infinity option; Room 4 `core.py` and `ui.py` wire keyboard and touch input to the mode screen and `start_mode("infinity")`; both claim files record the narrow assist scope.
+- Validation: `git diff --check` passed. Gameplay/UI tests were not run.
+- Follow-up: manually verify locked/unlocked mode selection with keyboard and touch after a Standard win.

@@ -5,5 +5,5 @@
 - Owner: none
 - Branch: none
 - Claimed at (UTC): none
-- Emergency assistant: none
-- Assistance scope: none
+- Emergency assistant: Patrick Paton-og
+- Assistance scope: Infinity mode selection in the title flow, including the locked-until-first-Standard-win state; owner and status unchanged.

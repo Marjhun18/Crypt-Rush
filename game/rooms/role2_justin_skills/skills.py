@@ -1,6 +1,6 @@
-﻿from ...shared import *
+from ...shared import *
 from ...entities import *
-from .content import UPGRADES, UP_BY_KEY, HEAL_CARD
+from .content import UPGRADES, UP_BY_KEY, HEAL_CARD, apply_skill_level
 
 
 class SkillsMixin:
@@ -26,7 +26,7 @@ class SkillsMixin:
         if card["key"] == "heal":
             p.hp = min(p.maxhp, p.hp + p.maxhp * 0.4)
         else:
-            card["fn"](p)
+            apply_skill_level(p, card["key"])
             p.upg[card["key"]] = p.upg.get(card["key"], 0) + 1
             if card["key"] == "nova":
                 p.nova_t = min(p.nova_t, 1.0)

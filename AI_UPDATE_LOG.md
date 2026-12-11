@@ -211,3 +211,11 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` - added a 40-second SWARM twist that doubles spawn pressure and halves regular enemy HP; Infinity's spawn cap still applies. Infinity now alternates SWARM and FAST ROUND on twist rounds.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: playtest SWARM at low and capped Infinity spawn rates; adjust pacing if needed.
+
+### 2026-12-11 - Room 2 skills converted to data-driven effects
+- Room/owner: Room 2 / benenor3nz.
+- Changed: `game/rooms/role2_justin_skills/content.py` - defined all 11 skills with per-level effect data and added `apply_skill_level()` supporting add, multiply, set, and capped effects.
+- Changed: `game/rooms/role2_justin_skills/skills.py` - connected level-up selection to the data-driven effect applier while preserving the existing card interface.
+- Changed: `tests/test_role2_skills.py` - added six tests for skill definitions, effects, all 59 level applications, max-level protection, Vitality healing, and Room 4 compatibility.
+- Validation: `python -m py_compile` passed for both modified Room 2 modules; `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 6 tests.
+- Follow-up: Full gameplay smoke test remains pending.

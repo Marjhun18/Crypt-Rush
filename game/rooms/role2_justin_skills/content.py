@@ -1,29 +1,229 @@
 ﻿from ...shared import *
 
-def _set(attr, fn):
-    def apply(p):
-        setattr(p, attr, fn(getattr(p, attr)))
+
+def _levels(max_level, effects):
+    """Build one data-driven effect entry for each skill level."""
+    return [
+        [dict(effect) for effect in effects]
+        for _ in range(max_level)
+    ]
+
+
+SKILLS = {
+    "dmg": {
+        "id": "dmg",
+        "name": "POWER BOLT",
+        "kind": "weapon",
+        "tags": ["projectile"],
+        "max_level": 8,
+        "desc": ["BOLT DAMAGE +25%"],
+        "levels": _levels(8, [
+            {"stat": "dmg_mult", "op": "mul", "value": 1.25},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": ORANGE,
+    },
+    "rate": {
+        "id": "rate",
+        "name": "RAPID FIRE",
+        "kind": "weapon",
+        "tags": ["projectile", "fire_rate"],
+        "max_level": 8,
+        "desc": ["FIRE RATE +20%"],
+        "levels": _levels(8, [
+            {"stat": "interval", "op": "mul", "value": 0.83},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": YELLOW,
+    },
+    "multi": {
+        "id": "multi",
+        "name": "MULTI BOLT",
+        "kind": "weapon",
+        "tags": ["projectile"],
+        "max_level": 4,
+        "desc": ["FIRE +1 EXTRA BOLT", "EVERY SHOT"],
+        "levels": _levels(4, [
+            {"stat": "count", "op": "add", "value": 1},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": CYAN,
+    },
+    "pierce": {
+        "id": "pierce",
+        "name": "PIERCING",
+        "kind": "weapon",
+        "tags": ["projectile"],
+        "max_level": 4,
+        "desc": ["BOLTS PASS THROUGH", "+1 ENEMY"],
+        "levels": _levels(4, [
+            {"stat": "pierce", "op": "add", "value": 1},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": BLUE,
+    },
+    "speed": {
+        "id": "speed",
+        "name": "SWIFT BOOTS",
+        "kind": "passive",
+        "tags": ["movement"],
+        "max_level": 5,
+        "desc": ["MOVE SPEED +10%"],
+        "levels": _levels(5, [
+            {"stat": "speed", "op": "mul", "value": 1.10},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": GREEN,
+    },
+    "magnet": {
+        "id": "magnet",
+        "name": "MAGNETISM",
+        "kind": "passive",
+        "tags": ["pickup"],
+        "max_level": 5,
+        "desc": ["GEM PICKUP RANGE +45%"],
+        "levels": _levels(5, [
+            {"stat": "magnet", "op": "mul", "value": 1.45},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": PINK,
+    },
+    "vigor": {
+        "id": "vigor",
+        "name": "VITALITY",
+        "kind": "passive",
+        "tags": ["health", "survival"],
+        "max_level": 6,
+        "desc": ["+25 MAX HP AND HEAL 25"],
+        "levels": _levels(6, [
+            {"stat": "maxhp", "op": "add", "value": 25},
+            {"stat": "hp", "op": "add", "value": 25, "cap": "maxhp"},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": RED,
+    },
+    "blades": {
+        "id": "blades",
+        "name": "ORBIT BLADES",
+        "kind": "weapon",
+        "tags": ["orbit", "contact"],
+        "max_level": 5,
+        "desc": ["SPINNING BLADES SHRED", "NEARBY FOES"],
+        "levels": _levels(5, [
+            {"stat": "blades", "op": "add", "value": 1},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": WHITE,
+    },
+    "nova": {
+        "id": "nova",
+        "name": "SHOCKWAVE",
+        "kind": "weapon",
+        "tags": ["area", "knockback"],
+        "max_level": 5,
+        "desc": ["PERIODIC BLAST THAT", "KNOCKS FOES BACK"],
+        "levels": _levels(5, [
+            {"stat": "nova_lvl", "op": "add", "value": 1},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": PURPLE,
+    },
+    "regen": {
+        "id": "regen",
+        "name": "REGEN",
+        "kind": "passive",
+        "tags": ["health", "survival"],
+        "max_level": 4,
+        "desc": ["RECOVER +0.7 HP", "EVERY SECOND"],
+        "levels": _levels(4, [
+            {"stat": "regen", "op": "add", "value": 0.7},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": DGREEN,
+    },
+    "crit": {
+        "id": "crit",
+        "name": "LUCKY STAR",
+        "kind": "passive",
+        "tags": ["critical"],
+        "max_level": 5,
+        "desc": ["+10% CRITICAL CHANCE", "(2X DMG)"],
+        "levels": _levels(5, [
+            {"stat": "crit", "op": "add", "value": 0.10},
+        ]),
+        "hooks": [],
+        "unlock": "default",
+        "col": YELLOW,
+    },
+}
+
+
+def apply_skill_level(player, skill_id):
+    """Apply the next level's data-defined effects to a player."""
+    skill = SKILLS[skill_id]
+    level_index = player.upg.get(skill_id, 0)
+
+    if level_index >= skill["max_level"]:
+        raise ValueError("Skill is already at maximum level: " + skill_id)
+
+    for effect in skill["levels"][level_index]:
+        stat = effect["stat"]
+        op = effect["op"]
+        value = effect["value"]
+        current = getattr(player, stat)
+
+        if op == "add":
+            result = current + value
+        elif op == "mul":
+            result = current * value
+        elif op == "set":
+            result = value
+        else:
+            raise ValueError("Unsupported skill operation: " + op)
+
+        if "cap" in effect:
+            result = min(result, getattr(player, effect["cap"]))
+
+        setattr(player, stat, result)
+
+
+def _make_legacy_apply(skill_id):
+    """Temporary adapter for the existing SkillsMixin interface."""
+    def apply(player):
+        apply_skill_level(player, skill_id)
     return apply
 
-def _vigor(p):
-    p.maxhp += 25
-    p.hp = min(p.maxhp, p.hp + 25)
 
+# Compatibility interface used by the existing level-up UI.
 UPGRADES = [
-    dict(key="dmg", name="POWER BOLT", desc="BOLT DAMAGE +25%", max=8, col=ORANGE, fn=_set("dmg_mult", lambda v: v * 1.25)),
-    dict(key="rate", name="RAPID FIRE", desc="FIRE RATE +20%", max=8, col=YELLOW, fn=_set("interval", lambda v: v * 0.83)),
-    dict(key="multi", name="MULTI BOLT", desc="FIRE +1 EXTRA BOLT EVERY SHOT", max=4, col=CYAN, fn=_set("count", lambda v: v + 1)),
-    dict(key="pierce", name="PIERCING", desc="BOLTS PASS THROUGH +1 ENEMY", max=4, col=BLUE, fn=_set("pierce", lambda v: v + 1)),
-    dict(key="speed", name="SWIFT BOOTS", desc="MOVE SPEED +10%", max=5, col=GREEN, fn=_set("speed", lambda v: v * 1.10)),
-    dict(key="magnet", name="MAGNETISM", desc="GEM PICKUP RANGE +45%", max=5, col=PINK, fn=_set("magnet", lambda v: v * 1.45)),
-    dict(key="vigor", name="VITALITY", desc="+25 MAX HP AND HEAL 25", max=6, col=RED, fn=_vigor),
-    dict(key="blades", name="ORBIT BLADES", desc="SPINNING BLADES SHRED NEARBY FOES", max=5, col=WHITE, fn=_set("blades", lambda v: v + 1)),
-    dict(key="nova", name="SHOCKWAVE", desc="PERIODIC BLAST THAT KNOCKS FOES BACK", max=5, col=PURPLE, fn=_set("nova_lvl", lambda v: v + 1)),
-    dict(key="regen", name="REGEN", desc="RECOVER +0.7 HP EVERY SECOND", max=4, col=DGREEN, fn=_set("regen", lambda v: v + 0.7)),
-    dict(key="crit", name="LUCKY STAR", desc="+10% CRITICAL CHANCE (2X DMG)", max=5, col=YELLOW, fn=_set("crit", lambda v: v + 0.10)),
+    {
+        "key": skill_id,
+        "name": skill["name"],
+        "desc": " ".join(skill["desc"]),
+        "max": skill["max_level"],
+        "col": skill["col"],
+        "fn": _make_legacy_apply(skill_id),
+    }
+    for skill_id, skill in SKILLS.items()
 ]
 
-UP_BY_KEY = {u["key"]: u for u in UPGRADES}
+UP_BY_KEY = {upgrade["key"]: upgrade for upgrade in UPGRADES}
 
-HEAL_CARD = dict(key="heal", name="SECOND WIND", desc="RESTORE 40% OF YOUR HEALTH", max=99, col=RED, fn=None)
-
+HEAL_CARD = {
+    "key": "heal",
+    "name": "SECOND WIND",
+    "desc": "RESTORE 40% OF YOUR HEALTH",
+    "max": 99,
+    "col": RED,
+    "fn": None,
+}

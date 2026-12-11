@@ -379,14 +379,49 @@ class WorldMixin:
                "crypt_hound": BROWN, "ember_adept": ORANGE}.get(e.kind, WHITE)
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
         self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
-        kind = "xp"
-        if random.random() < 0.012 and e.kind != "boss":
-            kind = "heal"
-        self.gems.append(Gem(e.x + random.uniform(-2, 2), e.y + random.uniform(-2, 2), e.xp, kind))
-        if len(self.gems) > 260:
-            old = self.gems.pop(0)
-            if old.kind == "xp":
-                self.gain_xp(old.val)
+
+        # Gem drop: not guaranteed, higher tier = lower chance
+        if e.kind != "boss":
+            xp_val = e.xp
+            # Base drop chance decreases with gem tier: tier0(1xp)=70%, tier1(2-3xp)=55%, tier2(5xp)=35%
+            if xp_val <= 1:
+                drop_chance = 0.70
+            elif xp_val <= 3:
+                drop_chance = 0.55
+            else:  # 5+
+                drop_chance = 0.35
+            # Also reduce chance when many enemies alive (prevents OP gem floods)
+            live_count = sum(1 for en in self.enemies if not en.dead)
+            if live_count > 30:
+                drop_chance *= 0.6
+            elif live_count > 15:
+                drop_chance *= 0.8
+
+            if random.random() < drop_chance:
+                kind = "xp"
+                if random.random() < 0.012:
+                    kind = "heal"
+                # When dropping, bias toward lower tiers: 60% same tier, 30% one lower, 10% two lower
+                roll = random.random()
+                if roll < 0.6:
+                    final_xp = xp_val
+                elif roll < 0.9 and xp_val > 1:
+                    final_xp = max(1, xp_val - 1)
+                else:
+                    final_xp = max(1, xp_val - 2)
+                self.gems.append(Gem(e.x + random.uniform(-2, 2), e.y + random.uniform(-2, 2), final_xp, kind))
+                if len(self.gems) > 260:
+                    old = self.gems.pop(0)
+                    if old.kind == "xp":
+                        self.gain_xp(old.val)
+        else:
+            # Boss always drops a big gem
+            self.gems.append(Gem(e.x + random.uniform(-2, 2), e.y + random.uniform(-2, 2), e.xp, "xp"))
+            if len(self.gems) > 260:
+                old = self.gems.pop(0)
+                if old.kind == "xp":
+                    self.gain_xp(old.val)
+
         if e.kind == "boss":
             if self.mode == "infinity":
                 self.bosses_killed += 1

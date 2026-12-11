@@ -103,3 +103,8 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/core.py` — import `META` from the owning Role 1 content module, fixing shop keyboard navigation and existing shop touch/menu references.
 - Validation: `py -3.13 -m compileall -q game main.py crypt_rush.py` passed; dummy-driver shop entry/down navigation and five play frames passed.
 - Follow-up: run a complete human playthrough on the normal display to reveal any remaining runtime issues.
+### 2026-12-11 — Preserve aspect ratio in resizable game window
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — render through fixed 320x180 logical canvas, scale uniformly to fit the resizable window, and center with black letterboxing instead of binding game drawing to SDL's stretched scaled surface.
+- Validation: compileall passed; dummy-driver resize to 1600x630, draw, and presentation passed.
+- Follow-up: visually verify resizing/fullscreen on the user's display; pixel-art output is nearest-neighbor scaled.

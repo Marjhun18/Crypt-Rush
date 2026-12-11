@@ -10,14 +10,10 @@ class CoreMixin:
         pygame.mixer.pre_init(22050, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption("CRYPT RUSH")
-        self.manual = False
-        try:
-            self.window = pygame.display.set_mode((W, H), pygame.SCALED | pygame.RESIZABLE, vsync=1)
-            self.canvas = self.window
-        except pygame.error:
-            self.manual = True
-            self.window = pygame.display.set_mode((W * SCALE, H * SCALE), pygame.RESIZABLE)
-            self.canvas = pygame.Surface((W, H))
+        # Fixed logical canvas letterboxed into a resizable window; preserve pixel-art aspect ratio.
+        self.manual = True
+        self.window = pygame.display.set_mode((W * SCALE, H * SCALE), pygame.RESIZABLE)
+        self.canvas = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
         self.loading()
         self.art = Art()
@@ -54,10 +50,13 @@ class CoreMixin:
         self.present()
 
     def present(self):
-        if self.manual:
-            pygame.transform.scale(self.canvas, self.window.get_size(), self.window)
+        ww, wh = self.window.get_size()
+        scale = min(ww / W, wh / H)
+        size = (max(1, int(W * scale)), max(1, int(H * scale)))
+        frame = pygame.transform.scale(self.canvas, size)
+        self.window.fill(BLACK)
+        self.window.blit(frame, ((ww - size[0]) // 2, (wh - size[1]) // 2))
         pygame.display.flip()
-
     def set_state(self, name):
         self.state = name
         self.state_t = 0.0

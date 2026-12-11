@@ -37,7 +37,7 @@ class MetaMixin:
         draw_text(surf, "A 16-BIT SURVIVAL ROGUELITE", W // 2, 56, CYAN, 1, "c")
         img = self.art.frames["player"][int(t * 4) % 2][0]
         surf.blit(pygame.transform.scale(img, (img.get_width() * 2, img.get_height() * 2)), (W // 2 - 70, 98))
-        items = ("MODES", "UPGRADES", "QUIT")
+        items = ("START", "UPGRADES", "QUIT")
         for i, it in enumerate(items):
             sel = i == self.menu_i
             y = 82 + i * 17

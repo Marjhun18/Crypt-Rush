@@ -12,6 +12,7 @@ class Enemy:
         self.ai, self.ai_params = st["ai"], st["ai_params"]
         self.boss_id = boss_id or st.get("boss_id")
         self.sprite_key = BOSSES.get(self.boss_id, {}).get("sprite", kind)
+        self.name = BOSSES.get(self.boss_id, {}).get("name", st["name"])
         self.tags = frozenset(st["tags"])
         self.kx = self.ky = 0.0
         self.flash = 0.0
@@ -26,6 +27,9 @@ class Enemy:
         self.telegraph_timer = 0.0
         self.telegraph_angle = 0.0
         self.telegraph_range = 0.0
+        self.telegraph_shape = "line"
+        self.pending_attack = None
+        self.attack_warn_timer = 0.0
         self.charge_timer = 0.0
         self.charge_active = 0.0
         self.charge_angle = 0.0

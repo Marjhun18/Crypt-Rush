@@ -248,3 +248,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` — recorded Room 2 ownership on branch `role2/room-claim`.
 - Validation: Confirmed the shared Room 2 lock was OPEN, fetched and pulled the latest `origin/main`, and created the claim branch. No tests run.
 - Follow-up: Publish the claim branch so the team can see the ownership record.
+
+### 2026-12-11 - Fix boss labels and differentiate signature attacks
+- Room/owner: Room 3 / Patrick Paton-og; Room 4 emergency assistant scope recorded, owner/status unchanged.
+- Changed: Room 3 `data/bosses.py`, `enemy.py`, and `world.py` define each boss's UI name and unique Bone Barrage/Silk Fan signatures with warnings and distinct projectile kinds; Room 4 `ui.py` displays the active boss name and renders attack-specific telegraphs/projectiles; Room 3 brief documents the behavior; Room 4 claim status extends the existing assistance scope.
+- Validation: `git diff --check` passed. Gameplay and rendering checks were not run.
+- Follow-up: visually confirm the names and attack warning readability in a live run.

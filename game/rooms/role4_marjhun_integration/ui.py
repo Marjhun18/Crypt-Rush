@@ -98,9 +98,10 @@ class UIMixin:
             surf.set_at((int(x - b.vx * 0.02), int(y - b.vy * 0.02)), BLUE)
         for b in self.ebul:
             x, y = int(b[0] - cx), int(b[1] - cy)
-            col = CYAN if len(b) > 6 and b[6] == "spit" else ORANGE
+            kind = b[6] if len(b) > 6 else "boss"
+            col = CYAN if kind == "spit" else WHITE if kind == "bone" else PINK if kind == "silk" else ORANGE
             pygame.draw.circle(surf, col, (x, y), 3)
-            pygame.draw.circle(surf, WHITE if col == CYAN else YELLOW, (x, y), 1)
+            pygame.draw.circle(surf, WHITE if col in (CYAN, PINK) else YELLOW, (x, y), 1)
         for pt in self.parts:
             surf.fill(pt[6], (int(pt[0] - cx), int(pt[1] - cy), pt[7], pt[7]))
         for tx in self.texts:
@@ -145,8 +146,12 @@ class UIMixin:
         if e.telegraph_timer > 0:
             end_x = int(x + math.cos(e.telegraph_angle) * e.telegraph_range)
             end_y = int(y + math.sin(e.telegraph_angle) * e.telegraph_range)
-            pygame.draw.line(surf, YELLOW, (x, y), (end_x, end_y), 1)
-            pygame.draw.circle(surf, ORANGE, (end_x, end_y), 2, 1)
+            if getattr(e, "telegraph_shape", "line") == "ring":
+                pygame.draw.circle(surf, WHITE, (x, y), e.telegraph_range, 1)
+            else:
+                telegraph_color = PINK if getattr(e, "pending_attack", None) == "silk_fan" else YELLOW
+                pygame.draw.line(surf, telegraph_color, (x, y), (end_x, end_y), 1)
+                pygame.draw.circle(surf, telegraph_color, (end_x, end_y), 2, 1)
         surf.blit(img, (x - w // 2, y - h // 2 + bob))
 
     def draw_hud(self, surf):
@@ -184,7 +189,7 @@ class UIMixin:
         # boss bar
         if self.boss and not self.boss.dead:
             draw_bar(surf, W // 2 - 60, 24, 120, 5, self.boss.hp / self.boss.maxhp, PURPLE)
-            draw_text(surf, "THE LICH", W // 2, 31, PINK, 1, "c")
+            draw_text(surf, self.boss.name, W // 2, 31, PINK, 1, "c")
         if self.banner:
             t = self.banner[1]
             if t > 0.3 or int(t * 20) % 2 == 0:

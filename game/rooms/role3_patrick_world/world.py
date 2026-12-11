@@ -559,13 +559,36 @@ class WorldMixin:
             mx, my = -uy * sp * 0.9, ux * sp * 0.9
         e.x += (mx + e.kx) * dt
         e.y += (my + e.ky) * dt
-        e.atk -= dt
-        if e.atk <= 0:
-            e.atk = phase["attack_every"]
-            pattern = phase["patterns"][e.pat % len(phase["patterns"])]
-            e.pat += 1
-            self._boss_attack(pattern, e, ux, uy, sp)
-            self.audio.play("nova")
+        if e.pending_attack:
+            e.attack_warn_timer = max(0.0, e.attack_warn_timer - dt)
+            e.telegraph_timer = e.attack_warn_timer
+            if e.attack_warn_timer == 0:
+                pattern = e.pending_attack
+                e.pending_attack = None
+                self._boss_attack(pattern, e, ux, uy, sp)
+                self.audio.play("nova")
+        else:
+            e.atk -= dt
+            if e.atk <= 0:
+                e.atk = phase["attack_every"]
+                pattern = phase["patterns"][e.pat % len(phase["patterns"])]
+                e.pat += 1
+                if pattern in ("bone_barrage", "silk_fan"):
+                    e.pending_attack = pattern
+                    e.attack_warn_timer = 0.55
+                    e.telegraph_timer = e.attack_warn_timer
+                    e.telegraph_angle = math.atan2(uy, ux)
+                    if pattern == "bone_barrage":
+                        e.telegraph_shape = "ring"
+                        e.telegraph_range = 32
+                        self.show_banner("BONE BARRAGE!", WHITE, 0.55)
+                    else:
+                        e.telegraph_shape = "line"
+                        e.telegraph_range = 150
+                        self.show_banner("SILK FAN!", PINK, 0.55)
+                else:
+                    self._boss_attack(pattern, e, ux, uy, sp)
+                    self.audio.play("nova")
         summon = phase.get("summon")
         if summon:
             e.atk2 -= dt
@@ -579,7 +602,16 @@ class WorldMixin:
                 self.burst(e.x, e.y, PURPLE, 24, 100, 0.5)
 
     def _boss_attack(self, pattern, e, ux, uy, speed):
-        if pattern == "ring14":
+        if pattern == "bone_barrage":
+            offset = random.uniform(0, 6.2832)
+            for i in range(8):
+                self.boss_bullet(e, offset + i * 6.2832 / 8,
+                                 62 if i % 2 == 0 else 92, 10, "bone")
+        elif pattern == "silk_fan":
+            base = math.atan2(uy, ux)
+            for i in range(-3, 4):
+                self.boss_bullet(e, base + i * 0.18, 58, 8, "silk")
+        elif pattern == "ring14":
             offset = random.uniform(0, 6.28)
             for i in range(14):
                 self.boss_bullet(e, offset + i * 6.2832 / 14, 62)
@@ -609,8 +641,8 @@ class WorldMixin:
         self.ebul.append([x, y, math.cos(angle) * speed, math.sin(angle) * speed,
                           life, damage, kind])
 
-    def boss_bullet(self, e, a, speed):
-        self.enemy_bullet(e.x, e.y, a, speed, 6.0, 12, "boss")
+    def boss_bullet(self, e, a, speed, damage=12, kind="boss"):
+        self.enemy_bullet(e.x, e.y, a, speed, 6.0, damage, kind)
 
     def update_bullets(self, dt):
         p = self.p

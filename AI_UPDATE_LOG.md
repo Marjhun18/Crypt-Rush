@@ -1,8 +1,8 @@
-# AI Update Log
+﻿# AI Update Log
 
-### 2026-12-11 â€” Room 4 claim recorded
+### 2026-12-11 ├óΓé¼ΓÇ¥ Room 4 claim recorded
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/CLAIM_STATUS.md` â€” recorded the room claim on `main` at 2026-12-11 05:05:11 UTC.
+- Changed: `game/rooms/role4_marjhun_integration/CLAIM_STATUS.md` ├óΓé¼ΓÇ¥ recorded the room claim on `main` at 2026-12-11 05:05:11 UTC.
 - Validation: `origin/main` fetched successfully; the room lock was OPEN before this update. Publication pending.
 - Follow-up: publish the claim commit so other clones can see the lock.
 
@@ -14,9 +14,9 @@ claim a build, test, device check, or skill review that did not happen.
 ## Entry format
 
 ```text
-### YYYY-MM-DD â€” short update title
+### YYYY-MM-DD ├óΓé¼ΓÇ¥ short update title
 - Room/owner: ...
-- Changed: `path/file.py` â€” concise description
+- Changed: `path/file.py` ├óΓé¼ΓÇ¥ concise description
 - Validation: exact checks run and result, or `not run` with reason
 - Follow-up: unresolved issue or `none`
 ```
@@ -25,19 +25,19 @@ Keep entries append-only. Do not delete or rewrite earlier entries; add a
 correction entry if something needs correcting. Do not log routine reads,
 questions, or planning-only replies when no files changed.
 
-### 2026-12-11 — Room 3 claim recorded locally
+### 2026-12-11 ΓÇö Room 3 claim recorded locally
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` — recorded the claim on `role3/room-claim`; publishing now.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` ΓÇö recorded the claim on `role3/room-claim`; publishing now.
 - Validation: fetched `origin` and confirmed the shared room 3 status was OPEN. No tests run; no feature code changed.
 - Follow-up: none; claim publication is in progress before feature work.
 
-### 2026-12-11 — Room 3 claim published
+### 2026-12-11 ΓÇö Room 3 claim published
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` — marked the claim published after pushing `role3/room-claim` to `origin`.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` ΓÇö marked the claim published after pushing `role3/room-claim` to `origin`.
 - Validation: push succeeded and the branch tracks `origin/role3/room-claim`. No tests run; no feature code changed.
 - Follow-up: none.
 
-## 2026-12-11 â€” Project handoff baseline (retrospective)
+## 2026-12-11 ├óΓé¼ΓÇ¥ Project handoff baseline (retrospective)
 - Room/owner: Integration / shared project baseline.
 - Changed: Modular game package, four owner rooms, role briefs, shared contract,
   Android build staging, and skill-consultation notes were organized before
@@ -49,7 +49,7 @@ questions, or planning-only replies when no files changed.
 - Follow-up: Android portrait/letterboxing, joystick visual behavior, and
   reported low frame rate remain open device-testing issues.
 
-## 2026-12-11 â€” Room system prompts and update logging
+## 2026-12-11 ├óΓé¼ΓÇ¥ Room system prompts and update logging
 - Room/owner: All four rooms / integration.
 - Changed: Added a dedicated `SYSTEM_PROMPT.md` to each developer room, linked
   them from the room index and role briefs, and established this append-only
@@ -99,98 +99,98 @@ questions, or planning-only replies when no files changed.
 - Validation: Checked all four prompt/brief/status paths against the current tree; verified the automatic claim/assist and log instructions are present.
 - Follow-up: Repository must include this file on the shared branch for fresh clones to use it.
 
-### 2026-12-11 — Fix game entry-point facade lookup
+### 2026-12-11 ΓÇö Fix game entry-point facade lookup
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/core.py` — `main()` lazily imports the composed `Game` facade before starting it, fixing the NameError from both launchers.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` ΓÇö `main()` lazily imports the composed `Game` facade before starting it, fixing the NameError from both launchers.
 - Validation: not run yet.
 - Follow-up: run launcher and headless smoke checks.
 
-### 2026-12-11 — Fix UI upgrade lookup and document AI Git workflow
+### 2026-12-11 ΓÇö Fix UI upgrade lookup and document AI Git workflow
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/ui.py` — import `UP_BY_KEY` used by the run HUD; `game/rooms/role4_marjhun_integration/core.py` — lazy import of the composed `Game` facade in `main()`; `AGENTS.md` — AI-only pull-before and commit/push-after workflow with safeguards.
+- Changed: `game/rooms/role4_marjhun_integration/ui.py` ΓÇö import `UP_BY_KEY` used by the run HUD; `game/rooms/role4_marjhun_integration/core.py` ΓÇö lazy import of the composed `Game` facade in `main()`; `AGENTS.md` ΓÇö AI-only pull-before and commit/push-after workflow with safeguards.
 - Validation: compileall passed; imports of game.Game, main, and UIMixin passed; dummy-driver Game().step(1/60) rendered one title frame.
 - Follow-up: verify on the normal display; headless validation does not establish device/display behavior.
-### 2026-12-11 — Fix missing shop data import
+### 2026-12-11 ΓÇö Fix missing shop data import
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/core.py` — import `META` from the owning Role 1 content module, fixing shop keyboard navigation and existing shop touch/menu references.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` ΓÇö import `META` from the owning Role 1 content module, fixing shop keyboard navigation and existing shop touch/menu references.
 - Validation: `py -3.13 -m compileall -q game main.py crypt_rush.py` passed; dummy-driver shop entry/down navigation and five play frames passed.
 - Follow-up: run a complete human playthrough on the normal display to reveal any remaining runtime issues.
-### 2026-12-11 — Preserve aspect ratio in resizable game window
+### 2026-12-11 ΓÇö Preserve aspect ratio in resizable game window
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/core.py` — render through fixed 320x180 logical canvas, scale uniformly to fit the resizable window, and center with black letterboxing instead of binding game drawing to SDL's stretched scaled surface.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` ΓÇö render through fixed 320x180 logical canvas, scale uniformly to fit the resizable window, and center with black letterboxing instead of binding game drawing to SDL's stretched scaled surface.
 - Validation: compileall passed; dummy-driver resize to 1600x630, draw, and presentation passed.
 - Follow-up: visually verify resizing/fullscreen on the user's display; pixel-art output is nearest-neighbor scaled.
-### 2026-12-11 — Make playfield adapt to portrait and landscape windows
+### 2026-12-11 ΓÇö Make playfield adapt to portrait and landscape windows
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/core.py` — dynamic logical canvas follows resizable window dimensions at the game's pixel scale, updates imported W/H constants, and uses the entire window rather than letterboxing; player remains centered on resize; touch coordinates map to the adaptive viewport.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` ΓÇö dynamic logical canvas follows resizable window dimensions at the game's pixel scale, updates imported W/H constants, and uses the entire window rather than letterboxing; player remains centered on resize; touch coordinates map to the adaptive viewport.
 - Validation: compileall passed; dummy-driver portrait (720x1280 => 180x320 logical) and wide (1600x700 => 400x175 logical) draw/present checks passed.
 - Follow-up: playtest on actual device in portrait/landscape; narrow-screen HUD/menu readability and combat balance may need responsive adjustments.
 
 ### 2026-12-11 - Room 3 claim merged to main
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` and this log — integrated the published claim into `main` at Master's request.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` and this log ΓÇö integrated the published claim into `main` at Master's request.
 - Validation: merged `role3/room-claim` onto the latest fetched `origin/main`; publication to `origin/main` pending. No tests run; no feature code changed.
 - Follow-up: push the merge commit to `origin/main`.
 
 ### 2026-12-11 - Room 3 data-driven enemy definitions
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/data/enemies.py`, `content.py`, `enemy.py`, and `world.py` — moved enemy stats, AI parameters, tags, and spawn-weight curves into definitions; wired entity creation and current spawn/movement behavior to that data.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py`, `content.py`, `enemy.py`, and `world.py` ΓÇö moved enemy stats, AI parameters, tags, and spawn-weight curves into definitions; wired entity creation and current spawn/movement behavior to that data.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: run a standard-mode smoke test and balance comparison when requested; event timelines and boss phases remain in their existing code.
 
 ### 2026-12-11 - Standard timeline events moved to mode data
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` — moved the five Standard event definitions into `MODES` and made the director dispatch line, ring, and boss events from their data.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` ΓÇö moved the five Standard event definitions into `MODES` and made the director dispatch line, ring, and boss events from their data.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: smoke-test event timing and formations when requested; boss phases and Infinity mode remain future work.
 
 ### 2026-12-11 - Lich boss phases moved to data
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/enemies.py`, `enemy.py`, and `world.py` — moved the Lich phase thresholds, speed, attack intervals, patterns, and summons into boss data; added conditional emit calls for spawn, phase, and kill hooks.
+- Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/enemies.py`, `enemy.py`, and `world.py` ΓÇö moved the Lich phase thresholds, speed, attack intervals, patterns, and summons into boss data; added conditional emit calls for spawn, phase, and kill hooks.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: the shared `Game.emit` hook bus is not implemented in the current integration code, so the conditional hook calls are dormant until Role 4 adds that API; playtest and compare the Lich fight when requested.
 ### 2026-12-11 - Added FAST ROUND twist
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` — added a FAST ROUND event at 120 seconds that raises enemy movement speed by 30% for 40 seconds and displays its warning banner.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` ΓÇö added a FAST ROUND event at 120 seconds that raises enemy movement speed by 30% for 40 seconds and displays its warning banner.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: add the visible twist timer/tint with Role 4 UI; complete the vertical slice with a new enemy and a boss attack change.
 
 ### 2026-12-11 - Room 3 vertical-slice content
 - Room/owner: Room 3 / Patrick Paton-og; approved additive Role 4 art/UI integration.
-- Changed: `data/enemies.py`, `data/bosses.py`, `enemy.py`, `world.py`, `game/art.py`, `role4_marjhun_integration/ui.py`, and this brief — added the ranged Shooter with a first-seen banner and 0.55 s firing telegraph, visible FAST ROUND timer/tint, a 120-bullet cap, and a phase-2 telegraphed Lich charge.
+- Changed: `data/enemies.py`, `data/bosses.py`, `enemy.py`, `world.py`, `game/art.py`, `role4_marjhun_integration/ui.py`, and this brief ΓÇö added the ranged Shooter with a first-seen banner and 0.55 s firing telegraph, visible FAST ROUND timer/tint, a 120-bullet cap, and a phase-2 telegraphed Lich charge.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: playtest the Shooter/twist/boss charge and tune balance. `Game.emit` remains absent, so conditional gameplay hooks are dormant.
 
-### 2026-12-11 — Keep responsive UI proportions across aspect ratios
+### 2026-12-11 ΓÇö Keep responsive UI proportions across aspect ratios
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/core.py` — size the dynamic world canvas from a stable 320x180 minimum logical viewport: landscape expands width while keeping 180 logical height; portrait expands height while keeping 320 logical width. Prevents short-wide windows from compressing the title/menu layout while preserving full-window playfield coverage.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` ΓÇö size the dynamic world canvas from a stable 320x180 minimum logical viewport: landscape expands width while keeping 180 logical height; portrait expands height while keeping 320 logical width. Prevents short-wide windows from compressing the title/menu layout while preserving full-window playfield coverage.
 - Validation: compileall passed; draw/present checks passed at 1330x490 (489x180 logical) and 720x1280 (320x569 logical).
 - Follow-up: visually inspect menu/HUD at additional phone sizes and verify gameplay on device.
-### 2026-12-11 — Resize full-screen overlays with the adaptive canvas
+### 2026-12-11 ΓÇö Resize full-screen overlays with the adaptive canvas
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/art.py` — added `Art.resize()` to rebuild vignette, pause dim, flash, and tint buffers to viewport size; `game/rooms/role4_marjhun_integration/core.py` — refresh art overlays whenever the adaptive playfield changes dimensions.
+- Changed: `game/art.py` ΓÇö added `Art.resize()` to rebuild vignette, pause dim, flash, and tint buffers to viewport size; `game/rooms/role4_marjhun_integration/core.py` ΓÇö refresh art overlays whenever the adaptive playfield changes dimensions.
 - Validation: compileall passed; dummy-driver resize to 1085x780 produced matching (320x230) canvas/dim/vignette surfaces and rendered the pause screen.
 - Follow-up: verify on device; continue checking effects at portrait and unusual aspect ratios.
 
 ### 2026-12-11 - Added Infinity mode gameplay core
 - Room/owner: Room 3 / Patrick Paton-og.
-- Changed: `game/rooms/role3_patrick_world/data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` — added unlocked mode start/Standard-win continuation, 60-second rounds, every-third-round twists, every-fifth-round bosses and free cards, bounded scaling, Infinity gold, and score result data.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` ΓÇö added unlocked mode start/Standard-win continuation, 60-second rounds, every-third-round twists, every-fifth-round bosses and free cards, bounded scaling, Infinity gold, and score result data.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: Role 1/4 must wire menu and victory entry, score display, and persistent Infinity records; current save helpers do not provide the required record API.
 
-### 2026-12-11 — Add studio splash and title fade-in
+### 2026-12-11 ΓÇö Add studio splash and title fade-in
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/data/somehow_studios.jpg` — added the supplied studio card; `game/rooms/role4_marjhun_integration/core.py` and `ui.py` — show the card on launch, fade to black, then fade in the CRYPT RUSH title; `buildozer.spec` — include JPEG assets in Android packages.
+- Changed: `game/data/somehow_studios.jpg` ΓÇö added the supplied studio card; `game/rooms/role4_marjhun_integration/core.py` and `ui.py` ΓÇö show the card on launch, fade to black, then fade in the CRYPT RUSH title; `buildozer.spec` ΓÇö include JPEG assets in Android packages.
 - Validation: `py -3.13 -m compileall -q game main.py crypt_rush.py` passed; dummy-driver startup loaded the 1344x756 splash and the 2-second transition reached the title state with fade active.
 - Follow-up: verify splash timing and asset inclusion in an Android build/device launch.
-### 2026-12-11 — Slow down and fade in studio splash
+### 2026-12-11 ΓÇö Slow down and fade in studio splash
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/core.py` and `ui.py` — start on black, fade the Somehow Studios image in over 1 second, hold it until 3.5 seconds, fade it to black through 4.5 seconds, then fade the game title in over 1 second.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` and `ui.py` ΓÇö start on black, fade the Somehow Studios image in over 1 second, hold it until 3.5 seconds, fade it to black through 4.5 seconds, then fade the game title in over 1 second.
 - Validation: compileall passed; dummy-driver checks confirmed splash startup, transition to title after 4.5 seconds, and fade completion.
 - Follow-up: review splash pacing on the actual display.
-### 2026-12-11 — Correct studio splash fade direction and pacing
+### 2026-12-11 ΓÇö Correct studio splash fade direction and pacing
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/ui.py` — fade the studio image up from black over 0.5 seconds, hold it briefly, and fade it back to black over 0.5 seconds; `core.py` — shorten splash completion to 2.5 seconds and title fade-in to 0.5 seconds.
+- Changed: `game/rooms/role4_marjhun_integration/ui.py` ΓÇö fade the studio image up from black over 0.5 seconds, hold it briefly, and fade it back to black over 0.5 seconds; `core.py` ΓÇö shorten splash completion to 2.5 seconds and title fade-in to 0.5 seconds.
 - Validation: compileall passed; dummy-driver startup began in splash state and transitioned to title with fade after 2.6 seconds.
 - Follow-up: review timing on the actual display.
 
@@ -206,6 +206,7 @@ questions, or planning-only replies when no files changed.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: playtest SWARM at low and capped Infinity spawn rates; adjust pacing if needed.
 
+<<<<<<< HEAD
 ### 2026-12-11 - Guaranteed Infinity boss spawns at the enemy cap
 - Room/owner: Room 3 / Patrick Paton-og.
 - Changed: `game/rooms/role3_patrick_world/world.py` and `ROLE3_ENEMIES_BOSSES_MODES.md` - queue boss rounds, free a slot by removing the farthest regular enemy if the 170-enemy cap is full, and award the free card only after the boss spawns.
@@ -271,3 +272,16 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/enemies.py` gives Crypt Hounds the weave parameters required by their chase movement helper, alongside their charge settings.
 - Validation: A headless Standard handoff simulation reproduced `KeyError: 'weave_frequency'` after the third boss. After the fix, the simulation advanced 12 seconds into Ashen Depths, updated and rendered the Ash Colossus, Crypt Hounds, and other new enemies without exceptions. `git diff --check` passed. Full-run balance and device checks were not run.
 - Follow-up: playtest both worlds and tune the longer Standard run.
+
+### 2026-12-11 - Add HAILSTORM data and readiness checks
+- Room/owner: Room 2 / benenor3nz.
+- Changed: `game/rooms/role2_justin_skills/content.py` adds the HAILSTORM super definition with permanent `multi`/`rate` ingredient IDs, level 8 readiness, retained ingredients, and the `on_fire:hailstorm_ring` hook declaration; `tests/test_role2_skills.py` adds schema, recipe, player-level, and duplicate-ownership tests.
+- Validation: `python -m py_compile` passed for the modified Room 2 modules and test; `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 9 tests; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with no exceptions.
+- Follow-up: Commit `7af2f0f` was pushed to `role2/room-claim`. Room 4 has not implemented or approved `Game.emit`/`on_fire`, so the actual every-fourth-volley counter, 16-bolt ring firing effect, visible activation effect, and their gameplay tests remain blocked until that shared hook is available.
+
+### 2026-12-11 - Complete Room 2 Phase 2 level-up offers
+- Room/owner: Room 2 / benenor3nz.
+- Changed: `game/rooms/role2_justin_skills/content.py` adds super readiness hints and descriptions while preserving legacy card exports; `game/rooms/role2_justin_skills/supers.py` owns the HAILSTORM definition; `game/rooms/role2_justin_skills/skills.py` adds validated offer generation/application, ready-super slot 1 guarantees, locked/maxed filtering, reroll preservation, weapon pity, and a distinct gold super-card frame; `tests/test_role2_skills.py` adds Phase 2 coverage.
+- Validation: `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 18 tests; `python -m unittest discover -s tests -v` passed all 18 tests; `python -m py_compile` passed for the modified Room 2 modules and test; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with 1 bolt and no exceptions; `git diff --check` passed.
+- Follow-up: HAILSTORM combat behavior remains blocked because Room 4 has not implemented or approved `Game.emit`/`on_fire`. No commit or push was performed.
+

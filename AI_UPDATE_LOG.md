@@ -265,3 +265,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` add a second Standard world after the Crypt Matriarch and extend the boss sequence through the Rift Stalker; `data/enemies.py` and `world.py` add Wraiths, telegraphed charging Crypt Hounds, and three-shot Ember Adepts with world-specific spawning; `data/bosses.py` adds Ash Colossus, Mire Matron, and Rift Stalker with distinct signature attacks and summons; `game/art.py` adds procedural sprites for the new monsters and bosses; the Room 3 brief documents the new progression.
 - Validation: `git diff --check`, Python syntax parsing, and sprite-row width checks passed. Gameplay/rendering and balance checks were not run.
 - Follow-up: play through both Standard worlds and tune the longer run, new enemy pressure, boss damage, and mobile readability.
+
+### 2026-12-11 - Fix World 2 Crypt Hound crash
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py` gives Crypt Hounds the weave parameters required by their chase movement helper, alongside their charge settings.
+- Validation: A headless Standard handoff simulation reproduced `KeyError: 'weave_frequency'` after the third boss. After the fix, the simulation advanced 12 seconds into Ashen Depths, updated and rendered the Ash Colossus, Crypt Hounds, and other new enemies without exceptions. `git diff --check` passed. Full-run balance and device checks were not run.
+- Follow-up: playtest both worlds and tune the longer Standard run.

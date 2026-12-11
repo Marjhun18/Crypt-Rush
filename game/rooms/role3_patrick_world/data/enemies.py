@@ -66,7 +66,8 @@ ENEMIES = {
     "crypt_hound": {
         "id": "crypt_hound", "name": "CRYPT HOUND", "sprite": "crypt_hound",
         "hp": 48, "speed": 42, "contact_dmg": 17, "xp": 5, "radius": 7,
-        "ai": "charger", "ai_params": {"charge_every": 2.8, "charge_warn": 0.6,
+        "ai": "charger", "ai_params": {"weave_amplitude": 7, "weave_frequency": 1.8,
+                                         "charge_every": 2.8, "charge_warn": 0.6,
                                          "charge_speed_mul": 3.0},
         "tags": ["beast", "charger"],
         "spawn": {"world": 2, "from_time": 0,

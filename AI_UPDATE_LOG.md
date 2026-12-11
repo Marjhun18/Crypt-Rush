@@ -225,6 +225,12 @@ questions, or planning-only replies when no files changed.
 - Validation: compileall passed; dummy-driver smoke test (2s play) passed; touch coordinate logic verified for adaptive canvas.
 - Follow-up: rebuild Android APK and test on device for orientation, joystick feel, pause/resume, and frame time.
 
+### 2026-12-11 - Room 1 claim recorded on feature branch
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/CLAIM_STATUS.md` - recorded the Room 1 claim on branch `role1/room-claim` at 2026-12-11T15:12:47Z.
+- Validation: fetched `origin/main` and confirmed the worktree was clean with Room 1 OPEN before this claim. No feature code or tests changed.
+- Follow-up: publish the claim branch; then begin only after the shared lock is visible at `origin/role1/room-claim`.
+
 ## 2026-12-11 - Android APK handoff notes
 - Room/owner: Room 4 / Marjhun integration.
 - Changed: Added `ANDROID_APK_HANDOFF.md` with the successful debug APK details, historical startup crash/fix, build environment and command, current mobile issues, source-vs-APK freshness caveat, and next-session device QA checklist.

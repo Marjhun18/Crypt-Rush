@@ -131,3 +131,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` and this log — integrated the published claim into `main` at Master's request.
 - Validation: merged `role3/room-claim` onto the latest fetched `origin/main`; publication to `origin/main` pending. No tests run; no feature code changed.
 - Follow-up: push the merge commit to `origin/main`.
+
+### 2026-12-11 - Room 3 data-driven enemy definitions
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py`, `content.py`, `enemy.py`, and `world.py` — moved enemy stats, AI parameters, tags, and spawn-weight curves into definitions; wired entity creation and current spawn/movement behavior to that data.
+- Validation: `git diff --check` passed. Tests were not run.
+- Follow-up: run a standard-mode smoke test and balance comparison when requested; event timelines and boss phases remain in their existing code.

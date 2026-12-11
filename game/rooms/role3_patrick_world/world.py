@@ -2,6 +2,21 @@
 from ...entities import *
 
 from .enemy import Enemy
+from .data.enemies import ENEMIES
+
+
+def _move_wavering_chaser(enemy, dt, ux, uy):
+    params = enemy.ai_params
+    sway = math.sin(enemy.t * params["weave_frequency"]) * params["weave_amplitude"]
+    enemy.x += (ux * enemy.speed - uy * sway + enemy.kx) * dt
+    enemy.y += (uy * enemy.speed + ux * sway + enemy.ky) * dt
+
+
+ENEMY_AI = {
+    "weave": _move_wavering_chaser,
+    "chase": _move_wavering_chaser,
+}
+
 
 class WorldMixin:
     def new_run(self, start=True):
@@ -42,10 +57,28 @@ class WorldMixin:
 
     def pick_kind(self):
         t = self.time
-        wb = max(0.25, 1.0 - t / 150.0)
-        ws = min(1.0, t / 40.0) * 0.7
-        wo = 0.0 if t < 70 else min(0.5, (t - 70) / 200.0)
-        return random.choices(("bat", "skel", "ooze"), (wb, ws, wo))[0]
+        kinds, weights = [], []
+        for enemy_id, definition in ENEMIES.items():
+            spawn = definition["spawn"]
+            if enemy_id == "boss" or t < spawn["from_time"]:
+                continue
+            maximum = spawn["max_alive"]
+            if maximum is not None and sum(
+                    not e.dead and e.kind == enemy_id for e in self.enemies) >= maximum:
+                continue
+            curve = spawn["weight"]
+            if curve["curve"] == "floor_decay":
+                weight = max(curve["floor"], curve["start"] - t / curve["duration"])
+            elif curve["curve"] == "linear_ramp":
+                weight = min(curve["maximum"],
+                             (t - spawn["from_time"]) / curve["duration"] * curve["maximum"])
+            else:
+                raise ValueError("unknown enemy spawn curve: %s" % curve["curve"])
+            kinds.append(enemy_id)
+            weights.append(weight)
+        if not kinds:
+            return None
+        return random.choices(kinds, weights)[0]
 
     def show_banner(self, text, col=YELLOW, dur=2.4):
         self.banner = [text, dur, col]
@@ -61,7 +94,9 @@ class WorldMixin:
         while self.spawn_acc >= 1.0:
             self.spawn_acc -= 1.0
             if len(self.enemies) < MAX_ENEMIES:
-                self.spawn_enemy(self.pick_kind(), *self.ring_pos(200))
+                kind = self.pick_kind()
+                if kind is not None:
+                    self.spawn_enemy(kind, *self.ring_pos(200))
         events = ((40, "swarm"), (95, "ring_skel"), (150, "swarm2"), (190, "ring_ooze"), (BOSS_TIME, "boss"))
         for ts, name in events:
             if t >= ts and name not in self.done_events:
@@ -234,12 +269,10 @@ class WorldMixin:
             ux, uy = dx / d, dy / d
             if abs(dx) > 2:
                 e.face = 1 if dx > 0 else -1
-            if e.kind == "boss":
+            if e.ai == "boss":
                 self.boss_ai(e, dt, ux, uy, d)
             else:
-                w = math.sin(e.t * 5) * 28 if e.kind == "bat" else math.sin(e.t * 2.2) * 9
-                e.x += (ux * e.speed - uy * w + e.kx) * dt
-                e.y += (uy * e.speed + ux * w + e.ky) * dt
+                ENEMY_AI[e.ai](e, dt, ux, uy)
                 if d > 330:
                     e.x, e.y = self.ring_pos(200)
             decay = max(0.0, 1 - 9 * dt)

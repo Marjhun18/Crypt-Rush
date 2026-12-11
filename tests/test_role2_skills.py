@@ -3,9 +3,12 @@ from types import SimpleNamespace
 
 from game.rooms.role2_justin_skills.content import (
     SKILLS,
+    SUPERS,
     UPGRADES,
     UP_BY_KEY,
     apply_skill_level,
+    is_super_ready,
+    ready_supers,
 )
 
 
@@ -24,6 +27,7 @@ def make_player():
         nova_lvl=0,
         regen=0.0,
         crit=0.08,
+        level=1,
     )
 
 
@@ -88,6 +92,38 @@ class SkillDataTests(unittest.TestCase):
                 self.assertIn("key", card)
                 self.assertIn("max", card)
                 self.assertTrue(callable(card["fn"]))
+
+    def test_hailstorm_definition_preserves_permanent_skill_ids(self):
+        hailstorm = SUPERS["hailstorm"]
+        self.assertEqual(hailstorm["id"], "hailstorm")
+        self.assertEqual(hailstorm["name"], "HAILSTORM")
+        self.assertEqual(hailstorm["requires"], {"multi": 3, "rate": 3})
+        self.assertEqual(hailstorm["min_player_level"], 8)
+        self.assertEqual(hailstorm["replaces"], [])
+        self.assertEqual(hailstorm["hooks"], ["on_fire:hailstorm_ring"])
+        self.assertIn("multi", SKILLS)
+        self.assertIn("rate", SKILLS)
+
+    def test_hailstorm_requires_both_ingredients_and_player_level(self):
+        player = make_player()
+        player.upg.update({"multi": 3, "rate": 3})
+        self.assertFalse(is_super_ready(player, "hailstorm"))
+
+        player.level = 8
+        self.assertTrue(is_super_ready(player, "hailstorm"))
+        self.assertEqual(ready_supers(player), ["hailstorm"])
+
+        player.upg["multi"] = 2
+        self.assertFalse(is_super_ready(player, "hailstorm"))
+        player.upg.update({"multi": 3, "rate": 2})
+        self.assertFalse(is_super_ready(player, "hailstorm"))
+
+    def test_hailstorm_cannot_be_selected_twice(self):
+        player = make_player()
+        player.level = 8
+        player.upg.update({"multi": 3, "rate": 3, "hailstorm": 1})
+        self.assertFalse(is_super_ready(player, "hailstorm"))
+        self.assertEqual(ready_supers(player), [])
 
 
 if __name__ == "__main__":

@@ -167,6 +167,22 @@ SKILLS = {
     },
 }
 
+SUPERS = {
+    "hailstorm": {
+        "id": "hailstorm",
+        "name": "HAILSTORM",
+        "requires": {
+            "multi": 3,
+            "rate": 3,
+        },
+        "min_player_level": 8,
+        "replaces": [],
+        "hooks": ["on_fire:hailstorm_ring"],
+        "desc": ["EVERY 4TH VOLLEY", "FIRES A FULL RING"],
+        "unlock": "default",
+    },
+}
+
 
 def apply_skill_level(player, skill_id):
     """Apply the next level's data-defined effects to a player."""
@@ -195,6 +211,28 @@ def apply_skill_level(player, skill_id):
             result = min(result, getattr(player, effect["cap"]))
 
         setattr(player, stat, result)
+
+
+def is_super_ready(player, super_id):
+    """Return whether a super is available for a player to select."""
+    super_skill = SUPERS[super_id]
+    if player.upg.get(super_id, 0) > 0:
+        return False
+    if player.level < super_skill["min_player_level"]:
+        return False
+    return all(
+        player.upg.get(skill_id, 0) >= required_level
+        for skill_id, required_level in super_skill["requires"].items()
+    )
+
+
+def ready_supers(player):
+    """Return every super currently available to the player."""
+    return [
+        super_id
+        for super_id in SUPERS
+        if is_super_ready(player, super_id)
+    ]
 
 
 def _make_legacy_apply(skill_id):

@@ -219,3 +219,74 @@ questions, or planning-only replies when no files changed.
 - Changed: `tests/test_role2_skills.py` - added six tests for skill definitions, effects, all 59 level applications, max-level protection, Vitality healing, and Room 4 compatibility.
 - Validation: `python -m py_compile` passed for both modified Room 2 modules; `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 6 tests.
 - Follow-up: Full gameplay smoke test remains pending.
+### 2026-12-11 - Guaranteed Infinity boss spawns at the enemy cap
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/world.py` and `ROLE3_ENEMIES_BOSSES_MODES.md` - queue boss rounds, free a slot by removing the farthest regular enemy if the 170-enemy cap is full, and award the free card only after the boss spawns.
+- Validation: forced a full-cap boss round and confirmed the boss and card appeared while live enemies stayed capped at 170; a headless Standard run reached Lich victory at 241.5 s; a headless 20-minute Infinity run reached round 20 and spawned all four scheduled bosses without exceptions. Infinity damage was disabled for the stress run. Update-only timing in a repeat run: mean 0.304 ms, p95 0.438 ms, p99 0.582 ms, max 1.686 ms. Rendering and device performance were not measured.
+- Follow-up: verify normal-player balance and performance on an Android device; an earlier instrumented stress pass had a transient 16.89 ms update spike, not repeated in the timing pass.
+
+### 2026-12-11 - Added the three-boss Standard sequence
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` - Standard now chains the Lich, Bone Warden, and new Crypt Matriarch with seven-second transitions; regular spawn weights shift and remaining/new enemies gain HP/speed after the first two bosses. The Matriarch is the Standard finale.
+- Validation: headless Standard simulations spawned bosses in order (Lich, Bone Warden, Crypt Matriarch) and won at 274.0/286.7 seconds; spawn-weight checks and active-enemy HP checks confirmed both phase shifts; a targeted Matriarch AI check reached phase 2, fired bullets, and summoned Shooters; a 20-minute Infinity regression reached round 20 and rotated Lich/Warden/Matriarch/Lich while capped at 170 enemies. No mobile/device checks were run.
+- Follow-up: Role 4 must sync `00_SHARED_CONTRACT.md` and `CRYPT_RUSH_CONTEXT.md` with the new Standard finale; tune the longer run with normal-player playtests.
+
+### 2026-12-11 - Fix mobile touch handling and joystick visual
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — `finger_coords()` now maps SDL2 normalized finger coords (0..1) to current logical canvas (W,H) instead of window size; all touch hit areas (title, shop, levelup, pause, result) made proportional to dynamic logical dimensions. `game/rooms/role4_marjhun_integration/ui.py` — joystick visual now follows `touch_origin` (thumb position) with a moving knob offset by `touch_pos`; fixed position fallback when not dragging.
+- Validation: compileall passed; dummy-driver smoke test (2s play) passed; touch coordinate logic verified for adaptive canvas.
+- Follow-up: rebuild Android APK and test on device for orientation, joystick feel, pause/resume, and frame time.
+
+## 2026-12-11 - Android APK handoff notes
+- Room/owner: Room 4 / Marjhun integration.
+- Changed: Added `ANDROID_APK_HANDOFF.md` with the successful debug APK details, historical startup crash/fix, build environment and command, current mobile issues, source-vs-APK freshness caveat, and next-session device QA checklist.
+- Validation: Confirmed the APK exists, checked archive/hash earlier, and cross-checked build settings against `buildozer.spec` and `android/build_android_wsl.sh`; no new Android build was run.
+- Follow-up: Rebuild current source and re-test orientation, joystick rendering, and measured performance on a phone.
+
+### 2026-12-11 - Added distinct boss sprites
+- Room/owner: Room 3 / Patrick Paton-og; Room 4 emergency assistant scope recorded, owner/status unchanged.
+- Changed: Room 3 `data/bosses.py` and `enemy.py` now provide a sprite key per boss; `game/art.py` pre-renders Bone Warden and Crypt Matriarch sprites with flash frames; Room 4 `ui.py` selects frames by the enemy's sprite key; Room 4 `CLAIM_STATUS.md` records the narrow assistance scope.
+- Validation: `git diff --check` passed. Gameplay/rendering tests were not run.
+- Follow-up: visually inspect the three boss sprites in a live run and tune pixel shapes if needed.
+
+### 2026-12-11 - Added Infinity mode selection to the menu
+- Room/owner: Room 1 / Onnillou and Room 4 / Marjhun assisted by Patrick Paton-og; room owners/statuses unchanged.
+- Changed: Room 1 `menu.py` and role brief now provide a MODES entry with Standard and a locked-until-first-win Infinity option; Room 4 `core.py` and `ui.py` wire keyboard and touch input to the mode screen and `start_mode("infinity")`; both claim files record the narrow assist scope.
+- Validation: `git diff --check` passed. Gameplay/UI tests were not run.
+- Follow-up: manually verify locked/unlocked mode selection with keyboard and touch after a Standard win.
+
+### 2026-12-11 — Room 2 claim recorded locally
+
+- Room/owner: Room 2 / benenor3nz (Justin — Skills & Super Kills).
+- Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` — recorded Room 2 ownership on branch `role2/room-claim`.
+- Validation: Confirmed the shared Room 2 lock was OPEN, fetched and pulled the latest `origin/main`, and created the claim branch. No tests run.
+- Follow-up: Publish the claim branch so the team can see the ownership record.
+
+### 2026-12-11 - Fix boss labels and differentiate signature attacks
+- Room/owner: Room 3 / Patrick Paton-og; Room 4 emergency assistant scope recorded, owner/status unchanged.
+- Changed: Room 3 `data/bosses.py`, `enemy.py`, and `world.py` define each boss's UI name and unique Bone Barrage/Silk Fan signatures with warnings and distinct projectile kinds; Room 4 `ui.py` displays the active boss name and renders attack-specific telegraphs/projectiles; Room 3 brief documents the behavior; Room 4 claim status extends the existing assistance scope.
+- Validation: `git diff --check` passed. Gameplay and rendering checks were not run.
+- Follow-up: visually confirm the names and attack warning readability in a live run.
+
+### 2026-12-11 — Visual clarity rules applied to gems and enemy bullets
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/ui.py` — XP gems now use light blue (small), green (medium), yellow (large) with faceted crystal look; NO red/orange for pickups. Heal gems use pink cross. Enemy projectiles drawn LAST (after particles, texts, before vignette) with black outline ring, pulsing radius 4-5, danger colors (red/orange core, black outline). Spit projectiles use cyan core with dark cyan outline.
+- Validation: compileall passed; dummy-driver headless smoke test (10 frames, full state flow splash→title→modes→play) passed; no runtime errors.
+- Follow-up: rebuild Android APK and verify on device; check visual hierarchy in dense combat.
+### 2026-12-11 - Add the Ashen Depths second world
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` add a second Standard world after the Crypt Matriarch and extend the boss sequence through the Rift Stalker; `data/enemies.py` and `world.py` add Wraiths, telegraphed charging Crypt Hounds, and three-shot Ember Adepts with world-specific spawning; `data/bosses.py` adds Ash Colossus, Mire Matron, and Rift Stalker with distinct signature attacks and summons; `game/art.py` adds procedural sprites for the new monsters and bosses; the Room 3 brief documents the new progression.
+- Validation: `git diff --check`, Python syntax parsing, and sprite-row width checks passed. Gameplay/rendering and balance checks were not run.
+- Follow-up: play through both Standard worlds and tune the longer run, new enemy pressure, boss damage, and mobile readability.
+
+### 2026-12-11 - Fix World 2 Crypt Hound crash
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py` gives Crypt Hounds the weave parameters required by their chase movement helper, alongside their charge settings.
+- Validation: A headless Standard handoff simulation reproduced `KeyError: 'weave_frequency'` after the third boss. After the fix, the simulation advanced 12 seconds into Ashen Depths, updated and rendered the Ash Colossus, Crypt Hounds, and other new enemies without exceptions. `git diff --check` passed. Full-run balance and device checks were not run.
+- Follow-up: playtest both worlds and tune the longer Standard run.
+
+### 2026-12-11 - Add HAILSTORM data and readiness checks
+- Room/owner: Room 2 / benenor3nz.
+- Changed: `game/rooms/role2_justin_skills/content.py` adds the HAILSTORM super definition with permanent `multi`/`rate` ingredient IDs, level 8 readiness, retained ingredients, and the approved `on_fire:hailstorm_ring` hook declaration; `tests/test_role2_skills.py` adds schema, recipe, player-level, and duplicate-ownership tests.
+- Validation: `python -m py_compile` passed for the modified Room 2 modules and test; `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 9 tests; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with no exceptions.
+- Follow-up: Room 4 has not implemented or approved `Game.emit`/`on_fire`, so the every-fourth-volley counter, 16-bolt ring effect, visible activation effect, and their gameplay tests remain blocked until that shared hook is available.

@@ -55,14 +55,29 @@ class UIMixin:
             x, y = int(g.x - cx), int(g.y - cy)
             if -4 < x < W + 4 and -4 < y < H + 4:
                 if g.kind == "heal":
-                    pygame.draw.rect(surf, RED, (x - 2, y - 1, 5, 3))
-                    pygame.draw.rect(surf, RED, (x - 1, y - 2, 3, 5))
+                    # Heal gem: small pink cross (no red/orange for pickups)
+                    pygame.draw.rect(surf, PINK, (x - 2, y - 1, 5, 3))
+                    pygame.draw.rect(surf, PINK, (x - 1, y - 2, 3, 5))
                     surf.set_at((x, y), WHITE)
                 else:
-                    col = BLUE if g.val < 2 else GREEN if g.val < 5 else RED
+                    # XP gems: light blue (small), green (medium), yellow (large) - NO RED
+                    col = (110, 150, 255) if g.val < 2 else GREEN if g.val < 5 else YELLOW
                     bob = int(math.sin(self.anim * 6 + g.x) * 1)
-                    pygame.draw.polygon(surf, col, ((x, y - 3 + bob), (x + 2, y + bob), (x, y + 3 + bob), (x - 2, y + bob)))
-                    surf.set_at((x - 0, y - 1 + bob), WHITE)
+                    # Small faceted crystal: 3px wide, 4-5px tall, dark left / base / light right facets
+                    h = 4 if g.val < 2 else 5
+                    dark = tuple(int(c * 0.55) for c in col)
+                    light = tuple(min(255, int(c + (255 - c) * 0.55)) for c in col)
+                    # Left facet (dark)
+                    pygame.draw.polygon(surf, dark, ((x - 1, y - h // 2 + bob), (x, y + bob), (x - 1, y + h // 2 + bob)))
+                    # Middle facet (base)
+                    pygame.draw.polygon(surf, col, ((x - 1, y - h // 2 + bob), (x + 1, y + bob), (x - 1, y + h // 2 + bob)))
+                    # Right facet (light)
+                    pygame.draw.polygon(surf, light, ((x, y - h // 2 + bob), (x + 1, y + bob), (x, y + h // 2 + bob)))
+                    # Top highlight
+                    surf.set_at((x, y - h // 2 + bob), WHITE)
+                    # Large gem gets sparkle on top
+                    if g.val >= 5:
+                        surf.set_at((x, y - h // 2 - 1 + bob), WHITE)
 
         es = sorted(self.enemies, key=lambda e: e.y)
         for e in es:
@@ -96,16 +111,39 @@ class UIMixin:
             pygame.draw.rect(surf, YELLOW if b.crit else CYAN, (x - 1, y - 1, 3, 3))
             surf.set_at((x, y), WHITE)
             surf.set_at((int(x - b.vx * 0.02), int(y - b.vy * 0.02)), BLUE)
-        for b in self.ebul:
-            x, y = int(b[0] - cx), int(b[1] - cy)
-            kind = b[6] if len(b) > 6 else "boss"
-            col = CYAN if kind == "spit" else WHITE if kind == "bone" else PINK if kind == "silk" else ORANGE
-            pygame.draw.circle(surf, col, (x, y), 3)
-            pygame.draw.circle(surf, WHITE if col in (CYAN, PINK) else YELLOW, (x, y), 1)
         for pt in self.parts:
             surf.fill(pt[6], (int(pt[0] - cx), int(pt[1] - cy), pt[7], pt[7]))
         for tx in self.texts:
             draw_text(surf, tx[2], tx[0] - cx, tx[1] - cy, tx[3], 1, "c")
+
+        # Enemy projectiles LAST (after particles, texts, before vignette)
+        # Danger colors: red/orange core, black outline ring, radius 4-5, pulsing
+        for b in self.ebul:
+            x, y = int(b[0] - cx), int(b[1] - cy)
+            kind = b[6] if len(b) > 6 else "boss"
+            # Determine core color based on projectile kind
+            if kind == "spit":
+                core = CYAN
+                outline = (0, 60, 60)  # dark cyan
+            elif kind == "bone":
+                core = WHITE
+                outline = DGRAY
+            elif kind == "silk":
+                core = PINK
+                outline = (80, 20, 50)  # dark pink
+            else:
+                # Standard enemy bullet / boss: red/orange core with black outline
+                core = ORANGE
+                outline = BLACK
+            # Pulsing radius 4-5
+            pulse = int(self.anim * 12) % 2
+            r = 4 + pulse
+            # Black outline ring (1px)
+            pygame.draw.circle(surf, outline, (x, y), r + 1)
+            # Core
+            pygame.draw.circle(surf, core, (x, y), r)
+            # Inner highlight
+            pygame.draw.circle(surf, WHITE if kind in ("spit", "bone") else YELLOW, (x, y), max(1, r - 2))
 
         if self.active_twist:
             surf.blit(art.fast_round_tint, (0, 0))

@@ -254,3 +254,9 @@ questions, or planning-only replies when no files changed.
 - Changed: Room 3 `data/bosses.py`, `enemy.py`, and `world.py` define each boss's UI name and unique Bone Barrage/Silk Fan signatures with warnings and distinct projectile kinds; Room 4 `ui.py` displays the active boss name and renders attack-specific telegraphs/projectiles; Room 3 brief documents the behavior; Room 4 claim status extends the existing assistance scope.
 - Validation: `git diff --check` passed. Gameplay and rendering checks were not run.
 - Follow-up: visually confirm the names and attack warning readability in a live run.
+
+### 2026-12-11 — Visual clarity rules applied to gems and enemy bullets
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/ui.py` — XP gems now use light blue (small), green (medium), yellow (large) with faceted crystal look; NO red/orange for pickups. Heal gems use pink cross. Enemy projectiles drawn LAST (after particles, texts, before vignette) with black outline ring, pulsing radius 4-5, danger colors (red/orange core, black outline). Spit projectiles use cyan core with dark cyan outline.
+- Validation: compileall passed; dummy-driver headless smoke test (10 frames, full state flow splash→title→modes→play) passed; no runtime errors.
+- Follow-up: rebuild Android APK and verify on device; check visual hierarchy in dense combat.

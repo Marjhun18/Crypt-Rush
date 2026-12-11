@@ -230,3 +230,9 @@ questions, or planning-only replies when no files changed.
 - Changed: Added `ANDROID_APK_HANDOFF.md` with the successful debug APK details, historical startup crash/fix, build environment and command, current mobile issues, source-vs-APK freshness caveat, and next-session device QA checklist.
 - Validation: Confirmed the APK exists, checked archive/hash earlier, and cross-checked build settings against `buildozer.spec` and `android/build_android_wsl.sh`; no new Android build was run.
 - Follow-up: Rebuild current source and re-test orientation, joystick rendering, and measured performance on a phone.
+
+### 2026-12-11 - Added distinct boss sprites
+- Room/owner: Room 3 / Patrick Paton-og; Room 4 emergency assistant scope recorded, owner/status unchanged.
+- Changed: Room 3 `data/bosses.py` and `enemy.py` now provide a sprite key per boss; `game/art.py` pre-renders Bone Warden and Crypt Matriarch sprites with flash frames; Room 4 `ui.py` selects frames by the enemy's sprite key; Room 4 `CLAIM_STATUS.md` records the narrow assistance scope.
+- Validation: `git diff --check` passed. Gameplay/rendering tests were not run.
+- Follow-up: visually inspect the three boss sprites in a live run and tune pixel shapes if needed.

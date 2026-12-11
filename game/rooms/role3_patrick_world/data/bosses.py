@@ -5,6 +5,7 @@ BOSSES = {
         "id": "lich",
         "name": "THE LICH",
         "enemy_kind": "boss",
+        "sprite": "boss",
         "phases": [
             {
                 "hp_below": 1.0,
@@ -26,6 +27,7 @@ BOSSES = {
         "id": "bone_warden",
         "name": "BONE WARDEN",
         "enemy_kind": "boss",
+        "sprite": "boss_bone_warden",
         "hp_mul": 1.1,
         "phases": [
             {
@@ -48,6 +50,7 @@ BOSSES = {
         "id": "crypt_matriarch",
         "name": "CRYPT MATRIARCH",
         "enemy_kind": "boss",
+        "sprite": "boss_crypt_matriarch",
         "hp_mul": 1.2,
         "phases": [
             {

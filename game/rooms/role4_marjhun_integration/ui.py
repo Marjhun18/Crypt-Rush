@@ -131,7 +131,8 @@ class UIMixin:
         k = e.kind
         idx = int(e.t * (10 if k == "bat" else 4 if k == "ooze" else 5)) % 2 if k != "boss" else 0
         bank = art.flash if e.flash > 0 else art.frames
-        img = bank[k][idx][0 if e.face > 0 else 1]
+        sprite_key = getattr(e, "sprite_key", k)
+        img = bank[sprite_key][idx][0 if e.face > 0 else 1]
         w, h = img.get_size()
         bob = int(math.sin(e.t * 6) * 2) if k == "bat" else 0
         if k == "boss":

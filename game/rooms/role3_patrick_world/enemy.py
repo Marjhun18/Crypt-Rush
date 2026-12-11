@@ -1,5 +1,6 @@
 ﻿from ...shared import *
 from .data.enemies import ENEMIES
+from .data.bosses import BOSSES
 
 class Enemy:
     def __init__(self, kind, x, y, hpm=1.0, boss_id=None):
@@ -10,6 +11,7 @@ class Enemy:
         self.dmg, self.xp, self.r = st["contact_dmg"], st["xp"], st["radius"]
         self.ai, self.ai_params = st["ai"], st["ai_params"]
         self.boss_id = boss_id or st.get("boss_id")
+        self.sprite_key = BOSSES.get(self.boss_id, {}).get("sprite", kind)
         self.tags = frozenset(st["tags"])
         self.kx = self.ky = 0.0
         self.flash = 0.0

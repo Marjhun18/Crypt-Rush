@@ -6,6 +6,24 @@ SHOOTER_A = [
 ]
 SHOOTER_B = SHOOTER_A[:-1] + [".k.k.k.k."]
 
+BONE_WARDEN = [
+    "......kkkk......", "....kkAAAAkk....", "...kAAwwwwAAk...",
+    "..kAwwPwwPwwAk..", "..kAwwwwwwwwAk..", "...kAAwwwwAAk...",
+    ".kkAAkAAAAkAAkk.", "kAAkAAkAAkAAkAAk", "kAAkAAkAAkAAkAAk",
+    ".kAAAAAAAAAAAAk.", "..kAwwwwwwwwAk..", "..kAwwwwwwwwAk..",
+    "...kAAwwwwAAk...", "..kkAAk..kAAkk..", "..kAAk....kAAk..",
+    ".kkk........kkk.", "..kk........kk..", "..kk........kk..",
+]
+
+CRYPT_MATRIARCH = [
+    "......kkkk......", "...kkknnnnkkk...", "..knnnnnnnnnnk..",
+    ".kknnnwwwwnnnkk.", ".knnwwywwywwnnk.", ".knnwwwwwwwwnnk.",
+    "..knnwwwwwwnnk..", ".kkkPkkkkkkPkkk.", "kppkkppppppkkppk",
+    "kpppknnnnnnkpppk", "kppknnnnnnnkpppk", ".kkknnnnnnkkk...",
+    "..kknnnnnnkk....", "...kkPPPPPPkk...", "..kkPPk....kPPkk",
+    ".kkPPk.....kPPkk", "..kkk.......kkk.", "..kk......kk....",
+]
+
 
 class Art:
     """All pre-rendered graphics."""
@@ -18,6 +36,8 @@ class Art:
             "skel": [make_sprite(SKEL_A), make_sprite(SKEL_B)],
             "shooter": [make_sprite(SHOOTER_A), make_sprite(SHOOTER_B)],
             "boss": [make_sprite(BOSS, 2)] * 2,
+            "boss_bone_warden": [make_sprite(BONE_WARDEN, 2)] * 2,
+            "boss_crypt_matriarch": [make_sprite(CRYPT_MATRIARCH, 2)] * 2,
         }
         ooze = make_sprite(OOZE)
         sets["ooze"] = [ooze, pygame.transform.scale(ooze, (15, 8))]

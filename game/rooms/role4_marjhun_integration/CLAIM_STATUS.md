@@ -5,5 +5,5 @@
 - Owner: Marjhun
 - Branch: main
 - Claimed at (UTC): 2026-12-11 05:05:11
-- Emergency assistant: none
-- Assistance scope: none
+- Emergency assistant: Patrick Paton-og
+- Assistance scope: Boss sprite display hookup only — map Room 3 boss sprite keys to pre-rendered art frames for the Bone Warden and Crypt Matriarch; owner and status unchanged.

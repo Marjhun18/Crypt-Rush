@@ -155,3 +155,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` — added a FAST ROUND event at 120 seconds that raises enemy movement speed by 30% for 40 seconds and displays its warning banner.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: add the visible twist timer/tint with Role 4 UI; complete the vertical slice with a new enemy and a boss attack change.
+
+### 2026-12-11 - Room 3 vertical-slice content
+- Room/owner: Room 3 / Patrick Paton-og; approved additive Role 4 art/UI integration.
+- Changed: `data/enemies.py`, `data/bosses.py`, `enemy.py`, `world.py`, `game/art.py`, `role4_marjhun_integration/ui.py`, and this brief — added the ranged Shooter with a first-seen banner and 0.55 s firing telegraph, visible FAST ROUND timer/tint, a 120-bullet cap, and a phase-2 telegraphed Lich charge.
+- Validation: `git diff --check` passed. Tests and gameplay checks were not run.
+- Follow-up: playtest the Shooter/twist/boss charge and tune balance. `Game.emit` remains absent, so conditional gameplay hooks are dormant.

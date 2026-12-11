@@ -89,13 +89,16 @@ class UIMixin:
             surf.set_at((int(x - b.vx * 0.02), int(y - b.vy * 0.02)), BLUE)
         for b in self.ebul:
             x, y = int(b[0] - cx), int(b[1] - cy)
-            pygame.draw.circle(surf, ORANGE, (x, y), 3)
-            pygame.draw.circle(surf, YELLOW, (x, y), 1)
+            col = CYAN if len(b) > 6 and b[6] == "spit" else ORANGE
+            pygame.draw.circle(surf, col, (x, y), 3)
+            pygame.draw.circle(surf, WHITE if col == CYAN else YELLOW, (x, y), 1)
         for pt in self.parts:
             surf.fill(pt[6], (int(pt[0] - cx), int(pt[1] - cy), pt[7], pt[7]))
         for tx in self.texts:
             draw_text(surf, tx[2], tx[0] - cx, tx[1] - cy, tx[3], 1, "c")
 
+        if self.active_twist:
+            surf.blit(art.fast_round_tint, (0, 0))
         surf.blit(art.vignette, (0, 0))
         if self.flash_t > 0:
             art.white.set_alpha(int(255 * clamp(self.flash_t, 0, 1) * 0.8))
@@ -129,6 +132,11 @@ class UIMixin:
         sh = art.shadows[16 if k == "boss" else e.r if e.r in art.shadows else 6]
         if k != "bat":
             surf.blit(sh, (x - sh.get_width() // 2, y + h // 2 - 3))
+        if e.telegraph_timer > 0:
+            end_x = int(x + math.cos(e.telegraph_angle) * e.telegraph_range)
+            end_y = int(y + math.sin(e.telegraph_angle) * e.telegraph_range)
+            pygame.draw.line(surf, YELLOW, (x, y), (end_x, end_y), 1)
+            pygame.draw.circle(surf, ORANGE, (end_x, end_y), 2, 1)
         surf.blit(img, (x - w // 2, y - h // 2 + bob))
 
     def draw_hud(self, surf):
@@ -142,6 +150,9 @@ class UIMixin:
         draw_text(surf, "KILLS %d" % self.kills, W - 6, 6, WHITE, 1, "r")
         if self.p.revive:
             draw_text(surf, "REVIVE READY", W - 6, 14, CYAN, 1, "r")
+        if self.active_twist and self.twist_timer > 0:
+            draw_text(surf, "%s %02dS" % (self.active_twist["name"], math.ceil(self.twist_timer)),
+                      W // 2, 17, YELLOW, 1, "c")
         # xp bar
         pygame.draw.rect(surf, BLACK, (0, H - 5, W, 5))
         pygame.draw.rect(surf, (40, 60, 120), (0, H - 4, W, 3))

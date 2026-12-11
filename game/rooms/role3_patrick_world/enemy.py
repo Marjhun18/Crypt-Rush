@@ -20,4 +20,12 @@ class Enemy:
         self.t = random.uniform(0, 6.28)
         self.atk, self.atk2, self.pat = 2.0, 6.0, 0
         self.phase = -1
+        self.fire_timer = st["ai_params"].get("initial_fire_delay", 0.0)
+        self.telegraph_timer = 0.0
+        self.telegraph_angle = 0.0
+        self.telegraph_range = 0.0
+        self.charge_timer = 0.0
+        self.charge_active = 0.0
+        self.charge_angle = 0.0
+        self.charge_speed = 0.0
 

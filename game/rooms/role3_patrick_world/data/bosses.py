@@ -17,7 +17,7 @@ BOSSES = {
                 "hp_below": 0.5,
                 "speed_mul": 1.5,
                 "attack_every": 1.7,
-                "patterns": ["ring14", "aimed5", "double_ring"],
+                "patterns": ["ring14", "aimed5", "double_ring", "charge"],
                 "summon": {"kind": "skel", "count": 6, "every": 5.0},
             },
         ],

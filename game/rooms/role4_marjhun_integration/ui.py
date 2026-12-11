@@ -108,9 +108,23 @@ class UIMixin:
 
         for b in self.bolts:
             x, y = int(b.x - cx), int(b.y - cy)
-            pygame.draw.rect(surf, YELLOW if b.crit else CYAN, (x - 1, y - 1, 3, 3))
-            surf.set_at((x, y), WHITE)
-            surf.set_at((int(x - b.vx * 0.02), int(y - b.vy * 0.02)), BLUE)
+            if -12 < x < W + 12 and -12 < y < H + 12:
+                sp = math.hypot(b.vx, b.vy) or 1.0
+                dx, dy = b.vx / sp, b.vy / sp
+                nx, ny = -dy, dx
+                # Trail: tapering segments behind the bolt
+                trail = ((3, 6, (96, 160, 255)), (6, 9, (66, 112, 220)), (9, 12, (46, 74, 160)))
+                if b.crit:
+                    trail = ((3, 6, (255, 244, 170)), (6, 9, (226, 204, 96)), (9, 12, (150, 134, 64)))
+                for a0, a1, tc in trail:
+                    pygame.draw.line(surf, tc, (x - dx * a0, y - dy * a0), (x - dx * a1, y - dy * a1), 1)
+                # Arrowhead (pointed dart shape)
+                head = ((x + dx * 5, y + dy * 5), (x - dx * 2 + nx * 2.2, y - dy * 2 + ny * 2.2),
+                        (x - dx * 0.5, y - dy * 0.5), (x - dx * 2 - nx * 2.2, y - dy * 2 - ny * 2.2))
+                pygame.draw.polygon(surf, YELLOW if b.crit else CYAN, head)
+                pygame.draw.polygon(surf, (190, 160, 40) if b.crit else BLUE, head, 1)
+                # Bright core line
+                pygame.draw.line(surf, WHITE, (x - dx * 1, y - dy * 1), (x + dx * 3, y + dy * 3), 1)
         for pt in self.parts:
             surf.fill(pt[6], (int(pt[0] - cx), int(pt[1] - cy), pt[7], pt[7]))
         for tx in self.texts:

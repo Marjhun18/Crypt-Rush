@@ -308,3 +308,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role1_onnillou_meta/menu.py` adds read-only records rendering and V2-backed settings controls/reset; `game/rooms/role1_onnillou_meta/save.py` validates non-finite volume data; `game/audio.py` applies persisted music and SFX volumes; `game/rooms/role4_marjhun_integration/core.py` adds screen navigation and mouse/touch input; `game/rooms/role4_marjhun_integration/ui.py` dispatches the new screens and gates shake/flash visuals; `tests/test_role1_records_settings.py` covers both screens and persistence. Updated the Role 1 brief and `CRYPT_RUSH_CONTEXT.md`.
 - Validation: `python -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 13 tests; `python -m unittest discover -s tests -v` passed all 50 tests; `python -m compileall -q game tests main.py crypt_rush.py` passed; `git diff --check` passed. Automated headless checks only; no manual gameplay or device verification.
 - Follow-up: Lifetime enemy-kill and boss totals are not currently persisted, so they are not shown. No other-role gameplay logic was changed.
+
+### 2026-12-12 - Restore centered main menu position
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/menu.py` restores the title-menu text and selection-arrow horizontal coordinates while preserving the six options and existing vertical layout; no navigation or gameplay behavior changed.
+- Validation: `python -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 13 tests; `python -m unittest discover -s tests -p test_role1_grimoire.py -v` passed 9 tests; `git diff --check` passed.
+- Follow-up: none.

@@ -181,9 +181,9 @@ class MetaMixin:
         for i, it in enumerate(items):
             sel = i == self.menu_i
             y = 72 + i * 11
-            draw_text(surf, it, W // 2 + 60, y, YELLOW if sel else GRAY, 1, "c")
+            draw_text(surf, it, W // 2 + 4, y, YELLOW if sel else GRAY, 1, "c")
             if sel:
-                draw_text(surf, ">", W // 2 + 18 + int(math.sin(t * 8) * 2), y, YELLOW, 1)
+                draw_text(surf, ">", W // 2 - 50 + int(math.sin(t * 8) * 2), y, YELLOW, 1)
         s = self.save
         draw_text(surf, "GOLD %d   BEST %s   KILLS %d   WINS %d" % (s["gold"], fmt_time(s["best_time"]), s["best_kills"], s["wins"]),
                   W // 2, H - 26, WHITE, 1, "c")

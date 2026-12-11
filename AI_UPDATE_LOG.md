@@ -149,7 +149,6 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/enemies.py`, `enemy.py`, and `world.py` — moved the Lich phase thresholds, speed, attack intervals, patterns, and summons into boss data; added conditional emit calls for spawn, phase, and kill hooks.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: the shared `Game.emit` hook bus is not implemented in the current integration code, so the conditional hook calls are dormant until Role 4 adds that API; playtest and compare the Lich fight when requested.
-
 ### 2026-12-11 - Added FAST ROUND twist
 - Room/owner: Room 3 / Patrick Paton-og.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` — added a FAST ROUND event at 120 seconds that raises enemy movement speed by 30% for 40 seconds and displays its warning banner.
@@ -242,3 +241,10 @@ questions, or planning-only replies when no files changed.
 - Changed: Room 1 `menu.py` and role brief now provide a MODES entry with Standard and a locked-until-first-win Infinity option; Room 4 `core.py` and `ui.py` wire keyboard and touch input to the mode screen and `start_mode("infinity")`; both claim files record the narrow assist scope.
 - Validation: `git diff --check` passed. Gameplay/UI tests were not run.
 - Follow-up: manually verify locked/unlocked mode selection with keyboard and touch after a Standard win.
+
+### 2026-12-11 — Room 2 claim recorded locally
+
+- Room/owner: Room 2 / benenor3nz (Justin — Skills & Super Kills).
+- Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` — recorded Room 2 ownership on branch `role2/room-claim`.
+- Validation: Confirmed the shared Room 2 lock was OPEN, fetched and pulled the latest `origin/main`, and created the claim branch. No tests run.
+- Follow-up: Publish the claim branch so the team can see the ownership record.

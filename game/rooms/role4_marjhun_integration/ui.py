@@ -1,5 +1,6 @@
-﻿from ...shared import *
+from ...shared import *
 from ...entities import *
+from ...rooms.role2_justin_skills.content import UP_BY_KEY
 
 
 class UIMixin:

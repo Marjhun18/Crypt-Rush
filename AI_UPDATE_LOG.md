@@ -1,8 +1,8 @@
 # AI Update Log
 
-### 2026-12-11 — Room 4 claim recorded
+### 2026-12-11 â€” Room 4 claim recorded
 - Room/owner: Room 4 / Marjhun.
-- Changed: `game/rooms/role4_marjhun_integration/CLAIM_STATUS.md` — recorded the room claim on `main` at 2026-12-11 05:05:11 UTC.
+- Changed: `game/rooms/role4_marjhun_integration/CLAIM_STATUS.md` â€” recorded the room claim on `main` at 2026-12-11 05:05:11 UTC.
 - Validation: `origin/main` fetched successfully; the room lock was OPEN before this update. Publication pending.
 - Follow-up: publish the claim commit so other clones can see the lock.
 
@@ -14,9 +14,9 @@ claim a build, test, device check, or skill review that did not happen.
 ## Entry format
 
 ```text
-### YYYY-MM-DD — short update title
+### YYYY-MM-DD â€” short update title
 - Room/owner: ...
-- Changed: `path/file.py` — concise description
+- Changed: `path/file.py` â€” concise description
 - Validation: exact checks run and result, or `not run` with reason
 - Follow-up: unresolved issue or `none`
 ```
@@ -25,7 +25,7 @@ Keep entries append-only. Do not delete or rewrite earlier entries; add a
 correction entry if something needs correcting. Do not log routine reads,
 questions, or planning-only replies when no files changed.
 
-## 2026-12-11 — Project handoff baseline (retrospective)
+## 2026-12-11 â€” Project handoff baseline (retrospective)
 - Room/owner: Integration / shared project baseline.
 - Changed: Modular game package, four owner rooms, role briefs, shared contract,
   Android build staging, and skill-consultation notes were organized before
@@ -37,7 +37,7 @@ questions, or planning-only replies when no files changed.
 - Follow-up: Android portrait/letterboxing, joystick visual behavior, and
   reported low frame rate remain open device-testing issues.
 
-## 2026-12-11 — Room system prompts and update logging
+## 2026-12-11 â€” Room system prompts and update logging
 - Room/owner: All four rooms / integration.
 - Changed: Added a dedicated `SYSTEM_PROMPT.md` to each developer room, linked
   them from the room index and role briefs, and established this append-only
@@ -86,3 +86,15 @@ questions, or planning-only replies when no files changed.
 - Changed: Added root `AGENTS.md` so the AI selects and reads the matching room prompt from `I own room 1-4`; users no longer need to open prompt files manually.
 - Validation: Checked all four prompt/brief/status paths against the current tree; verified the automatic claim/assist and log instructions are present.
 - Follow-up: Repository must include this file on the shared branch for fresh clones to use it.
+
+### 2026-12-11 — Fix game entry-point facade lookup
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — `main()` lazily imports the composed `Game` facade before starting it, fixing the NameError from both launchers.
+- Validation: not run yet.
+- Follow-up: run launcher and headless smoke checks.
+
+### 2026-12-11 — Fix UI upgrade lookup and document AI Git workflow
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/ui.py` — import `UP_BY_KEY` used by the run HUD; `game/rooms/role4_marjhun_integration/core.py` — lazy import of the composed `Game` facade in `main()`; `AGENTS.md` — AI-only pull-before and commit/push-after workflow with safeguards.
+- Validation: compileall passed; imports of game.Game, main, and UIMixin passed; dummy-driver Game().step(1/60) rendered one title frame.
+- Follow-up: verify on the normal display; headless validation does not establish device/display behavior.

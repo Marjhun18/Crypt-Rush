@@ -238,4 +238,7 @@ class CoreMixin:
 
 
 def main():
+    # Import lazily to avoid the package facade importing this module while it
+    # is still being initialized.
+    from ... import Game
     Game().run()

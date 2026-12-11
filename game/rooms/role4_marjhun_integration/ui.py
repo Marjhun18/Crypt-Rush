@@ -7,8 +7,15 @@ class UIMixin:
     def draw(self):
         s = self.canvas
         st = self.state
-        if st == "title":
+        if st == "splash":
+            self.draw_splash(s)
+        elif st == "title":
             self.draw_title(s)
+            if self.title_fade > 0:
+                veil = pygame.Surface((W, H))
+                veil.fill(BLACK)
+                veil.set_alpha(int(255 * self.title_fade / 0.55))
+                s.blit(veil, (0, 0))
         elif st == "shop":
             self.draw_shop(s)
         else:
@@ -207,3 +214,18 @@ class UIMixin:
             draw_text(surf, b, W // 2 + 8, y, YELLOW if "GOLD" in a else WHITE, 1)
         if self.state_t > 0.8 and int(self.anim * 2) % 2 == 0:
             draw_text(surf, "ENTER - TRY AGAIN     ESC - MENU", W // 2, H - 22, WHITE, 1, "c")
+
+    def draw_splash(self, surf):
+        surf.fill(BLACK)
+        iw, ih = self.splash_image.get_size()
+        scale = min(W / iw, H / ih)
+        size = (max(1, int(iw * scale)), max(1, int(ih * scale)))
+        image = pygame.transform.scale(self.splash_image, size)
+        surf.blit(image, ((W - size[0]) // 2, (H - size[1]) // 2))
+        # Fade the studio card to black before the title screen appears.
+        fade = max(0.0, min(1.0, (self.intro_t - 1.35) / 0.65))
+        if fade:
+            veil = pygame.Surface((W, H))
+            veil.fill(BLACK)
+            veil.set_alpha(round(255 * fade))
+            surf.blit(veil, (0, 0))

@@ -178,3 +178,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` — added unlocked mode start/Standard-win continuation, 60-second rounds, every-third-round twists, every-fifth-round bosses and free cards, bounded scaling, Infinity gold, and score result data.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: Role 1/4 must wire menu and victory entry, score display, and persistent Infinity records; current save helpers do not provide the required record API.
+
+### 2026-12-11 — Add studio splash and title fade-in
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/data/somehow_studios.jpg` — added the supplied studio card; `game/rooms/role4_marjhun_integration/core.py` and `ui.py` — show the card on launch, fade to black, then fade in the CRYPT RUSH title; `buildozer.spec` — include JPEG assets in Android packages.
+- Validation: `py -3.13 -m compileall -q game main.py crypt_rush.py` passed; dummy-driver startup loaded the 1344x756 splash and the 2-second transition reached the title state with fade active.
+- Follow-up: verify splash timing and asset inclusion in an Android build/device launch.

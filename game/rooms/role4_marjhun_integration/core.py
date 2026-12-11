@@ -25,7 +25,11 @@ class CoreMixin:
                           bool(os.environ.get("ANDROID_APP_PATH") or os.environ.get("ANDROID_ARGUMENT")) or
                           pygame.display.get_driver() == "android")
         self.save = load_save()
-        self.state = "title"
+        self.state = "splash"
+        self.intro_t = 0.0
+        self.title_fade = 0.0
+        splash_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "somehow_studios.jpg")
+        self.splash_image = pygame.image.load(splash_path).convert()
         self.state_t = 0.0
         self.menu_i = 0
         self.shop_i = 0
@@ -92,6 +96,13 @@ class CoreMixin:
         self.real_dt = dt
         self.state_t += dt
         self.anim += dt
+        if self.state == "splash":
+            self.intro_t += dt
+            if self.intro_t >= 2.0:
+                self.set_state("title")
+                self.title_fade = 0.55
+        elif self.title_fade > 0:
+            self.title_fade = max(0.0, self.title_fade - dt)
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
                 self.quit()

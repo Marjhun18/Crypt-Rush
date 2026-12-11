@@ -1,7 +1,8 @@
-﻿from ...shared import *
+from ...shared import *
 from ...entities import *
 from ...art import Art
 from ...audio import Audio
+from ...rooms.role1_onnillou_meta.content import META
 
 
 class CoreMixin:

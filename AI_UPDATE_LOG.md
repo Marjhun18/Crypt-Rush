@@ -98,3 +98,8 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/ui.py` — import `UP_BY_KEY` used by the run HUD; `game/rooms/role4_marjhun_integration/core.py` — lazy import of the composed `Game` facade in `main()`; `AGENTS.md` — AI-only pull-before and commit/push-after workflow with safeguards.
 - Validation: compileall passed; imports of game.Game, main, and UIMixin passed; dummy-driver Game().step(1/60) rendered one title frame.
 - Follow-up: verify on the normal display; headless validation does not establish device/display behavior.
+### 2026-12-11 — Fix missing shop data import
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — import `META` from the owning Role 1 content module, fixing shop keyboard navigation and existing shop touch/menu references.
+- Validation: `py -3.13 -m compileall -q game main.py crypt_rush.py` passed; dummy-driver shop entry/down navigation and five play frames passed.
+- Follow-up: run a complete human playthrough on the normal display to reveal any remaining runtime issues.

@@ -25,7 +25,11 @@ class CoreMixin:
                           bool(os.environ.get("ANDROID_APP_PATH") or os.environ.get("ANDROID_ARGUMENT")) or
                           pygame.display.get_driver() == "android")
         self.save = load_save()
-        self.state = "title"
+        self.state = "splash"
+        self.intro_t = 0.0
+        self.title_fade = 0.0
+        splash_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "somehow_studios.jpg")
+        self.splash_image = pygame.image.load(splash_path).convert()
         self.state_t = 0.0
         self.menu_i = 0
         self.shop_i = 0
@@ -50,7 +54,13 @@ class CoreMixin:
 
     def resize_playfield(self, ww, wh):
         old_w, old_h = W, H
-        new_w, new_h = max(120, ww // SCALE), max(100, wh // SCALE)
+        aspect = ww / max(1, wh)
+        if aspect >= (320 / 180):
+            new_h = 180
+            new_w = max(320, round(new_h * aspect))
+        else:
+            new_w = 320
+            new_h = max(180, round(new_w / max(0.1, aspect)))
         if (new_w, new_h) == (old_w, old_h):
             return
         # Keep every module's imported dimensions in sync with the dynamic canvas.
@@ -59,6 +69,8 @@ class CoreMixin:
             if namespace.get("W") == old_w and namespace.get("H") == old_h and mod.__name__.startswith("game"):
                 namespace["W"], namespace["H"] = new_w, new_h
         self.canvas = pygame.Surface((new_w, new_h))
+        if hasattr(self, "art"):
+            self.art.resize(new_w, new_h)
         if self.p is not None:
             self.p.x += (new_w - old_w) / 2
             self.p.y += (new_h - old_h) / 2
@@ -84,6 +96,13 @@ class CoreMixin:
         self.real_dt = dt
         self.state_t += dt
         self.anim += dt
+        if self.state == "splash":
+            self.intro_t += dt
+            if self.intro_t >= 2.5:
+                self.set_state("title")
+                self.title_fade = 0.5
+        elif self.title_fade > 0:
+            self.title_fade = max(0.0, self.title_fade - dt)
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
                 self.quit()

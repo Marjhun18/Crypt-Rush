@@ -4,30 +4,52 @@ from ...entities import *
 from .enemy import Enemy
 from .data.enemies import ENEMIES
 from .data.bosses import BOSSES
-from .data.modes import MODES
+from .data.modes import MODES, TWISTS
 
 
-def _move_wavering_chaser(enemy, dt, ux, uy):
+def _move_wavering_chaser(enemy, dt, ux, uy, speed_mul=1.0, distance=0.0):
     params = enemy.ai_params
     sway = math.sin(enemy.t * params["weave_frequency"]) * params["weave_amplitude"]
-    enemy.x += (ux * enemy.speed - uy * sway + enemy.kx) * dt
-    enemy.y += (uy * enemy.speed + ux * sway + enemy.ky) * dt
+    speed = enemy.speed * speed_mul
+    enemy.x += (ux * speed - uy * sway + enemy.kx) * dt
+    enemy.y += (uy * speed + ux * sway + enemy.ky) * dt
+
+
+def _move_keep_distance(enemy, dt, ux, uy, speed_mul=1.0, distance=0.0):
+    params = enemy.ai_params
+    speed = enemy.speed * speed_mul
+    desired = params["range"]
+    if distance > desired + 10:
+        mx, my = ux * speed, uy * speed
+    elif distance < desired - 10:
+        mx, my = -ux * speed, -uy * speed
+    else:
+        mx, my = -uy * speed * 0.35, ux * speed * 0.35
+    enemy.x += (mx + enemy.kx) * dt
+    enemy.y += (my + enemy.ky) * dt
 
 
 ENEMY_AI = {
     "weave": _move_wavering_chaser,
     "chase": _move_wavering_chaser,
+    "keep_distance": _move_keep_distance,
 }
 
-BANNER_COLORS = {"pink": PINK, "red": RED, "purple": PURPLE}
+BANNER_COLORS = {"pink": PINK, "red": RED, "purple": PURPLE, "yellow": YELLOW}
 
 
 class WorldMixin:
-    def new_run(self, start=True):
+    def new_run(self, start=True, mode="standard"):
+        if mode not in MODES:
+            raise ValueError("unknown game mode: %s" % mode)
         self.p = Player(self.save["meta"])
         self.enemies, self.bolts, self.ebul, self.gems = [], [], [], []
         self.parts, self.texts = [], []
         self.time = 0.0
+        self.mode = mode
+        self.infinity_round = 0
+        self.next_infinity_round = 0.0
+        self.bosses_killed = 0
         self.kills = 0
         self.spawn_acc = 0.0
         self.trauma = 0.0
@@ -35,6 +57,9 @@ class WorldMixin:
         self.timescale = 1.0
         self.flash_t = 0.0
         self.done_events = set()
+        self.seen_enemy_types = set()
+        self.active_twist = None
+        self.twist_timer = 0.0
         self.boss = None
         self.end_timer = None
         self.dying = False
@@ -49,14 +74,41 @@ class WorldMixin:
             self.audio.music("calm")
             self.set_state("play")
 
+    def start_mode(self, mode):
+        definition = MODES.get(mode)
+        if definition is None:
+            return False
+        if definition.get("unlock") == "mode_win:standard" and self.save.get("wins", 0) < 1:
+            return False
+        self.new_run(start=True, mode=mode)
+        return True
+
     def ring_pos(self, radius):
         a = random.uniform(0, 6.2832)
         return self.p.x + math.cos(a) * radius, self.p.y + math.sin(a) * radius
 
-    def spawn_enemy(self, kind, x, y):
-        hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
-        e = Enemy(kind, x, y, hpm)
+    def spawn_enemy(self, kind, x, y, boss_id=None):
+        if self.mode == "infinity":
+            if kind == "boss":
+                hpm = min(MODES["infinity"]["boss_hp_mul_cap"],
+                          1.0 + 0.15 * self.infinity_round)
+            else:
+                round_count = self.infinity_round
+                if round_count <= 15:
+                    hpm = 1.0 + 0.25 * round_count
+                else:
+                    hpm = 4.75 + 1.25 * (1 - math.exp(-(round_count - 15) / 20.0))
+                hpm = min(MODES["infinity"]["hp_mul_cap"], hpm)
+        else:
+            hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
+        if kind != "boss" and self.active_twist:
+            hpm *= self.active_twist.get("enemy_hp_mul", 1.0)
+        e = Enemy(kind, x, y, hpm, boss_id=boss_id)
         self.enemies.append(e)
+        definition = ENEMIES[kind]
+        if kind not in self.seen_enemy_types and definition.get("first_seen_banner"):
+            self.show_banner(definition["first_seen_banner"], ORANGE)
+        self.seen_enemy_types.add(kind)
         self._emit_hook("on_enemy_spawn", enemy=e)
         return e
 
@@ -82,6 +134,8 @@ class WorldMixin:
             elif curve["curve"] == "linear_ramp":
                 weight = min(curve["maximum"],
                              (t - spawn["from_time"]) / curve["duration"] * curve["maximum"])
+            elif curve["curve"] == "constant":
+                weight = curve["value"]
             else:
                 raise ValueError("unknown enemy spawn curve: %s" % curve["curve"])
             kinds.append(enemy_id)
@@ -95,11 +149,24 @@ class WorldMixin:
 
     def director(self, dt):
         t = self.time
+        if self.twist_timer > 0:
+            self.twist_timer = max(0.0, self.twist_timer - dt)
+            if self.twist_timer == 0:
+                self.active_twist = None
         if self.end_timer is not None:
             return
-        rate = 0.75 + t * 0.02 + (t / 60.0) ** 1.6 * 0.5
+        if self.mode == "infinity":
+            self.update_infinity_round()
+            inf = MODES["infinity"]
+            rate = 1.0 + 0.12 * self.infinity_round
+        else:
+            rate = 0.75 + t * 0.02 + (t / 60.0) ** 1.6 * 0.5
         if self.boss:
             rate *= 0.55
+        if self.active_twist:
+            rate *= self.active_twist.get("spawn_rate_mul", 1.0)
+        if self.mode == "infinity":
+            rate = min(inf["spawn_rate_cap"], rate)
         self.spawn_acc += rate * dt
         while self.spawn_acc >= 1.0:
             self.spawn_acc -= 1.0
@@ -107,14 +174,71 @@ class WorldMixin:
                 kind = self.pick_kind()
                 if kind is not None:
                     self.spawn_enemy(kind, *self.ring_pos(200))
-        events = MODES["standard"]["events"]
-        for event in events:
-            event_id = event["id"]
-            if t >= event["t"] and event_id not in self.done_events:
-                self.done_events.add(event_id)
-                self.run_event(event)
+        if self.mode == "standard":
+            events = MODES["standard"]["events"]
+            for event in events:
+                event_id = event["id"]
+                if t >= event["t"] and event_id not in self.done_events:
+                    self.done_events.add(event_id)
+                    self.run_event(event)
+
+    def update_infinity_round(self):
+        config = MODES["infinity"]
+        while self.time >= self.next_infinity_round:
+            self.infinity_round += 1
+            self.next_infinity_round += config["round_seconds"]
+            round_no = self.infinity_round
+            banner_parts = ["ROUND %d" % round_no]
+            if round_no % config["twist_every"] == 0:
+                twist_ids = config["twists"]
+                twist_id = twist_ids[(round_no // config["twist_every"] - 1) % len(twist_ids)]
+                self.start_twist(twist_id, show_banner=False)
+                banner_parts.append(TWISTS[twist_id]["name"])
+            if round_no % config["boss_every"] == 0:
+                boss_ids = tuple(BOSSES)
+                boss_id = boss_ids[(round_no // config["boss_every"] - 1) % len(boss_ids)]
+                boss = BOSSES[boss_id]
+                banner_parts.append("BOSS: " + boss["name"])
+                if len(self.enemies) < MAX_ENEMIES + 20:
+                    self.boss = self.spawn_enemy(boss["enemy_kind"], *self.ring_pos(150),
+                                                 boss_id=boss_id)
+                self.pending += 1
+            self.show_banner(" ".join(banner_parts), YELLOW)
+
+    def start_twist(self, twist_id, show_banner=True):
+        twist = TWISTS[twist_id]
+        self.active_twist = twist
+        self.twist_timer = twist["duration"]
+        color = BANNER_COLORS.get(twist.get("banner_color"), YELLOW)
+        if show_banner:
+            self.show_banner(twist["banner"], color)
+
+    def continue_infinity(self):
+        if (self.state != "victory" or self.mode != "standard" or
+                not self.result.get("won", False)):
+            return False
+        self.mode = "infinity"
+        self.won = False
+        self.dying = False
+        self.end_timer = None
+        self.timescale = 1.0
+        self.freeze = 0.0
+        self.ebul.clear()
+        self.boss = None
+        self.p.hp = self.p.maxhp * 0.5
+        self.infinity_round = 0
+        self.next_infinity_round = self.time
+        self.bosses_killed = 1
+        self.active_twist = None
+        self.twist_timer = 0.0
+        self.set_state("play")
+        self.audio.music("calm")
+        return True
 
     def run_event(self, event):
+        if event["type"] == "twist":
+            self.start_twist(event["twist"])
+            return
         color = BANNER_COLORS[event.get("banner_color", "red")]
         self.show_banner(event["banner"], color, event.get("banner_duration", 2.4))
         if event["type"] == "line":
@@ -129,7 +253,6 @@ class WorldMixin:
             self.audio.play("boss")
             self.audio.music("boss")
             self.trauma = 1.0
-
     def _spawn_line(self, event):
         p = self.p
         sides = event.get("sides", 1)
@@ -183,7 +306,8 @@ class WorldMixin:
         self.kills += 1
         self._emit_hook("on_kill", enemy=e)
         self.audio.play("kill")
-        col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN, "boss": PINK}[e.kind]
+        col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN,
+               "shooter": ORANGE, "boss": PINK}[e.kind]
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
         self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
         kind = "xp"
@@ -195,7 +319,13 @@ class WorldMixin:
             if old.kind == "xp":
                 self.gain_xp(old.val)
         if e.kind == "boss":
-            self.win_sequence()
+            if self.mode == "infinity":
+                self.bosses_killed += 1
+                if self.boss is e:
+                    self.boss = next((other for other in self.enemies
+                                      if other.kind == "boss" and not other.dead), None)
+            else:
+                self.win_sequence()
 
     def win_sequence(self):
         self.won = True
@@ -257,27 +387,39 @@ class WorldMixin:
 
     def finish(self, won):
         s = self.save
-        gold = self.kills // 4 + int(self.time / 6) + (100 if won else 0)
-        new_time = self.time > s["best_time"]
-        new_kills = self.kills > s["best_kills"]
+        infinity = self.mode == "infinity"
+        if infinity:
+            gold = self.kills // 5 + self.infinity_round * 10
+            new_time = new_kills = False
+            score = int(self.time) + self.kills + 250 * self.bosses_killed + 50 * self.infinity_round
+        else:
+            gold = self.kills // 4 + int(self.time / 6) + (100 if won else 0)
+            new_time = self.time > s["best_time"]
+            new_kills = self.kills > s["best_kills"]
         s["gold"] += gold
         s["runs"] += 1
-        if new_time:
+        if not infinity and new_time:
             s["best_time"] = self.time
-        if new_kills:
+        if not infinity and new_kills:
             s["best_kills"] = self.kills
         if won:
             s["wins"] += 1
             if s["fastest_win"] <= 0 or self.time < s["fastest_win"]:
                 s["fastest_win"] = self.time
         write_save(s)
-        self.result = dict(won=won, gold=gold, time=self.time, kills=self.kills, level=self.p.level,
+        self.result = dict(won=won, mode=self.mode, gold=gold, time=self.time, kills=self.kills, level=self.p.level,
                            new_time=new_time, new_kills=new_kills)
+        if infinity:
+            self.result.update(round=self.infinity_round, score=score, bosses_killed=self.bosses_killed)
         self.audio.music("calm")
         self.set_state("victory" if won else "gameover")
 
     def update_enemies(self, dt):
         p = self.p
+        speed_mul = self.active_twist.get("enemy_speed_mul", 1.0) if self.active_twist else 1.0
+        if self.mode == "infinity":
+            speed_mul = min(MODES["infinity"]["speed_mul_cap"],
+                            speed_mul * (1.0 + 0.02 * self.infinity_round))
         for e in self.enemies:
             if e.dead:
                 continue
@@ -292,9 +434,11 @@ class WorldMixin:
             if abs(dx) > 2:
                 e.face = 1 if dx > 0 else -1
             if e.ai == "boss":
-                self.boss_ai(e, dt, ux, uy, d)
+                self.boss_ai(e, dt, ux, uy, d, speed_mul)
             else:
-                ENEMY_AI[e.ai](e, dt, ux, uy)
+                ENEMY_AI[e.ai](e, dt, ux, uy, speed_mul, d)
+                if e.ai == "keep_distance":
+                    self.update_shooter(e, dt, ux, uy)
                 if d > 330:
                     e.x, e.y = self.ring_pos(200)
             decay = max(0.0, 1 - 9 * dt)
@@ -303,7 +447,23 @@ class WorldMixin:
             if d < e.r + 4:
                 self.hurt_player(e.dmg, ux, uy)
 
-    def boss_ai(self, e, dt, ux, uy, d):
+    def update_shooter(self, e, dt, ux, uy):
+        params = e.ai_params
+        if e.telegraph_timer > 0:
+            e.telegraph_timer = max(0.0, e.telegraph_timer - dt)
+            if e.telegraph_timer == 0:
+                self.enemy_bullet(e.x, e.y, e.telegraph_angle,
+                                  params["bullet_speed"], params["bullet_life"],
+                                  params["bullet_dmg"], "spit")
+            return
+        e.fire_timer -= dt
+        if e.fire_timer <= 0:
+            e.fire_timer = max(0.0, params["fire_every"] - params["telegraph"])
+            e.telegraph_timer = params["telegraph"]
+            e.telegraph_angle = math.atan2(uy, ux)
+            e.telegraph_range = params["range"] + 12
+
+    def boss_ai(self, e, dt, ux, uy, d, speed_mul=1.0):
         boss = BOSSES[e.boss_id]
         hp_frac = e.hp / e.maxhp
         phase_index = 0
@@ -314,8 +474,18 @@ class WorldMixin:
             e.phase = phase_index
             self._emit_hook("on_boss_phase", boss=e, phase=phase_index + 1)
         phase = boss["phases"][phase_index]
-        sp = e.speed * phase.get("speed_mul", 1.0)
-        if d > 70:
+        sp = e.speed * phase.get("speed_mul", 1.0) * speed_mul
+        if e.charge_timer > 0:
+            e.charge_timer = max(0.0, e.charge_timer - dt)
+            e.telegraph_timer = e.charge_timer
+            if e.charge_timer == 0:
+                e.charge_active = 0.42
+        elif e.charge_active > 0:
+            e.charge_active = max(0.0, e.charge_active - dt)
+        if e.charge_active > 0:
+            mx = math.cos(e.charge_angle) * e.charge_speed
+            my = math.sin(e.charge_angle) * e.charge_speed
+        elif d > 70:
             mx, my = ux * sp, uy * sp
         else:
             mx, my = -uy * sp * 0.9, ux * sp * 0.9
@@ -326,7 +496,7 @@ class WorldMixin:
             e.atk = phase["attack_every"]
             pattern = phase["patterns"][e.pat % len(phase["patterns"])]
             e.pat += 1
-            self._boss_attack(pattern, e, ux, uy)
+            self._boss_attack(pattern, e, ux, uy, sp)
             self.audio.play("nova")
         summon = phase.get("summon")
         if summon:
@@ -340,7 +510,7 @@ class WorldMixin:
                                          e.y + math.sin(a) * 24)
                 self.burst(e.x, e.y, PURPLE, 24, 100, 0.5)
 
-    def _boss_attack(self, pattern, e, ux, uy):
+    def _boss_attack(self, pattern, e, ux, uy, speed):
         if pattern == "ring14":
             offset = random.uniform(0, 6.28)
             for i in range(14):
@@ -354,11 +524,25 @@ class WorldMixin:
             for i in range(10):
                 self.boss_bullet(e, offset + i * 6.2832 / 10, 50)
                 self.boss_bullet(e, offset + i * 6.2832 / 10 + 0.3, 80)
+        elif pattern == "charge":
+            e.charge_angle = math.atan2(uy, ux)
+            e.charge_speed = speed * 3.4
+            e.charge_timer = 0.55
+            e.telegraph_timer = 0.55
+            e.telegraph_angle = e.charge_angle
+            e.telegraph_range = 100
+            self.show_banner("%s CHARGES!" % BOSSES[e.boss_id]["name"], RED, 0.55)
         else:
             raise ValueError("unknown boss attack pattern: %s" % pattern)
 
+    def enemy_bullet(self, x, y, angle, speed, life, damage, kind):
+        if len(self.ebul) >= 120:
+            return
+        self.ebul.append([x, y, math.cos(angle) * speed, math.sin(angle) * speed,
+                          life, damage, kind])
+
     def boss_bullet(self, e, a, speed):
-        self.ebul.append([e.x, e.y, math.cos(a) * speed, math.sin(a) * speed, 6.0])
+        self.enemy_bullet(e.x, e.y, a, speed, 6.0, 12, "boss")
 
     def update_bullets(self, dt):
         p = self.p
@@ -368,7 +552,7 @@ class WorldMixin:
             b[4] -= dt
             if (b[0] - p.x) ** 2 + (b[1] - p.y) ** 2 < 36:
                 b[4] = 0
-                self.hurt_player(12)
+                self.hurt_player(b[5])
         self.ebul = [b for b in self.ebul if b[4] > 0]
 
     def update_gems(self, dt):

@@ -1,4 +1,24 @@
-"""Mode definitions and the Standard run's scripted events."""
+"""Mode definitions, scripted events, and temporary round twists."""
+
+TWISTS = {
+    "fast_round": {
+        "id": "fast_round",
+        "name": "FAST ROUND",
+        "banner": "THEY MOVE FASTER!",
+        "banner_color": "yellow",
+        "duration": 40,
+        "enemy_speed_mul": 1.3,
+    },
+    "swarm": {
+        "id": "swarm",
+        "name": "SWARM",
+        "banner": "SWARM ROUND!",
+        "banner_color": "red",
+        "duration": 40,
+        "spawn_rate_mul": 2.0,
+        "enemy_hp_mul": 0.5,
+    },
+}
 
 MODES = {
     "standard": {
@@ -19,6 +39,10 @@ MODES = {
                 "banner": "THEY SURROUND YOU!", "banner_color": "red",
             },
             {
+                "id": "fast_round_120", "t": 120, "type": "twist",
+                "twist": "fast_round",
+            },
+            {
                 "id": "bat_swarm_150", "t": 150, "type": "line",
                 "kind": "bat", "count": 14, "sides": 2,
                 "spawn_radius": 195, "spacing": 9, "offset_center": 8.5,
@@ -36,5 +60,19 @@ MODES = {
                 "banner": "THE LICH AWAKENS", "banner_color": "purple", "banner_duration": 3.2,
             },
         ],
+    },
+    "infinity": {
+        "id": "infinity",
+        "name": "INFINITY",
+        "description": "ENDLESS ROUNDS. HOW LONG CAN YOU LAST?",
+        "unlock": "mode_win:standard",
+        "round_seconds": 60,
+        "boss_every": 5,
+        "twist_every": 3,
+        "twists": ["fast_round", "swarm"],
+        "spawn_rate_cap": 3.5,
+        "speed_mul_cap": 1.4,
+        "hp_mul_cap": 6.0,
+        "boss_hp_mul_cap": 3.0,
     },
 }

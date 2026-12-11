@@ -7,8 +7,15 @@ class UIMixin:
     def draw(self):
         s = self.canvas
         st = self.state
-        if st == "title":
+        if st == "splash":
+            self.draw_splash(s)
+        elif st == "title":
             self.draw_title(s)
+            if self.title_fade > 0:
+                veil = pygame.Surface((W, H))
+                veil.fill(BLACK)
+                veil.set_alpha(int(255 * self.title_fade / 0.5))
+                s.blit(veil, (0, 0))
         elif st == "shop":
             self.draw_shop(s)
         else:
@@ -89,13 +96,16 @@ class UIMixin:
             surf.set_at((int(x - b.vx * 0.02), int(y - b.vy * 0.02)), BLUE)
         for b in self.ebul:
             x, y = int(b[0] - cx), int(b[1] - cy)
-            pygame.draw.circle(surf, ORANGE, (x, y), 3)
-            pygame.draw.circle(surf, YELLOW, (x, y), 1)
+            col = CYAN if len(b) > 6 and b[6] == "spit" else ORANGE
+            pygame.draw.circle(surf, col, (x, y), 3)
+            pygame.draw.circle(surf, WHITE if col == CYAN else YELLOW, (x, y), 1)
         for pt in self.parts:
             surf.fill(pt[6], (int(pt[0] - cx), int(pt[1] - cy), pt[7], pt[7]))
         for tx in self.texts:
             draw_text(surf, tx[2], tx[0] - cx, tx[1] - cy, tx[3], 1, "c")
 
+        if self.active_twist:
+            surf.blit(art.fast_round_tint, (0, 0))
         surf.blit(art.vignette, (0, 0))
         if self.flash_t > 0:
             art.white.set_alpha(int(255 * clamp(self.flash_t, 0, 1) * 0.8))
@@ -129,6 +139,11 @@ class UIMixin:
         sh = art.shadows[16 if k == "boss" else e.r if e.r in art.shadows else 6]
         if k != "bat":
             surf.blit(sh, (x - sh.get_width() // 2, y + h // 2 - 3))
+        if e.telegraph_timer > 0:
+            end_x = int(x + math.cos(e.telegraph_angle) * e.telegraph_range)
+            end_y = int(y + math.sin(e.telegraph_angle) * e.telegraph_range)
+            pygame.draw.line(surf, YELLOW, (x, y), (end_x, end_y), 1)
+            pygame.draw.circle(surf, ORANGE, (end_x, end_y), 2, 1)
         surf.blit(img, (x - w // 2, y - h // 2 + bob))
 
     def draw_hud(self, surf):
@@ -142,6 +157,9 @@ class UIMixin:
         draw_text(surf, "KILLS %d" % self.kills, W - 6, 6, WHITE, 1, "r")
         if self.p.revive:
             draw_text(surf, "REVIVE READY", W - 6, 14, CYAN, 1, "r")
+        if self.active_twist and self.twist_timer > 0:
+            draw_text(surf, "%s %02dS" % (self.active_twist["name"], math.ceil(self.twist_timer)),
+                      W // 2, 17, YELLOW, 1, "c")
         # xp bar
         pygame.draw.rect(surf, BLACK, (0, H - 5, W, 5))
         pygame.draw.rect(surf, (40, 60, 120), (0, H - 4, W, 3))
@@ -196,3 +214,26 @@ class UIMixin:
             draw_text(surf, b, W // 2 + 8, y, YELLOW if "GOLD" in a else WHITE, 1)
         if self.state_t > 0.8 and int(self.anim * 2) % 2 == 0:
             draw_text(surf, "ENTER - TRY AGAIN     ESC - MENU", W // 2, H - 22, WHITE, 1, "c")
+
+    def draw_splash(self, surf):
+        surf.fill(BLACK)
+        iw, ih = self.splash_image.get_size()
+        scale = min(W / iw, H / ih)
+        size = (max(1, int(iw * scale)), max(1, int(ih * scale)))
+        image = pygame.transform.scale(self.splash_image, size)
+        surf.blit(image, ((W - size[0]) // 2, (H - size[1]) // 2))
+        # Quick black fade-in, brief studio hold, then a short fade to black.
+        t = self.intro_t
+        if t < 0.5:
+            alpha = round(255 * (1.0 - t / 0.5))
+        elif t < 2.0:
+            alpha = 0
+        elif t < 2.5:
+            alpha = round(255 * ((t - 2.0) / 0.5))
+        else:
+            alpha = 255
+        if alpha:
+            veil = pygame.Surface((W, H))
+            veil.fill(BLACK)
+            veil.set_alpha(alpha)
+            surf.blit(veil, (0, 0))

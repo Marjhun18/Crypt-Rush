@@ -37,6 +37,22 @@ ENEMIES = {
             "max_alive": None,
         },
     },
+    "shooter": {
+        "id": "shooter", "name": "SPITTER", "sprite": "shooter",
+        "hp": 14, "speed": 34, "contact_dmg": 8, "xp": 3, "radius": 6,
+        "ai": "keep_distance",
+        "ai_params": {
+            "range": 90, "fire_every": 2.2, "initial_fire_delay": 1.0,
+            "telegraph": 0.55, "bullet_speed": 70, "bullet_dmg": 8, "bullet_life": 5.0,
+        },
+        "tags": ["ranged"],
+        "spawn": {
+            "from_time": 60,
+            "weight": {"curve": "constant", "value": 0.3},
+            "max_alive": 12,
+        },
+        "first_seen_banner": "SPITTERS APPROACH!",
+    },
     "boss": {
         "id": "boss", "name": "THE LICH", "sprite": "boss",
         "hp": 15000, "speed": 28, "contact_dmg": 22, "xp": 80, "radius": 14,

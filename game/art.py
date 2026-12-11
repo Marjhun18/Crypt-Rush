@@ -1,5 +1,12 @@
 from .shared import *
 
+SHOOTER_A = [
+    "...kkk...", "..krrrk..", ".krrcrrk.", "krrrcrrrk",
+    "krrrcrrrk", ".krrrrrk.", "..k...k..", ".kk...kk.",
+]
+SHOOTER_B = SHOOTER_A[:-1] + [".k.k.k.k."]
+
+
 class Art:
     """All pre-rendered graphics."""
 
@@ -9,6 +16,7 @@ class Art:
             "player": [make_sprite(PLAYER_A), make_sprite(PLAYER_B)],
             "bat": [make_sprite(BAT_A), make_sprite(BAT_B)],
             "skel": [make_sprite(SKEL_A), make_sprite(SKEL_B)],
+            "shooter": [make_sprite(SHOOTER_A), make_sprite(SHOOTER_B)],
             "boss": [make_sprite(BOSS, 2)] * 2,
         }
         ooze = make_sprite(OOZE)
@@ -31,7 +39,20 @@ class Art:
         self.dim.fill((8, 6, 20, 165))
         self.white = pygame.Surface((W, H))
         self.white.fill(WHITE)
+        self.fast_round_tint = pygame.Surface((W, H), pygame.SRCALPHA)
+        self.fast_round_tint.fill((110, 86, 24, 24))
 
+    def resize(self, width, height):
+        """Rebuild full-screen overlays for the current logical viewport."""
+        global W, H
+        W, H = width, height
+        self.vignette = self._make_vignette()
+        self.dim = pygame.Surface((W, H), pygame.SRCALPHA)
+        self.dim.fill((8, 6, 20, 165))
+        self.white = pygame.Surface((W, H))
+        self.white.fill(WHITE)
+        self.fast_round_tint = pygame.Surface((W, H), pygame.SRCALPHA)
+        self.fast_round_tint.fill((110, 86, 24, 24))
     @staticmethod
     def _make_tiles():
         rng = random.Random(5)

@@ -1,4 +1,15 @@
-"""Mode definitions and the Standard run's scripted events."""
+"""Mode definitions, scripted events, and temporary round twists."""
+
+TWISTS = {
+    "fast_round": {
+        "id": "fast_round",
+        "name": "FAST ROUND",
+        "banner": "THEY MOVE FASTER!",
+        "banner_color": "yellow",
+        "duration": 40,
+        "enemy_speed_mul": 1.3,
+    },
+}
 
 MODES = {
     "standard": {
@@ -17,6 +28,10 @@ MODES = {
                 "id": "skeleton_ring_95", "t": 95, "type": "ring",
                 "kind": "skel", "count": 26, "radius": 178,
                 "banner": "THEY SURROUND YOU!", "banner_color": "red",
+            },
+            {
+                "id": "fast_round_120", "t": 120, "type": "twist",
+                "twist": "fast_round",
             },
             {
                 "id": "bat_swarm_150", "t": 150, "type": "line",

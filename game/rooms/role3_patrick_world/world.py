@@ -4,14 +4,15 @@ from ...entities import *
 from .enemy import Enemy
 from .data.enemies import ENEMIES
 from .data.bosses import BOSSES
-from .data.modes import MODES
+from .data.modes import MODES, TWISTS
 
 
-def _move_wavering_chaser(enemy, dt, ux, uy):
+def _move_wavering_chaser(enemy, dt, ux, uy, speed_mul=1.0):
     params = enemy.ai_params
     sway = math.sin(enemy.t * params["weave_frequency"]) * params["weave_amplitude"]
-    enemy.x += (ux * enemy.speed - uy * sway + enemy.kx) * dt
-    enemy.y += (uy * enemy.speed + ux * sway + enemy.ky) * dt
+    speed = enemy.speed * speed_mul
+    enemy.x += (ux * speed - uy * sway + enemy.kx) * dt
+    enemy.y += (uy * speed + ux * sway + enemy.ky) * dt
 
 
 ENEMY_AI = {
@@ -19,7 +20,7 @@ ENEMY_AI = {
     "chase": _move_wavering_chaser,
 }
 
-BANNER_COLORS = {"pink": PINK, "red": RED, "purple": PURPLE}
+BANNER_COLORS = {"pink": PINK, "red": RED, "purple": PURPLE, "yellow": YELLOW}
 
 
 class WorldMixin:
@@ -35,6 +36,8 @@ class WorldMixin:
         self.timescale = 1.0
         self.flash_t = 0.0
         self.done_events = set()
+        self.active_twist = None
+        self.twist_timer = 0.0
         self.boss = None
         self.end_timer = None
         self.dying = False
@@ -95,6 +98,10 @@ class WorldMixin:
 
     def director(self, dt):
         t = self.time
+        if self.twist_timer > 0:
+            self.twist_timer = max(0.0, self.twist_timer - dt)
+            if self.twist_timer == 0:
+                self.active_twist = None
         if self.end_timer is not None:
             return
         rate = 0.75 + t * 0.02 + (t / 60.0) ** 1.6 * 0.5
@@ -129,6 +136,11 @@ class WorldMixin:
             self.audio.play("boss")
             self.audio.music("boss")
             self.trauma = 1.0
+        elif event["type"] == "twist":
+            twist = TWISTS[event["twist"]]
+            self.active_twist = twist
+            self.twist_timer = twist["duration"]
+            self.show_banner(twist["banner"], BANNER_COLORS.get(twist.get("banner_color"), YELLOW))
 
     def _spawn_line(self, event):
         p = self.p
@@ -278,6 +290,7 @@ class WorldMixin:
 
     def update_enemies(self, dt):
         p = self.p
+        speed_mul = self.active_twist.get("enemy_speed_mul", 1.0) if self.active_twist else 1.0
         for e in self.enemies:
             if e.dead:
                 continue
@@ -292,9 +305,9 @@ class WorldMixin:
             if abs(dx) > 2:
                 e.face = 1 if dx > 0 else -1
             if e.ai == "boss":
-                self.boss_ai(e, dt, ux, uy, d)
+                self.boss_ai(e, dt, ux, uy, d, speed_mul)
             else:
-                ENEMY_AI[e.ai](e, dt, ux, uy)
+                ENEMY_AI[e.ai](e, dt, ux, uy, speed_mul)
                 if d > 330:
                     e.x, e.y = self.ring_pos(200)
             decay = max(0.0, 1 - 9 * dt)
@@ -303,7 +316,7 @@ class WorldMixin:
             if d < e.r + 4:
                 self.hurt_player(e.dmg, ux, uy)
 
-    def boss_ai(self, e, dt, ux, uy, d):
+    def boss_ai(self, e, dt, ux, uy, d, speed_mul=1.0):
         boss = BOSSES[e.boss_id]
         hp_frac = e.hp / e.maxhp
         phase_index = 0
@@ -314,7 +327,7 @@ class WorldMixin:
             e.phase = phase_index
             self._emit_hook("on_boss_phase", boss=e, phase=phase_index + 1)
         phase = boss["phases"][phase_index]
-        sp = e.speed * phase.get("speed_mul", 1.0)
+        sp = e.speed * phase.get("speed_mul", 1.0) * speed_mul
         if d > 70:
             mx, my = ux * sp, uy * sp
         else:

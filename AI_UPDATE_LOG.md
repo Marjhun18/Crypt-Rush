@@ -149,3 +149,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/enemies.py`, `enemy.py`, and `world.py` — moved the Lich phase thresholds, speed, attack intervals, patterns, and summons into boss data; added conditional emit calls for spawn, phase, and kill hooks.
 - Validation: `git diff --check` passed. Tests were not run.
 - Follow-up: the shared `Game.emit` hook bus is not implemented in the current integration code, so the conditional hook calls are dormant until Role 4 adds that API; playtest and compare the Lich fight when requested.
+
+### 2026-12-11 - Added FAST ROUND twist
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` — added a FAST ROUND event at 120 seconds that raises enemy movement speed by 30% for 40 seconds and displays its warning banner.
+- Validation: `git diff --check` passed. Tests were not run.
+- Follow-up: add the visible twist timer/tint with Role 4 UI; complete the vertical slice with a new enemy and a boss attack change.

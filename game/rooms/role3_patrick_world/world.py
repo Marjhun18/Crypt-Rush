@@ -49,6 +49,9 @@ class WorldMixin:
         self.mode = mode
         self.infinity_round = 0
         self.next_infinity_round = 0.0
+        self.standard_boss_index = -1
+        self.standard_enemy_phase = 0
+        self.standard_next_boss_time = None
         self.bosses_killed = 0
         self.kills = 0
         self.spawn_acc = 0.0
@@ -84,6 +87,19 @@ class WorldMixin:
         self.new_run(start=True, mode=mode)
         return True
 
+    def shift_standard_enemy_phase(self, phase_index):
+        phases = MODES["standard"]["enemy_phases"]
+        old_hp_mul = (phases[self.standard_enemy_phase - 1]["hp_mul"]
+                      if self.standard_enemy_phase else 1.0)
+        phase = phases[phase_index - 1]
+        hp_ratio = phase["hp_mul"] / old_hp_mul
+        self.standard_enemy_phase = phase_index
+        for enemy in self.enemies:
+            if enemy.kind == "boss" or enemy.dead:
+                continue
+            enemy.maxhp *= hp_ratio
+            enemy.hp *= hp_ratio
+
     def ring_pos(self, radius):
         a = random.uniform(0, 6.2832)
         return self.p.x + math.cos(a) * radius, self.p.y + math.sin(a) * radius
@@ -102,6 +118,11 @@ class WorldMixin:
                 hpm = min(MODES["infinity"]["hp_mul_cap"], hpm)
         else:
             hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
+            if kind == "boss" and boss_id:
+                hpm = BOSSES[boss_id].get("hp_mul", 1.0)
+            elif self.standard_enemy_phase:
+                phase = MODES["standard"]["enemy_phases"][self.standard_enemy_phase - 1]
+                hpm *= phase["hp_mul"]
         if kind != "boss" and self.active_twist:
             hpm *= self.active_twist.get("enemy_hp_mul", 1.0)
         e = Enemy(kind, x, y, hpm, boss_id=boss_id)
@@ -139,6 +160,11 @@ class WorldMixin:
                 weight = curve["value"]
             else:
                 raise ValueError("unknown enemy spawn curve: %s" % curve["curve"])
+            if self.mode == "standard" and self.standard_enemy_phase:
+                phase = MODES["standard"]["enemy_phases"][self.standard_enemy_phase - 1]
+                weight *= phase["spawn_weight_mul"].get(enemy_id, 1.0)
+            if weight <= 0:
+                continue
             kinds.append(enemy_id)
             weights.append(weight)
         if not kinds:
@@ -156,6 +182,16 @@ class WorldMixin:
                 self.active_twist = None
         if self.end_timer is not None:
             return
+        if (self.mode == "standard" and self.standard_next_boss_time is not None and
+                t >= self.standard_next_boss_time):
+            boss_id = MODES["standard"]["boss_sequence"][self.standard_boss_index]
+            boss = BOSSES[boss_id]
+            self.boss = self.spawn_enemy(boss["enemy_kind"], *self.ring_pos(150),
+                                         boss_id=boss_id)
+            self.standard_next_boss_time = None
+            self.show_banner("%s APPROACHES!" % boss["name"], PURPLE, 3.0)
+            self.audio.play("boss")
+            self.audio.music("boss")
         if self.mode == "infinity":
             self.update_infinity_round()
             self.spawn_queued_boss()
@@ -266,7 +302,10 @@ class WorldMixin:
             if extra:
                 self._spawn_ring(extra["kind"], extra["count"], extra["radius"], extra.get("phase", 0))
         elif event["type"] == "boss":
-            self.boss = self.spawn_enemy(event["boss"], *self.ring_pos(event["spawn_radius"]))
+            boss_id = event.get("boss_id", ENEMIES[event["boss"]].get("boss_id"))
+            self.standard_boss_index = MODES["standard"]["boss_sequence"].index(boss_id)
+            self.boss = self.spawn_enemy(event["boss"], *self.ring_pos(event["spawn_radius"]),
+                                         boss_id=boss_id)
             self.audio.play("boss")
             self.audio.music("boss")
             self.trauma = 1.0
@@ -342,7 +381,16 @@ class WorldMixin:
                     self.boss = next((other for other in self.enemies
                                       if other.kind == "boss" and not other.dead), None)
             else:
-                self.win_sequence()
+                next_index = self.standard_boss_index + 1
+                sequence = MODES["standard"]["boss_sequence"]
+                if next_index >= len(sequence):
+                    self.win_sequence()
+                else:
+                    self.standard_boss_index = next_index
+                    self.shift_standard_enemy_phase(next_index)
+                    self.standard_next_boss_time = self.time + MODES["standard"]["next_boss_delay"]
+                    self.boss = None
+                    self.show_banner("THE CRYPT SHIFTS!", PURPLE, 3.0)
 
     def win_sequence(self):
         self.won = True
@@ -434,6 +482,9 @@ class WorldMixin:
     def update_enemies(self, dt):
         p = self.p
         speed_mul = self.active_twist.get("enemy_speed_mul", 1.0) if self.active_twist else 1.0
+        if self.mode == "standard" and self.standard_enemy_phase:
+            phase = MODES["standard"]["enemy_phases"][self.standard_enemy_phase - 1]
+            speed_mul *= phase["speed_mul"]
         if self.mode == "infinity":
             speed_mul = min(MODES["infinity"]["speed_mul_cap"],
                             speed_mul * (1.0 + 0.02 * self.infinity_round))

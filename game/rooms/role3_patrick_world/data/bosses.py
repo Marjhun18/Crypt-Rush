@@ -26,6 +26,7 @@ BOSSES = {
         "id": "bone_warden",
         "name": "BONE WARDEN",
         "enemy_kind": "boss",
+        "hp_mul": 1.1,
         "phases": [
             {
                 "hp_below": 1.0,
@@ -40,6 +41,28 @@ BOSSES = {
                 "attack_every": 1.9,
                 "patterns": ["aimed5", "charge", "double_ring"],
                 "summon": {"kind": "skel", "count": 8, "every": 6.0},
+            },
+        ],
+    },
+    "crypt_matriarch": {
+        "id": "crypt_matriarch",
+        "name": "CRYPT MATRIARCH",
+        "enemy_kind": "boss",
+        "hp_mul": 1.2,
+        "phases": [
+            {
+                "hp_below": 1.0,
+                "speed_mul": 0.9,
+                "attack_every": 2.6,
+                "patterns": ["ring14", "aimed5"],
+                "summon": {"kind": "ooze", "count": 3, "every": 7.0},
+            },
+            {
+                "hp_below": 0.5,
+                "speed_mul": 1.3,
+                "attack_every": 1.8,
+                "patterns": ["double_ring", "charge", "aimed5"],
+                "summon": {"kind": "shooter", "count": 2, "every": 6.0},
             },
         ],
     },

@@ -25,7 +25,21 @@ MODES = {
         "id": "standard",
         "name": "STANDARD",
         "unlock": "default",
-        "ends_on_boss": "boss",
+        "ends_on_boss": "crypt_matriarch",
+        "boss_sequence": ["lich", "bone_warden", "crypt_matriarch"],
+        "next_boss_delay": 7.0,
+        "enemy_phases": [
+            {
+                "hp_mul": 1.2,
+                "speed_mul": 1.05,
+                "spawn_weight_mul": {"bat": 0.2, "skel": 1.3, "ooze": 1.4, "shooter": 1.5},
+            },
+            {
+                "hp_mul": 1.45,
+                "speed_mul": 1.12,
+                "spawn_weight_mul": {"bat": 1.4, "skel": 0.5, "ooze": 1.2, "shooter": 1.8},
+            },
+        ],
         "events": [
             {
                 "id": "bat_swarm_40", "t": 40, "type": "line",
@@ -56,7 +70,7 @@ MODES = {
             },
             {
                 "id": "lich_240", "t": 240, "type": "boss",
-                "boss": "boss", "spawn_radius": 150,
+                "boss": "boss", "boss_id": "lich", "spawn_radius": 150,
                 "banner": "THE LICH AWAKENS", "banner_color": "purple", "banner_duration": 3.2,
             },
         ],

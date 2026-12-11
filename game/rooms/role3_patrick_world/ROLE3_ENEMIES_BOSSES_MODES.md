@@ -17,16 +17,17 @@ Control **what the player fights and how the run is paced**:
 - Difficulty pacing (spawn curves, HP scaling, events)
 - **Game modes**: the **Standard** run and **Infinity** mode
 
-**Hard rule:** the standard run keeps its current ending: the Lich appears at 4:00 and killing it is the victory/finale. Infinity is additional content that continues after, or alongside, that ending. Never make the standard run endless.
+**Standard boss sequence:** the Lich appears at 4:00, followed by the Bone Warden and Crypt Matriarch after each prior boss is defeated. Regular enemy weights shift, and remaining/new regular enemies gain HP and speed after the first two bosses. The Matriarch is the Standard finale; Infinity remains additional endless content.
 
 You do not own skills (Role 2) or menus/saves (Role 1). You register your enemies/modes in data tables; they display and persist them.
 
 ## 2. Current implementation
 - `data/enemies.py`: `bat, skel, ooze, shooter, boss` definitions with stats, AI parameters, tags, and spawn rules. The Shooter (14 HP, speed 34, contact damage 8, 3 XP) keeps distance and fires 8-damage shots after a 0.55 s telegraph. It begins spawning at 60 s, has weight 0.3 and a 12-enemy cap.
-- `data/modes.py`: Standard timeline events at 40 s (bat line), 95 s (skeleton ring), 120 s (FAST ROUND twist), 150 s (two bat lines), 190 s (ooze + skeleton rings), and 240 s (Lich). FAST ROUND raises enemy speed by 30% for 40 s.
+- `data/modes.py`: Standard timeline events at 40 s (bat line), 95 s (skeleton ring), 120 s (FAST ROUND twist), 150 s (two bat lines), 190 s (ooze + skeleton rings), and 240 s (Lich). The Lich is followed by the Bone Warden and Crypt Matriarch; each defeat shifts regular enemy weights and raises their HP/speed. FAST ROUND raises enemy speed by 30% for 40 s.
 - Director spawn rate remains `0.75 + 0.02t + (t/60)^1.6 * 0.5` per second (x0.55 while the boss lives). Non-boss HP multiplier remains `1 + t/80`; enemy cap remains 150.
-- `data/bosses.py`: Lich phase definitions. Phase 2 starts below 50% HP, speeds up, attacks more often, and includes a telegraphed charge. Boss bullets are capped at 120 alive; boss death still triggers `win_sequence()`.
-- `data/modes.py` also defines Infinity. Room 3 provides `start_mode("infinity")`, `continue_infinity()`, 60-second rounds, alternating FAST ROUND/SWARM twists every third round, and rotating Lich/Bone Warden boss rounds with free level-up cards every fifth round. SWARM doubles spawn pressure and halves regular enemy HP for 40 seconds; the Infinity spawn cap still applies. If that cap is full at a boss round, the director removes the farthest regular enemy to make room and grants the boss-round card only after the boss spawns. Spawn/speed/HP scaling is capped, and results include round, score, and bosses killed. The alternate boss reuses the existing boss sprite and attack patterns. Menu entries, result display, and persistent records still need Role 1/4 integration.
+- `data/bosses.py`: Lich, Bone Warden, and Crypt Matriarch phase definitions. Phase 2 starts below 50% HP; bosses use different attack/summon pacing. Boss bullets are capped at 120 alive; defeating the Matriarch triggers `win_sequence()`.
+- `data/modes.py` also defines Infinity. Room 3 provides `start_mode("infinity")`, `continue_infinity()`, 60-second rounds, alternating FAST ROUND/SWARM twists every third round, and rotating Lich/Bone Warden/Crypt Matriarch boss rounds with free level-up cards every fifth round. SWARM doubles spawn pressure and halves regular enemy HP for 40 seconds; the Infinity spawn cap still applies. If that cap is full at a boss round, the director removes the farthest regular enemy to make room and grants the boss-round card only after the boss spawns. Spawn/speed/HP scaling is capped, and results include round, score, and bosses killed. Bosses reuse the existing sprite and supported attack patterns. Menu entries, result display, and persistent records still need Role 1/4 integration.
+- Standard mode now runs the Lich, Bone Warden, and Crypt Matriarch sequentially, with a seven-second breather and shifted regular enemy weights/HP/speed after the first two defeats. Remaining regular enemies gain HP immediately on each shift; new spawns use the new mix and scaling. The Matriarch ends Standard with victory.
 - The existing integration code does not yet provide `Game.emit`; room 3 hook calls are conditional and dormant until that API is added.
 - Run end: `finish(won)` computes gold = `kills//4 + int(time/6) + (100 if won)`.
 - Win flow: boss dies -> slow-mo, all other enemies die, `finish(True)` -> victory screen.
@@ -53,7 +54,7 @@ Every new enemy: tags (`flying`, `armored`, `ranged`, `swarm`) so Role 2 skills 
 
 ### 3.5 Infinity mode
 Goal: a score-attack mode that keeps escalating until the player dies.
-- **Entry** (see open decisions): after the first standard win, the victory screen offers `CONTINUE INFINITY` (the same run continues: the Lich is defeated, the clock keeps going and rounds begin) AND the mode is available from the menu as a fresh Infinity run.
+- **Entry** (see open decisions): after the Standard win, the victory screen offers `CONTINUE INFINITY` (the same run continues: the Crypt Matriarch is defeated, the clock keeps going and rounds begin) AND the mode is available from the menu as a fresh Infinity run.
 - **Rounds:** every 60 s is a **round**. Each round announces itself with a banner (`ROUND 7`), raises difficulty, and every 3rd round applies a **twist**. Every 5th round spawns a **boss** (rotate from `BOSSES`, scaled by round number).
 - **Scaling must be bounded** to stay playable and performant: use soft curves (for example HP multiplier `1 + 0.25*round` with a diminishing term after round 15; speed multiplier capped at +40 %; spawn rate capped by the enemy cap). Keep `MAX_ENEMIES` at 150 and mobile frame budget in mind; scale **quality** (HP, speed, elites, new types) rather than just quantity.
 - **Rewards:** in Infinity, give XP and level-ups as normal; offer a free skill card at the start of each boss round. Gold = `kills//5 + round*10`.
@@ -127,7 +128,7 @@ FAST ROUND (speed up), SWARM (double spawn, half HP), ARMORED (HP up, XP up), DA
 - Boss phases switch at the right HP thresholds and emit `on_boss_phase`.
 - Infinity: round banner every 60 s, twist every 3rd round, boss every 5th round, score computed as defined, record saved through Role 1's API, run ends on death only.
 - A 20-minute simulated Infinity run completes without exceptions or frame time above budget.
-- Standard run still ends in victory when the Lich dies.
+- Standard run advances through all three bosses and ends in victory when the Crypt Matriarch dies.
 
 ## 9. Testing
 - Use the contract smoke test; add `tests/test_director.py` that fast-forwards `game.time` and asserts spawns/events at the right times (no rendering needed).
@@ -148,7 +149,7 @@ FAST ROUND (speed up), SWARM (double spawn, half HP), ARMORED (HP up, XP up), DA
 
 ## 12. Open questions for the integrator (assumptions in brackets)
 1. Infinity entry: menu unlock, victory-screen continue, or both? [Both.]
-2. When continuing Infinity after the Lich, does the player keep all skills and HP? [Keep skills; restore 50 % HP; start at round 1 with the clock continuing.]
+2. When continuing Infinity after the final Standard boss, does the player keep all skills and HP? [Keep skills; restore 50 % HP; start at round 1 with the clock continuing.]
 3. Do Infinity runs award meta gold at the standard rate? [Reduced rate as in 3.5.]
 
 ## 13. Skills to consult (Role 3)

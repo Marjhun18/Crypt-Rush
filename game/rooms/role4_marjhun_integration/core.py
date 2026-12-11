@@ -14,7 +14,6 @@ class CoreMixin:
         self.window = pygame.display.set_mode((W * SCALE, H * SCALE), pygame.RESIZABLE)
         self.canvas = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
-        self.loading()
         self.art = Art()
         try:
             pygame.display.set_icon(self.art.icon)
@@ -29,7 +28,10 @@ class CoreMixin:
         self.intro_t = 0.0
         self.title_fade = 0.0
         splash_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "somehow_studios.jpg")
-        self.splash_image = pygame.image.load(splash_path).convert()
+        try:
+            self.splash_image = pygame.image.load(splash_path).convert()
+        except (pygame.error, OSError):
+            self.splash_image = None
         self.state_t = 0.0
         self.menu_i = 0
         self.shop_i = 0
@@ -46,11 +48,6 @@ class CoreMixin:
         self.result = {}
         self.choices, self.sel = [], 0
         self.new_run(start=False)
-
-    def loading(self):
-        self.canvas.fill(BLACK)
-        draw_text(self.canvas, "LOADING...", W // 2, H // 2 - 3, WHITE, 1, "c")
-        self.present()
 
     def resize_playfield(self, ww, wh):
         old_w, old_h = W, H
@@ -139,8 +136,8 @@ class CoreMixin:
         return mx, my
 
     def finger_coords(self, ev):
-        ww, wh = self.window.get_size()
-        return ev.x * ww / SCALE, ev.y * wh / SCALE
+        """Convert SDL2 normalized finger coords (0..1) to current logical canvas (W,H)."""
+        return ev.x * W, ev.y * H
     def on_finger_down(self, ev):
         """Mobile controls: drag on the left to move; tap UI to activate it."""
         x, y = self.finger_coords(ev)
@@ -154,19 +151,30 @@ class CoreMixin:
                 self.touch_origin = self.touch_pos = (x, y)
             return
         if self.state == "title":
-            if 78 <= y < 132:
-                self.menu_i = max(0, min(2, int((y - 82) // 17)))
+            # Menu area: proportional to current logical height
+            menu_top = int(H * 0.43)   # ~78 of 180
+            menu_bottom = int(H * 0.73)  # ~132 of 180
+            if menu_top <= y < menu_bottom:
+                item_h = max(1, (menu_bottom - menu_top) // 3)
+                self.menu_i = max(0, min(2, int((y - menu_top) // item_h)))
                 self.on_key(pygame.K_RETURN)
             return
         if self.state == "shop":
-            if y > H - 28:
+            # Back button at bottom (proportional)
+            if y > H - int(H * 0.16):  # ~28 of 180
                 self.on_key(pygame.K_ESCAPE)
-            elif y >= 40:
-                self.shop_i = max(0, min(len(META) - 1, int((y - 42) // 17)))
+            # Shop items start below title area
+            elif y >= int(H * 0.22):  # ~40 of 180
+                item_h = max(1, int(H * 0.094))  # ~17 of 180
+                start_y = int(H * 0.233)  # ~42 of 180
+                self.shop_i = max(0, min(len(META) - 1, int((y - start_y) // item_h)))
                 self.buy_meta(self.shop_i)
             return
         if self.state == "levelup":
-            if 40 <= y <= 145 and self.choices:
+            # Card area: proportional to current logical height
+            card_top = int(H * 0.22)   # ~40 of 180
+            card_bottom = int(H * 0.81)  # ~145 of 180
+            if card_top <= y <= card_bottom and self.choices:
                 n = len(self.choices)
                 cw, gap = 92, 8
                 x0 = (W - (n * cw + (n - 1) * gap)) // 2
@@ -174,17 +182,22 @@ class CoreMixin:
                 if 0 <= i < n and x <= x0 + i * (cw + gap) + cw:
                     self.sel = i
                     self.pick_upgrade()
-            elif y > H - 20:
+            # Reroll button at bottom
+            elif y > H - int(H * 0.11):  # ~20 of 180
                 self.on_key(pygame.K_r)
             return
         if self.state == "pause":
-            if y > 103 and y < 125:
+            # "GIVE UP" button area (proportional)
+            give_up_top = int(H * 0.57)   # ~103 of 180
+            give_up_bottom = int(H * 0.69)  # ~125 of 180
+            if give_up_top < y < give_up_bottom:
                 self.on_key(pygame.K_g)
             else:
                 self.on_key(pygame.K_RETURN)
             return
         if self.state in ("gameover", "victory") and self.state_t > 0.8:
-            self.on_key(pygame.K_RETURN if y > H * .65 else pygame.K_ESCAPE)
+            # Lower half = retry, upper half = menu
+            self.on_key(pygame.K_RETURN if y > H * 0.65 else pygame.K_ESCAPE)
 
     def on_key(self, key):
         if key == pygame.K_m:

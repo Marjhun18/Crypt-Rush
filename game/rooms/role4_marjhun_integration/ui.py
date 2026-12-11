@@ -183,8 +183,26 @@ class UIMixin:
                 draw_text(surf, self.banner[0], W // 2, 46, self.banner[2], 2, "c")
         # Subtle mobile affordances; the left half is a virtual drag joystick.
         if self.is_mobile:
-            pygame.draw.circle(surf, (70, 66, 92), (27, H - 25), 13, 1)
-            pygame.draw.circle(surf, (120, 116, 150), (27, H - 25), 3)
+            # Draw joystick at touch origin if active, otherwise at default position
+            if self.touch_origin is not None:
+                jx, jy = self.touch_origin
+                # Clamp to reasonable bounds (left half, away from edges)
+                jx = clamp(jx, 20, W * 0.5)
+                jy = clamp(jy, 20, H - 20)
+            else:
+                jx, jy = 27, H - 25
+            pygame.draw.circle(surf, (70, 66, 92), (int(jx), int(jy)), 13, 1)
+            pygame.draw.circle(surf, (120, 116, 150), (int(jx), int(jy)), 3)
+            # Draw knob offset from origin based on current touch position
+            if self.touch_origin is not None and self.touch_pos is not None:
+                dx = self.touch_pos[0] - self.touch_origin[0]
+                dy = self.touch_pos[1] - self.touch_origin[1]
+                length = math.hypot(dx, dy)
+                if length > 0:
+                    max_r = 11
+                    dx = dx / length * min(length, max_r)
+                    dy = dy / length * min(length, max_r)
+                    pygame.draw.circle(surf, (180, 176, 210), (int(jx + dx), int(jy + dy)), 7)
             pygame.draw.rect(surf, (70, 66, 92), (W - 20, 5, 14, 10), 1)
             draw_text(surf, "II", W - 13, 7, WHITE, 1, "c")
 

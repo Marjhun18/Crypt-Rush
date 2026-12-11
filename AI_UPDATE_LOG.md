@@ -218,3 +218,15 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/bosses.py`, `data/modes.py`, `world.py`, and `ROLE3_ENEMIES_BOSSES_MODES.md` - Standard now chains the Lich, Bone Warden, and new Crypt Matriarch with seven-second transitions; regular spawn weights shift and remaining/new enemies gain HP/speed after the first two bosses. The Matriarch is the Standard finale.
 - Validation: headless Standard simulations spawned bosses in order (Lich, Bone Warden, Crypt Matriarch) and won at 274.0/286.7 seconds; spawn-weight checks and active-enemy HP checks confirmed both phase shifts; a targeted Matriarch AI check reached phase 2, fired bullets, and summoned Shooters; a 20-minute Infinity regression reached round 20 and rotated Lich/Warden/Matriarch/Lich while capped at 170 enemies. No mobile/device checks were run.
 - Follow-up: Role 4 must sync `00_SHARED_CONTRACT.md` and `CRYPT_RUSH_CONTEXT.md` with the new Standard finale; tune the longer run with normal-player playtests.
+
+### 2026-12-11 - Fix mobile touch handling and joystick visual
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — `finger_coords()` now maps SDL2 normalized finger coords (0..1) to current logical canvas (W,H) instead of window size; all touch hit areas (title, shop, levelup, pause, result) made proportional to dynamic logical dimensions. `game/rooms/role4_marjhun_integration/ui.py` — joystick visual now follows `touch_origin` (thumb position) with a moving knob offset by `touch_pos`; fixed position fallback when not dragging.
+- Validation: compileall passed; dummy-driver smoke test (2s play) passed; touch coordinate logic verified for adaptive canvas.
+- Follow-up: rebuild Android APK and test on device for orientation, joystick feel, pause/resume, and frame time.
+
+## 2026-12-11 - Android APK handoff notes
+- Room/owner: Room 4 / Marjhun integration.
+- Changed: Added `ANDROID_APK_HANDOFF.md` with the successful debug APK details, historical startup crash/fix, build environment and command, current mobile issues, source-vs-APK freshness caveat, and next-session device QA checklist.
+- Validation: Confirmed the APK exists, checked archive/hash earlier, and cross-checked build settings against `buildozer.spec` and `android/build_android_wsl.sh`; no new Android build was run.
+- Follow-up: Rebuild current source and re-test orientation, joystick rendering, and measured performance on a phone.

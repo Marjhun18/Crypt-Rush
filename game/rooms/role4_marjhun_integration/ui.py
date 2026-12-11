@@ -22,6 +22,10 @@ class UIMixin:
             self.draw_shop(s)
         elif st == "grimoire":
             self.draw_grimoire(s)
+        elif st == "records":
+            self.draw_records(s)
+        elif st == "settings":
+            self.draw_settings(s)
         else:
             self.draw_world(s)
             self.draw_hud(s)
@@ -47,7 +51,11 @@ class UIMixin:
     def draw_world(self, surf):
         p, art = self.p, self.art
         shx = shy = 0
-        if self.trauma > 0:
+        settings = self.save.get("settings", {})
+        screen_shake = settings.get("screen_shake", True) if isinstance(settings, dict) else True
+        if not isinstance(screen_shake, bool):
+            screen_shake = True
+        if screen_shake and self.trauma > 0:
             m = self.trauma ** 2 * 7
             shx, shy = int(random.uniform(-m, m)), int(random.uniform(-m, m))
         cx, cy = int(p.x - W / 2) + shx, int(p.y - H / 2) + shy
@@ -170,7 +178,10 @@ class UIMixin:
         if self.active_twist:
             surf.blit(art.fast_round_tint, (0, 0))
         surf.blit(art.vignette, (0, 0))
-        if self.flash_t > 0:
+        flash_enabled = settings.get("flash", True) if isinstance(settings, dict) else True
+        if not isinstance(flash_enabled, bool):
+            flash_enabled = True
+        if flash_enabled and self.flash_t > 0:
             art.white.set_alpha(int(255 * clamp(self.flash_t, 0, 1) * 0.8))
             surf.blit(art.white, (0, 0))
 

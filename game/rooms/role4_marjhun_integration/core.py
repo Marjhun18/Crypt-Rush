@@ -25,6 +25,9 @@ class CoreMixin:
                           bool(os.environ.get("ANDROID_APP_PATH") or os.environ.get("ANDROID_ARGUMENT")) or
                           pygame.display.get_driver() == "android")
         self.save = load_save()
+        self.settings_i = 0
+        self.settings_save_failed = False
+        self.apply_settings()
         self.state = "splash"
         self.intro_t = 0.0
         self.title_fade = 0.0
@@ -174,12 +177,24 @@ class CoreMixin:
         if self.state == "grimoire":
             self.on_grimoire_mouse(x, y)
         elif self.state == "title":
-            menu_top = int(H * 0.43)
-            menu_bottom = int(H * 0.73)
+            menu_top = 70
+            menu_bottom = 138
             if menu_top <= y < menu_bottom:
-                item_h = max(1, (menu_bottom - menu_top) // 4)
-                self.menu_i = max(0, min(3, (y - menu_top) // item_h))
+                self.menu_i = min(5, (y - menu_top) * 6 // (menu_bottom - menu_top))
                 self.on_key(pygame.K_RETURN)
+        elif self.state == "records":
+            if (x < 36 and y < 36) or y >= H - 24:
+                self.on_key(pygame.K_ESCAPE)
+        elif self.state == "settings":
+            if (x < 36 and y < 36) or y >= H - 16:
+                self.on_key(pygame.K_ESCAPE)
+            elif 38 <= y < 163:
+                index = min(4, (y - 38) // 25)
+                self.settings_i = index
+                if index < 2:
+                    self.change_setting(index, -1 if x < W // 2 else 1)
+                else:
+                    self.change_setting(index, confirm=True)
         elif self.state == "modes":
             top = H // 2 - 38
             button_x, button_w, button_h = 36, W - 72, 36
@@ -213,12 +228,10 @@ class CoreMixin:
                 self.touch_origin = self.touch_pos = (x, y)
             return
         if self.state == "title":
-            # Menu area: proportional to current logical height
-            menu_top = int(H * 0.43)   # ~78 of 180
-            menu_bottom = int(H * 0.73)  # ~132 of 180
+            menu_top = 70
+            menu_bottom = 138
             if menu_top <= y < menu_bottom:
-                item_h = max(1, (menu_bottom - menu_top) // 4)
-                self.menu_i = max(0, min(3, int((y - menu_top) // item_h)))
+                self.menu_i = min(5, int((y - menu_top) * 6 // (menu_bottom - menu_top)))
                 self.on_key(pygame.K_RETURN)
             return
         if self.state == "modes":
@@ -243,6 +256,9 @@ class CoreMixin:
                 start_y = int(H * 0.233)  # ~42 of 180
                 self.shop_i = max(0, min(len(META) - 1, int((y - start_y) // item_h)))
                 self.buy_meta(self.shop_i)
+            return
+        if self.state in ("records", "settings"):
+            self.on_mouse_down(int(x), int(y))
             return
         if self.state == "grimoire":
             if x < 36 and y < 36:
@@ -309,7 +325,7 @@ class CoreMixin:
         st = self.state
         if st == "title":
             if up or down:
-                self.menu_i = (self.menu_i + (1 if down else -1)) % 4
+                self.menu_i = (self.menu_i + (1 if down else -1)) % 6
                 self.audio.play("select")
             elif confirm:
                 self.audio.play("confirm")
@@ -323,6 +339,11 @@ class CoreMixin:
                     self.grimoire_i = 0
                     self.grimoire_scroll = 0
                     self.set_state("grimoire")
+                elif self.menu_i == 3:
+                    self.set_state("records")
+                elif self.menu_i == 4:
+                    self.settings_i = 0
+                    self.set_state("settings")
                 else:
                     self.quit()
         elif st == "modes":
@@ -367,6 +388,21 @@ class CoreMixin:
                     self.audio.play("select")
             elif confirm:
                 self.audio.play("confirm")
+            elif back:
+                self.set_state("title")
+        elif st == "records":
+            if back or confirm:
+                self.set_state("title")
+        elif st == "settings":
+            if up or down:
+                self.settings_i = (self.settings_i + (1 if down else -1)) % 5
+                self.audio.play("select")
+            elif left:
+                self.change_setting(self.settings_i, -1)
+            elif right:
+                self.change_setting(self.settings_i, 1)
+            elif confirm:
+                self.change_setting(self.settings_i, confirm=True)
             elif back:
                 self.set_state("title")
         elif st == "play":

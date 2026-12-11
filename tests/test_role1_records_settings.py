@@ -1,0 +1,274 @@
+import json
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+os.environ["SDL_VIDEODRIVER"] = "dummy"
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+
+import pygame
+
+import game
+import game.shared as shared
+from game.rooms.role1_onnillou_meta import save as save_module
+
+
+class RecordsSettingsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.temp_dir.name, "save.json")
+        self.old_shared_path = shared.SAVE_PATH
+        self.old_save_path = save_module.SAVE_PATH
+        shared.SAVE_PATH = self.path
+        save_module.SAVE_PATH = self.path
+
+    def tearDown(self):
+        shared.SAVE_PATH = self.old_shared_path
+        save_module.SAVE_PATH = self.old_save_path
+        pygame.quit()
+        self.temp_dir.cleanup()
+
+    def make_game(self):
+        return game.Game()
+
+    def test_records_and_settings_open_from_menu_and_back(self):
+        g = self.make_game()
+        g.set_state("title")
+
+        g.menu_i = 3
+        g.on_key(pygame.K_RETURN)
+        self.assertEqual(g.state, "records")
+        g.on_key(pygame.K_ESCAPE)
+        self.assertEqual(g.state, "title")
+
+        g.menu_i = 4
+        g.on_key(pygame.K_RETURN)
+        self.assertEqual(g.state, "settings")
+        g.on_key(pygame.K_ESCAPE)
+        self.assertEqual(g.state, "title")
+
+    def test_empty_records_screen_renders(self):
+        g = self.make_game()
+        g.set_state("records")
+        with patch("game.rooms.role1_onnillou_meta.menu.draw_text") as draw:
+            g.draw_records(g.canvas)
+        rendered = [call.args[1] for call in draw.call_args_list]
+        self.assertIn("NO RUNS YET", rendered)
+        self.assertIn("TOTAL RUNS", rendered)
+        self.assertIn("VICTORIES", rendered)
+        self.assertIn("DEFEATS", rendered)
+
+    def test_records_display_persisted_statistics(self):
+        g = self.make_game()
+        g.save["runs"] = 5
+        g.save["records"]["standard"].update({
+            "wins": 2,
+            "best_time": 185.0,
+            "best_kills": 74,
+            "fastest_win": 160.0,
+        })
+        g.save["records"]["infinity"].update({
+            "best_score": 920,
+            "best_round": 8,
+        })
+        g.save["gold"] = 33
+
+        with patch("game.rooms.role1_onnillou_meta.menu.draw_text") as draw:
+            g.draw_records(g.canvas)
+        rendered = [str(call.args[1]) for call in draw.call_args_list]
+        for value in ("5", "2", "3", "03:05", "74", "02:40", "920", "8", "33"):
+            self.assertIn(value, rendered)
+
+    def test_completed_run_records_persist_once_and_records_screen_is_read_only(self):
+        g = self.make_game()
+        g.new_run(start=True, mode="standard")
+        g.time = 125.0
+        g.kills = 44
+        g.finish(won=True)
+
+        self.assertEqual(g.save["runs"], 1)
+        self.assertEqual(g.save["wins"], 1)
+        self.assertEqual(g.save["best_kills"], 44)
+        self.assertEqual(g.save["best_time"], 125.0)
+        self.assertEqual(g.save["fastest_win"], 125.0)
+
+        g.set_state("records")
+        g.draw_records(g.canvas)
+        g.set_state("title")
+        g.menu_i = 3
+        g.on_key(pygame.K_RETURN)
+        g.on_key(pygame.K_ESCAPE)
+
+        loaded = save_module.load(self.path)
+        self.assertEqual(loaded["runs"], 1)
+        self.assertEqual(loaded["records"]["standard"]["wins"], 1)
+        self.assertEqual(loaded["records"]["standard"]["best_kills"], 44)
+
+    def test_settings_values_apply_immediately_and_persist(self):
+        g = self.make_game()
+        g.set_state("settings")
+        g.settings_i = 0
+        g.on_key(pygame.K_RIGHT)
+        self.assertAlmostEqual(g.save["settings"]["music_volume"], 0.44)
+        self.assertAlmostEqual(g.audio.music_volume, 0.44)
+
+        g.settings_i = 1
+        g.on_key(pygame.K_LEFT)
+        self.assertAlmostEqual(g.save["settings"]["sfx_volume"], 0.9)
+        self.assertAlmostEqual(g.audio.sfx_volume, 0.9)
+
+        g.settings_i = 2
+        g.on_key(pygame.K_RETURN)
+        self.assertFalse(g.save["settings"]["screen_shake"])
+        g.settings_i = 3
+        g.on_key(pygame.K_RETURN)
+        self.assertFalse(g.save["settings"]["flash"])
+
+        loaded = save_module.load(self.path)
+        self.assertAlmostEqual(loaded["settings"]["music_volume"], 0.44)
+        self.assertAlmostEqual(loaded["settings"]["sfx_volume"], 0.9)
+        self.assertFalse(loaded["settings"]["screen_shake"])
+        self.assertFalse(loaded["settings"]["flash"])
+
+    def test_settings_reset_restores_defaults_and_keeps_progress(self):
+        g = self.make_game()
+        g.save["gold"] = 81
+        g.save["meta"]["vigor"] = 4
+        g.save["collection"]["skills_seen"].append("multi")
+        g.save["settings"].update({
+            "music_volume": 0.1,
+            "sfx_volume": 0.2,
+            "screen_shake": False,
+            "flash": False,
+            "future_setting": "preserve",
+        })
+        self.assertTrue(shared.write_save(g.save))
+
+        g.set_state("settings")
+        g.settings_i = 4
+        g.on_key(pygame.K_RETURN)
+
+        loaded = save_module.load(self.path)
+        self.assertEqual(loaded["settings"]["music_volume"], 0.34)
+        self.assertEqual(loaded["settings"]["sfx_volume"], 1.0)
+        self.assertTrue(loaded["settings"]["screen_shake"])
+        self.assertTrue(loaded["settings"]["flash"])
+        self.assertEqual(loaded["settings"]["future_setting"], "preserve")
+        self.assertEqual(loaded["gold"], 81)
+        self.assertEqual(loaded["meta"]["vigor"], 4)
+        self.assertIn("multi", loaded["collection"]["skills_seen"])
+
+    def test_mouse_and_touch_change_settings_and_back(self):
+        g = self.make_game()
+        g.set_state("settings")
+        g.on_mouse_down(250, 49)
+        self.assertAlmostEqual(g.save["settings"]["music_volume"], 0.44)
+
+        g.on_finger_down(type(
+            "Finger", (), {"x": 0.2, "y": 98 / 180, "finger_id": 1}
+        )())
+        self.assertFalse(g.save["settings"]["screen_shake"])
+
+        g.on_finger_down(type(
+            "Finger", (), {"x": 0.02, "y": 0.05, "finger_id": 2}
+        )())
+        self.assertEqual(g.state, "title")
+
+    def test_title_mouse_and_touch_open_records(self):
+        g = self.make_game()
+        g.set_state("title")
+        g.on_mouse_down(220, 110)
+        self.assertEqual(g.state, "records")
+        g.on_key(pygame.K_ESCAPE)
+
+        g.on_finger_down(type(
+            "Finger", (), {"x": 0.7, "y": 110 / 180, "finger_id": 3}
+        )())
+        self.assertEqual(g.state, "records")
+
+    def test_invalid_or_missing_settings_use_defaults_without_crashing(self):
+        with open(self.path, "w", encoding="utf-8") as handle:
+            json.dump({
+                "version": 2,
+                "gold": 12,
+                "meta": {"might": 3},
+                "settings": {
+                    "music_volume": float("nan"),
+                    "sfx_volume": None,
+                    "screen_shake": "yes",
+                    "flash": 0,
+                },
+            }, handle)
+        g = self.make_game()
+        self.assertEqual(g.audio.music_volume, 0.34)
+        self.assertEqual(g.audio.sfx_volume, 1.0)
+        self.assertTrue(g.save["settings"]["screen_shake"])
+        self.assertTrue(g.save["settings"]["flash"])
+
+        g.set_state("settings")
+        g.draw_settings(g.canvas)
+        g.save["settings"] = None
+        g.apply_settings()
+        g.reset_settings()
+        self.assertEqual(g.save["settings"]["music_volume"], 0.34)
+        self.assertEqual(g.save["gold"], 12)
+        self.assertEqual(g.save["meta"]["might"], 3)
+
+        with open(self.path, "w", encoding="utf-8") as handle:
+            json.dump({"version": 2, "gold": 12}, handle)
+        new_player = self.make_game()
+        self.assertEqual(new_player.save["settings"]["music_volume"], 0.34)
+        self.assertEqual(new_player.save["settings"]["sfx_volume"], 1.0)
+        self.assertTrue(new_player.save["settings"]["screen_shake"])
+
+    def test_failed_settings_write_is_reported(self):
+        g = self.make_game()
+        g.set_state("settings")
+        with patch("game.rooms.role1_onnillou_meta.menu.write_save", return_value=False):
+            g.change_setting(0, 1)
+        self.assertTrue(g.settings_save_failed)
+        with patch("game.rooms.role1_onnillou_meta.menu.draw_text") as draw:
+            g.draw_settings(g.canvas)
+        self.assertIn("SAVE FAILED", [call.args[1] for call in draw.call_args_list])
+
+    def test_existing_start_upgrades_and_grimoire_navigation_stays_available(self):
+        g = self.make_game()
+        g.set_state("title")
+        for menu_index, expected_state in (
+            (0, "modes"),
+            (1, "shop"),
+            (2, "grimoire"),
+        ):
+            g.set_state("title")
+            g.menu_i = menu_index
+            g.on_key(pygame.K_RETURN)
+            self.assertEqual(g.state, expected_state)
+
+    def test_shake_and_flash_settings_gate_the_existing_visual_effects(self):
+        g = self.make_game()
+        g.new_run(start=True, mode="standard")
+        g.trauma = 1.0
+        g.flash_t = 0.5
+        g.save["settings"]["screen_shake"] = False
+        g.save["settings"]["flash"] = False
+        g.draw_world(g.canvas)
+        self.assertEqual(g.canvas.get_size(), (320, 180))
+
+    def test_v2_meta_and_collection_data_survive_settings_changes(self):
+        g = self.make_game()
+        g.save["gold"] = 19
+        g.save["meta"]["might"] = 2
+        g.save["collection"]["skills_seen"].append("multi")
+        g.save["unlocked"]["skills"].append("pierce")
+        g.change_setting(1, -1)
+
+        loaded = save_module.load(self.path)
+        self.assertEqual(loaded["gold"], 19)
+        self.assertEqual(loaded["meta"]["might"], 2)
+        self.assertIn("multi", loaded["collection"]["skills_seen"])
+        self.assertIn("pierce", loaded["unlocked"]["skills"])
+
+
+if __name__ == "__main__":
+    unittest.main()

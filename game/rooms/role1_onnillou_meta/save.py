@@ -2,6 +2,7 @@
 
 import copy
 import json
+import math
 import os
 import shutil
 import sys
@@ -131,11 +132,10 @@ def _valid_nonnegative_float(value, default=0.0):
 
 
 def _valid_volume(value, default):
-    if isinstance(value, bool):
+    if (isinstance(value, bool) or not isinstance(value, (int, float))
+            or isinstance(value, float) and not math.isfinite(value)):
         return default
-    if isinstance(value, (int, float)):
-        return min(1.0, max(0.0, float(value)))
-    return default
+    return min(1.0, max(0.0, value))
 
 
 def _valid_string_list(value):

@@ -11,6 +11,8 @@ class Audio:
     def __init__(self):
         self.ok = False
         self.muted = False
+        self.music_volume = 0.34
+        self.sfx_volume = 1.0
         self.sfx = {}
         self.music_cache = {}
         self.cool = {}
@@ -122,9 +124,26 @@ class Audio:
         snd = self.music_cache.get(name)
         if snd is None:
             snd = self._sound(self._render_track(name))
-            snd.set_volume(0.34)
+            snd.set_volume(1.0)
             self.music_cache[name] = snd
         return snd
+
+    def set_music_volume(self, value):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or isinstance(value, float) and not math.isfinite(value)):
+            value = 0.34
+        self.music_volume = float(clamp(value, 0.0, 1.0))
+        if self.ok:
+            self.mchan.set_volume(self.music_volume)
+
+    def set_sfx_volume(self, value):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or isinstance(value, float) and not math.isfinite(value)):
+            value = 1.0
+        self.sfx_volume = float(clamp(value, 0.0, 1.0))
+        for variations in self.sfx.values():
+            for sound in variations:
+                sound.set_volume(self.sfx_volume)
 
     # -- playback ------------------------------------------------------------
     def play(self, name):
@@ -144,6 +163,7 @@ class Audio:
         self.music_name = name
         self.mchan.stop()
         if name and not self.muted:
+            self.mchan.set_volume(self.music_volume)
             self.mchan.play(self._get_track(name), loops=-1)
 
     def toggle_mute(self):

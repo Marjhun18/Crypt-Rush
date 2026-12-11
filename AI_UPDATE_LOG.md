@@ -303,3 +303,8 @@ questions, or planning-only replies when no files changed.
 - Validation: `python -m compileall -q game main.py crypt_rush.py tests` passed; `git diff --check` passed; `python -m unittest discover -s tests -v` passed all 37 tests. Dummy-SDL Grimoire rendering and navigation checks passed; no manual gameplay/device verification was performed.
 - Follow-up: Room 2 must continue reporting `mark_skill_seen`, `mark_skill_maxed`, and `discover_super` through the existing save API when appropriate. No changes to skill combat mechanics or other Role 2/3/4 systems are included.
 
+### 2026-12-12 - Add Room 1 Records and Settings screens
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/menu.py` adds read-only records rendering and V2-backed settings controls/reset; `game/rooms/role1_onnillou_meta/save.py` validates non-finite volume data; `game/audio.py` applies persisted music and SFX volumes; `game/rooms/role4_marjhun_integration/core.py` adds screen navigation and mouse/touch input; `game/rooms/role4_marjhun_integration/ui.py` dispatches the new screens and gates shake/flash visuals; `tests/test_role1_records_settings.py` covers both screens and persistence. Updated the Role 1 brief and `CRYPT_RUSH_CONTEXT.md`.
+- Validation: `python -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 13 tests; `python -m unittest discover -s tests -v` passed all 50 tests; `python -m compileall -q game tests main.py crypt_rush.py` passed; `git diff --check` passed. Automated headless checks only; no manual gameplay or device verification.
+- Follow-up: Lifetime enemy-kill and boss totals are not currently persisted, so they are not shown. No other-role gameplay logic was changed.

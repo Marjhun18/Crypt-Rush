@@ -2,6 +2,7 @@
 from ...entities import *
 from .content import META
 from ..role2_justin_skills.content import SKILLS, SUPERS
+from .save import DEFAULT_SAVE
 
 
 def _save_string_set(save, key, nested_key=None):
@@ -82,6 +83,67 @@ def grimoire_entries(save, kind):
 
 
 class MetaMixin:
+    def apply_settings(self):
+        self.audio.set_music_volume(self._setting_value("music_volume"))
+        self.audio.set_sfx_volume(self._setting_value("sfx_volume"))
+
+    def _setting_value(self, key):
+        settings = self.save.get("settings", {})
+        defaults = DEFAULT_SAVE["settings"]
+        if not isinstance(settings, dict):
+            return defaults[key]
+        value = settings.get(key, defaults[key])
+        if key in ("music_volume", "sfx_volume"):
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or isinstance(value, float) and not math.isfinite(value)):
+                return defaults[key]
+            return float(clamp(value, 0.0, 1.0))
+        if key in ("screen_shake", "flash"):
+            return value if isinstance(value, bool) else defaults[key]
+        return value
+
+    def _save_settings(self):
+        self.apply_settings()
+        self.settings_save_failed = not write_save(self.save)
+        return not self.settings_save_failed
+
+    def reset_settings(self):
+        settings = self.save.get("settings", {})
+        if not isinstance(settings, dict):
+            settings = {}
+        defaults = dict(DEFAULT_SAVE["settings"])
+        defaults.update({
+            key: value for key, value in settings.items()
+            if key not in DEFAULT_SAVE["settings"]
+        })
+        self.save["settings"] = defaults
+        self._save_settings()
+
+    def change_setting(self, index, direction=0, confirm=False):
+        setting_keys = ("music_volume", "sfx_volume", "screen_shake", "flash")
+        if index == 4:
+            if confirm:
+                self.reset_settings()
+            return
+        if not 0 <= index < len(setting_keys):
+            return
+
+        key = setting_keys[index]
+        current = self._setting_value(key)
+        if key in ("music_volume", "sfx_volume"):
+            if direction == 0:
+                direction = 1
+            updated = round(clamp(current + direction * 0.1, 0.0, 1.0), 2)
+        else:
+            updated = not current
+        settings = self.save.get("settings")
+        if not isinstance(settings, dict):
+            settings = dict(DEFAULT_SAVE["settings"])
+            self.save["settings"] = settings
+        settings[key] = updated
+        self._save_settings()
+        self.audio.play("select")
+
     def buy_meta(self, i):
         key, _name, _desc, mx, cost = META[i]
         lvl = self.save["meta"].get(key, 0)
@@ -114,19 +176,104 @@ class MetaMixin:
             draw_text(surf, ch, x0 + i * 20, y, cols[i], 5)
         draw_text(surf, "A 16-BIT SURVIVAL ROGUELITE", W // 2, 56, CYAN, 1, "c")
         img = self.art.frames["player"][int(t * 4) % 2][0]
-        surf.blit(pygame.transform.scale(img, (img.get_width() * 2, img.get_height() * 2)), (W // 2 - 70, 98))
-        items = ("START", "UPGRADES", "GRIMOIRE", "QUIT")
+        surf.blit(pygame.transform.scale(img, (img.get_width() * 2, img.get_height() * 2)), (W // 2 - 125, 98))
+        items = ("START", "UPGRADES", "GRIMOIRE", "RECORDS", "SETTINGS", "QUIT")
         for i, it in enumerate(items):
             sel = i == self.menu_i
-            y = 82 + i * 17
-            draw_text(surf, it, W // 2 + 4, y, YELLOW if sel else GRAY, 2, "c")
+            y = 72 + i * 11
+            draw_text(surf, it, W // 2 + 60, y, YELLOW if sel else GRAY, 1, "c")
             if sel:
-                draw_text(surf, ">", W // 2 - 50 + int(math.sin(t * 8) * 2), y, YELLOW, 2)
+                draw_text(surf, ">", W // 2 + 18 + int(math.sin(t * 8) * 2), y, YELLOW, 1)
         s = self.save
         draw_text(surf, "GOLD %d   BEST %s   KILLS %d   WINS %d" % (s["gold"], fmt_time(s["best_time"]), s["best_kills"], s["wins"]),
                   W // 2, H - 26, WHITE, 1, "c")
         hint = "DRAG LEFT TO MOVE   AUTO-FIRE   TAP II TO PAUSE" if self.is_mobile else "WASD MOVE   AUTO-FIRE   P PAUSE   M MUTE   F11 FULLSCREEN"
         draw_text(surf, hint, W // 2, H - 14, GRAY, 1, "c")
+
+    def draw_records(self, surf):
+        surf.fill(BLACK)
+        self.draw_floor(surf, int(self.anim * 4), 0)
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "<", 8, 8, YELLOW, 2)
+        draw_text(surf, "RECORDS", W // 2, 8, YELLOW, 2, "c")
+
+        records = self.save.get("records", {})
+        if not isinstance(records, dict):
+            records = {}
+        standard = records.get("standard", {})
+        infinity = records.get("infinity", {})
+        if not isinstance(standard, dict):
+            standard = {}
+        if not isinstance(infinity, dict):
+            infinity = {}
+        runs = self.save.get("runs", 0)
+        if not isinstance(runs, int) or isinstance(runs, bool) or runs < 0:
+            runs = 0
+        wins = standard.get("wins", 0)
+        if not isinstance(wins, int) or isinstance(wins, bool) or wins < 0:
+            wins = 0
+        defeats = max(0, runs - wins)
+
+        def display_time(value):
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or value < 0):
+                return "--:--"
+            return fmt_time(value)
+
+        def display_count(value):
+            if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                return str(value)
+            return "0"
+
+        rows = [
+            ("TOTAL RUNS", str(runs)),
+            ("VICTORIES", str(wins)),
+            ("DEFEATS", str(defeats)),
+            ("BEST TIME", display_time(standard.get("best_time", 0.0))),
+            ("BEST KILLS", display_count(standard.get("best_kills", 0))),
+            ("FASTEST WIN", display_time(standard.get("fastest_win", 0.0))
+             if standard.get("fastest_win", 0) else "--:--"),
+            ("INFINITY SCORE", display_count(infinity.get("best_score", 0))),
+            ("INFINITY ROUND", display_count(infinity.get("best_round", 0))),
+            ("GOLD HELD", display_count(self.save.get("gold", 0))),
+        ]
+        if runs == 0:
+            draw_text(surf, "NO RUNS YET", W // 2, 36, CYAN, 1, "c")
+        for i, (label, value) in enumerate(rows):
+            y = 48 + i * 12
+            draw_text(surf, label, W // 2 - 8, y, GRAY, 1, "r")
+            draw_text(surf, value, W // 2 + 8, y, WHITE, 1)
+        draw_text(surf, "ESC BACK", W // 2, H - 10, GRAY, 1, "c")
+
+    def draw_settings(self, surf):
+        surf.fill(BLACK)
+        self.draw_floor(surf, int(self.anim * 4), 0)
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "<", 8, 8, YELLOW, 2)
+        draw_text(surf, "SETTINGS", W // 2, 8, YELLOW, 2, "c")
+
+        rows = (
+            ("MUSIC", "< %d%% >" % round(self._setting_value("music_volume") * 100)),
+            ("SFX", "< %d%% >" % round(self._setting_value("sfx_volume") * 100)),
+            ("SCREEN SHAKE", "ON" if self._setting_value("screen_shake") else "OFF"),
+            ("FLASH", "ON" if self._setting_value("flash") else "OFF"),
+            ("RESET DEFAULTS", ""),
+        )
+        for i, (label, value) in enumerate(rows):
+            y = 38 + i * 25
+            selected = i == self.settings_i
+            pygame.draw.rect(surf, (50, 42, 90) if selected else (30, 26, 48),
+                             (28, y, W - 56, 23))
+            pygame.draw.rect(surf, YELLOW if selected else DGRAY,
+                             (28, y, W - 56, 23), 1)
+            draw_text(surf, label, 36, y + 8, YELLOW if selected else WHITE, 1)
+            if value:
+                draw_text(surf, value, W - 36, y + 8, CYAN, 1, "r")
+        if self.settings_save_failed:
+            draw_text(surf, "SAVE FAILED", W // 2, 165, RED, 1, "c")
+        else:
+            draw_text(surf, "CLICK SIDES / LEFT-RIGHT / ENTER",
+                      W // 2, 165, GRAY, 1, "c")
 
     def draw_mode_select(self, surf):
         self.draw_floor(surf, int(self.anim * 6), 0)

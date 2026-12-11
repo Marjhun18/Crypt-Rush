@@ -57,6 +57,23 @@ You do NOT design in-run skill effects (Role 2) or enemies/bosses/modes rules (R
 - Keyboard supports left/right for tabs and up/down for entries. Mouse and
   touch support tab, entry, back, and title navigation within this screen.
 
+**Implemented Records and Settings**
+- The title menu opens `records` and `settings`; Escape/back, the on-screen
+  back target, mouse, and touch return to the title.
+- Records are read-only and use existing V2 save data: total runs, aggregate
+  victories, derived defeats, Standard best time/kills/fastest win, Infinity
+  best score/round, and current held gold. Run completion remains recorded by
+  the existing world finish path; the screen does not record runs. Lifetime
+  enemy-kill and boss totals are not currently available.
+- Settings use V2 `settings` fields `music_volume`, `sfx_volume`,
+  `screen_shake`, and `flash`. Keyboard arrows/Enter, mouse, and touch adjust
+  options; volume is applied immediately. Reset restores defaults while
+  retaining unknown setting keys and other save progress. Failed writes are
+  indicated on screen.
+- Automated coverage is in `tests/test_role1_records_settings.py`. Full
+  automated tests and compile checks passed; no manual gameplay verification
+  has been performed.
+
 ### 3.2 UI toolkit (`ui.py`)
 A tiny immediate-style toolkit used by ALL menus:
 - `Button(rect, label, on_press, enabled=True)`, `Label`, `ProgressPips`, `ListView(rows, row_h, scroll)`, `Panel`, `Toggle`, `Slider`.

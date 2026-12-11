@@ -125,19 +125,25 @@ class UIMixin:
             if kind == "spit":
                 core = CYAN
                 outline = (0, 60, 60)  # dark cyan
+                # Spitter bullets: smaller, radius 2-3
+                pulse = int(self.anim * 12) % 2
+                r = 2 + pulse
             elif kind == "bone":
                 core = WHITE
                 outline = DGRAY
+                pulse = int(self.anim * 12) % 2
+                r = 4 + pulse
             elif kind == "silk":
                 core = PINK
                 outline = (80, 20, 50)  # dark pink
+                pulse = int(self.anim * 12) % 2
+                r = 4 + pulse
             else:
                 # Standard enemy bullet / boss: red/orange core with black outline
                 core = ORANGE
                 outline = BLACK
-            # Pulsing radius 4-5
-            pulse = int(self.anim * 12) % 2
-            r = 4 + pulse
+                pulse = int(self.anim * 12) % 2
+                r = 4 + pulse
             # Black outline ring (1px)
             pygame.draw.circle(surf, outline, (x, y), r + 1)
             # Core

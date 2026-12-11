@@ -19,6 +19,12 @@ Keep entries append-only. Do not delete or rewrite earlier entries; add a
 correction entry if something needs correcting. Do not log routine reads,
 questions, or planning-only replies when no files changed.
 
+### 2026-12-11 — Room 3 claim recorded locally
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` — recorded the claim on `role3/room-claim`; publishing now.
+- Validation: fetched `origin` and confirmed the shared room 3 status was OPEN. No tests run; no feature code changed.
+- Follow-up: none; claim publication is in progress before feature work.
+
 ## 2026-12-11 — Project handoff baseline (retrospective)
 - Room/owner: Integration / shared project baseline.
 - Changed: Modular game package, four owner rooms, role briefs, shared contract,

@@ -25,8 +25,16 @@ MODES = {
         "id": "standard",
         "name": "STANDARD",
         "unlock": "default",
-        "ends_on_boss": "crypt_matriarch",
-        "boss_sequence": ["lich", "bone_warden", "crypt_matriarch"],
+        "ends_on_boss": "rift_stalker",
+        "boss_sequence": ["lich", "bone_warden", "crypt_matriarch",
+                          "ash_colossus", "mire_matron", "rift_stalker"],
+        "worlds": [
+            {"id": 1, "name": "THE CRYPT", "bosses": ["lich", "bone_warden", "crypt_matriarch"],
+             "enemies": ["bat", "skel", "ooze", "shooter"]},
+            {"id": 2, "name": "ASHEN DEPTHS", "starts_at_boss_index": 3,
+             "bosses": ["ash_colossus", "mire_matron", "rift_stalker"],
+             "enemies": ["wraith", "crypt_hound", "ember_adept"]},
+        ],
         "next_boss_delay": 7.0,
         "enemy_phases": [
             {
@@ -38,6 +46,21 @@ MODES = {
                 "hp_mul": 1.45,
                 "speed_mul": 1.12,
                 "spawn_weight_mul": {"bat": 1.4, "skel": 0.5, "ooze": 1.2, "shooter": 1.8},
+            },
+            {
+                "hp_mul": 1.75,
+                "speed_mul": 1.1,
+                "spawn_weight_mul": {"wraith": 1.4, "crypt_hound": 1.0, "ember_adept": 0.8},
+            },
+            {
+                "hp_mul": 2.0,
+                "speed_mul": 1.16,
+                "spawn_weight_mul": {"wraith": 1.1, "crypt_hound": 1.3, "ember_adept": 1.0},
+            },
+            {
+                "hp_mul": 2.25,
+                "speed_mul": 1.22,
+                "spawn_weight_mul": {"wraith": 1.0, "crypt_hound": 1.1, "ember_adept": 1.3},
             },
         ],
         "events": [

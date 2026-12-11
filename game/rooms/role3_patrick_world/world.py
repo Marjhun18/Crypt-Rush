@@ -51,6 +51,7 @@ class WorldMixin:
         self.next_infinity_round = 0.0
         self.standard_boss_index = -1
         self.standard_enemy_phase = 0
+        self.world_index = 1
         self.standard_next_boss_time = None
         self.bosses_killed = 0
         self.kills = 0
@@ -94,6 +95,16 @@ class WorldMixin:
         phase = phases[phase_index - 1]
         hp_ratio = phase["hp_mul"] / old_hp_mul
         self.standard_enemy_phase = phase_index
+        next_world = next((world for world in MODES["standard"]["worlds"][1:]
+                           if world["starts_at_boss_index"] == phase_index), None)
+        if next_world and self.world_index != next_world["id"]:
+            self.world_index = next_world["id"]
+            for enemy in self.enemies:
+                if enemy.kind != "boss" and not enemy.dead:
+                    enemy.dead = True
+            self.ebul.clear()
+            self.show_banner("WORLD %d: %s" % (self.world_index, next_world["name"]),
+                             ORANGE, 3.0)
         for enemy in self.enemies:
             if enemy.kind == "boss" or enemy.dead:
                 continue
@@ -144,7 +155,8 @@ class WorldMixin:
         kinds, weights = [], []
         for enemy_id, definition in ENEMIES.items():
             spawn = definition["spawn"]
-            if enemy_id == "boss" or t < spawn["from_time"]:
+            if (enemy_id == "boss" or t < spawn["from_time"] or
+                    spawn.get("world", 1) != self.world_index):
                 continue
             maximum = spawn["max_alive"]
             if maximum is not None and sum(
@@ -363,7 +375,8 @@ class WorldMixin:
         self._emit_hook("on_kill", enemy=e)
         self.audio.play("kill")
         col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN,
-               "shooter": ORANGE, "boss": PINK}[e.kind]
+               "shooter": ORANGE, "boss": PINK, "wraith": CYAN,
+               "crypt_hound": BROWN, "ember_adept": ORANGE}.get(e.kind, WHITE)
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
         self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
         kind = "xp"
@@ -390,7 +403,9 @@ class WorldMixin:
                     self.shift_standard_enemy_phase(next_index)
                     self.standard_next_boss_time = self.time + MODES["standard"]["next_boss_delay"]
                     self.boss = None
-                    self.show_banner("THE CRYPT SHIFTS!", PURPLE, 3.0)
+                    if not any(world.get("starts_at_boss_index") == next_index
+                               for world in MODES["standard"]["worlds"]):
+                        self.show_banner("THE CRYPT SHIFTS!", PURPLE, 3.0)
 
     def win_sequence(self):
         self.won = True
@@ -483,7 +498,8 @@ class WorldMixin:
         p = self.p
         speed_mul = self.active_twist.get("enemy_speed_mul", 1.0) if self.active_twist else 1.0
         if self.mode == "standard" and self.standard_enemy_phase:
-            phase = MODES["standard"]["enemy_phases"][self.standard_enemy_phase - 1]
+            phases = MODES["standard"]["enemy_phases"]
+            phase = phases[min(self.standard_enemy_phase, len(phases)) - 1]
             speed_mul *= phase["speed_mul"]
         if self.mode == "infinity":
             speed_mul = min(MODES["infinity"]["speed_mul_cap"],
@@ -503,6 +519,8 @@ class WorldMixin:
                 e.face = 1 if dx > 0 else -1
             if e.ai == "boss":
                 self.boss_ai(e, dt, ux, uy, d, speed_mul)
+            elif e.ai == "charger":
+                self.update_charger(e, dt, ux, uy, speed_mul)
             else:
                 ENEMY_AI[e.ai](e, dt, ux, uy, speed_mul, d)
                 if e.ai == "keep_distance":
@@ -520,9 +538,13 @@ class WorldMixin:
         if e.telegraph_timer > 0:
             e.telegraph_timer = max(0.0, e.telegraph_timer - dt)
             if e.telegraph_timer == 0:
-                self.enemy_bullet(e.x, e.y, e.telegraph_angle,
-                                  params["bullet_speed"], params["bullet_life"],
-                                  params["bullet_dmg"], "spit")
+                count = params.get("bullet_count", 1)
+                spread = params.get("bullet_spread", 0.0)
+                for i in range(count):
+                    angle = e.telegraph_angle + (i - (count - 1) / 2) * spread
+                    self.enemy_bullet(e.x, e.y, angle, params["bullet_speed"],
+                                      params["bullet_life"], params["bullet_dmg"],
+                                      params.get("bullet_kind", "spit"))
             return
         e.fire_timer -= dt
         if e.fire_timer <= 0:
@@ -530,6 +552,30 @@ class WorldMixin:
             e.telegraph_timer = params["telegraph"]
             e.telegraph_angle = math.atan2(uy, ux)
             e.telegraph_range = params["range"] + 12
+
+    def update_charger(self, e, dt, ux, uy, speed_mul):
+        params = e.ai_params
+        if e.charge_timer > 0:
+            e.charge_timer = max(0.0, e.charge_timer - dt)
+            e.telegraph_timer = e.charge_timer
+            if e.charge_timer == 0:
+                e.charge_active = 0.38
+        if e.charge_active > 0:
+            e.charge_active = max(0.0, e.charge_active - dt)
+            e.x += math.cos(e.charge_angle) * e.charge_speed * dt
+            e.y += math.sin(e.charge_angle) * e.charge_speed * dt
+            return
+        ENEMY_AI["chase"](e, dt, ux, uy, speed_mul)
+        if e.charge_timer == 0:
+            e.atk -= dt
+            if e.atk <= 0:
+                e.atk = params["charge_every"]
+                e.charge_angle = math.atan2(uy, ux)
+                e.charge_speed = e.speed * speed_mul * params["charge_speed_mul"]
+                e.charge_timer = params["charge_warn"]
+                e.telegraph_timer = e.charge_timer
+                e.telegraph_angle = e.charge_angle
+                e.telegraph_range = 110
 
     def boss_ai(self, e, dt, ux, uy, d, speed_mul=1.0):
         boss = BOSSES[e.boss_id]
@@ -573,19 +619,22 @@ class WorldMixin:
                 e.atk = phase["attack_every"]
                 pattern = phase["patterns"][e.pat % len(phase["patterns"])]
                 e.pat += 1
-                if pattern in ("bone_barrage", "silk_fan"):
+                warned_attacks = {
+                    "bone_barrage": ("BONE BARRAGE!", WHITE, "ring", 32),
+                    "silk_fan": ("SILK FAN!", PINK, "line", 150),
+                    "cinder_wave": ("CINDER WAVE!", ORANGE, "ring", 40),
+                    "mire_spray": ("MIRE SPRAY!", GREEN, "line", 120),
+                    "rift_cross": ("RIFT CROSS!", CYAN, "ring", 40),
+                }
+                if pattern in warned_attacks:
                     e.pending_attack = pattern
                     e.attack_warn_timer = 0.55
                     e.telegraph_timer = e.attack_warn_timer
                     e.telegraph_angle = math.atan2(uy, ux)
-                    if pattern == "bone_barrage":
-                        e.telegraph_shape = "ring"
-                        e.telegraph_range = 32
-                        self.show_banner("BONE BARRAGE!", WHITE, 0.55)
-                    else:
-                        e.telegraph_shape = "line"
-                        e.telegraph_range = 150
-                        self.show_banner("SILK FAN!", PINK, 0.55)
+                    banner, color, shape, reach = warned_attacks[pattern]
+                    e.telegraph_shape = shape
+                    e.telegraph_range = reach
+                    self.show_banner(banner, color, 0.55)
                 else:
                     self._boss_attack(pattern, e, ux, uy, sp)
                     self.audio.play("nova")
@@ -611,6 +660,21 @@ class WorldMixin:
             base = math.atan2(uy, ux)
             for i in range(-3, 4):
                 self.boss_bullet(e, base + i * 0.18, 58, 8, "silk")
+        elif pattern == "cinder_wave":
+            offset = random.uniform(0, 6.2832)
+            for i in range(12):
+                self.boss_bullet(e, offset + i * 6.2832 / 12,
+                                 48 if i % 2 else 76, 10)
+        elif pattern == "mire_spray":
+            base = math.atan2(uy, ux)
+            for i in range(-4, 5):
+                self.boss_bullet(e, base + i * 0.12, 48 + (i % 2) * 10, 9)
+        elif pattern == "rift_cross":
+            offset = math.atan2(uy, ux) + random.uniform(-0.25, 0.25)
+            for i in range(4):
+                angle = offset + i * math.pi / 2
+                self.boss_bullet(e, angle, 72, 10)
+                self.boss_bullet(e, angle + math.pi / 24, 92, 8)
         elif pattern == "ring14":
             offset = random.uniform(0, 6.28)
             for i in range(14):

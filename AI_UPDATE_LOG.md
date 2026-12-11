@@ -260,3 +260,8 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/ui.py` — XP gems now use light blue (small), green (medium), yellow (large) with faceted crystal look; NO red/orange for pickups. Heal gems use pink cross. Enemy projectiles drawn LAST (after particles, texts, before vignette) with black outline ring, pulsing radius 4-5, danger colors (red/orange core, black outline). Spit projectiles use cyan core with dark cyan outline.
 - Validation: compileall passed; dummy-driver headless smoke test (10 frames, full state flow splash→title→modes→play) passed; no runtime errors.
 - Follow-up: rebuild Android APK and verify on device; check visual hierarchy in dense combat.
+### 2026-12-11 - Add the Ashen Depths second world
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/modes.py` and `world.py` add a second Standard world after the Crypt Matriarch and extend the boss sequence through the Rift Stalker; `data/enemies.py` and `world.py` add Wraiths, telegraphed charging Crypt Hounds, and three-shot Ember Adepts with world-specific spawning; `data/bosses.py` adds Ash Colossus, Mire Matron, and Rift Stalker with distinct signature attacks and summons; `game/art.py` adds procedural sprites for the new monsters and bosses; the Room 3 brief documents the new progression.
+- Validation: `git diff --check`, Python syntax parsing, and sprite-row width checks passed. Gameplay/rendering and balance checks were not run.
+- Follow-up: play through both Standard worlds and tune the longer run, new enemy pressure, boss damage, and mobile readability.

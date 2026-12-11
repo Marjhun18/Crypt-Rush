@@ -26,6 +26,48 @@ CRYPT_MATRIARCH = [
     ".kkPPk.....kPPkk", "..kkk.......kkk.", "..kk......kk....",
 ]
 
+WRAITH = [
+    "...kkk...", "..kccck..", ".kccwcck.", "kccwwccck",
+    ".kccwcck.", "..kccck..", "..k...k..", ".k.....k.",
+]
+
+CRYPT_HOUND = [
+    "....kkkk...", "...kBBBk...", "..kBssBBBk.", ".kBBkssBkkk",
+    "kBBkBBBBBkk", "kBBkBBBBBBk", ".kkBBkBBk..", "...k.k.k...",
+]
+
+EMBER_ADEPT = [
+    "...kkkk...", "..krrrkk..", ".krryrrrk.", ".krrryrrk.",
+    "..krrrkk..", "..kkBkk...", ".kk.B.kk..", "...k...k..",
+]
+
+ASH_COLOSSUS = [
+    "......kkkk......", "....kkBBBBkk....", "...kBBBBBBBBk...",
+    "..kBBByyyBBBk...", ".kBBBByyyBBBBk..", ".kBBBBBBBBBBBk..",
+    "..kBBkBBBBkBBk..", ".kkBBkBBBBkBBkk.", "kBBBBBBBBBBBBBBk",
+    "kBBkBBBBBBBBkBBk", ".kkkBBBBBBBBkkk.", "...kBBBBBBBBk...",
+    "..kkBBkk..kkBBkk", ".kkBBk.....kBBkk", "..kkk.......kkk.",
+    "..kk........kk..",
+]
+
+MIRE_MATRON = [
+    "......kkkk......", "....kkGGGGkk....", "...kGGGGGGGGk...",
+    "..kGGGwwwwGGGk..", ".kGGwwywwywwGGk.", ".kGGGwwwwwwGGGk.",
+    "..kGGGGwwGGGGk..", ".kkkPkkkkkkPkkk.", "kppkkGGGGGGkkppk",
+    "kpppGGGGGGGGpppk", "kppkGGGGGGGGkppk", ".kkkGGGGGGGGkkk.",
+    "..kkGGGGGGGGkk..", "...kkPPPPPPkk...", "..kkPPk....kPPkk",
+    "..kkk......kkk..",
+]
+
+RIFT_STALKER = [
+    ".......kkkk.......", ".....kkcccckk.....", "....kccbbcccck....",
+    "...kccbbwwbbcck...", "..kccbbwwwwbbcck..", ".kccbbwwwwwwbbcck.",
+    "..kccbbwwwwbbcck..", "...kccbbbbbbcck...", "....kkPkkkkPkk....",
+    "...kppk....kppk...", "..kppk......kppk..", ".kkpk.........kpkk",
+    "..kk..........kk..", ".kk............kk.", "..k............k..",
+    "..kk..........kk..",
+]
+
 
 class Art:
     """All pre-rendered graphics."""
@@ -40,6 +82,12 @@ class Art:
             "boss": [make_sprite(BOSS, 2)] * 2,
             "boss_bone_warden": [make_sprite(BONE_WARDEN, 2)] * 2,
             "boss_crypt_matriarch": [make_sprite(CRYPT_MATRIARCH, 2)] * 2,
+            "boss_ash_colossus": [make_sprite(ASH_COLOSSUS, 2)] * 2,
+            "boss_mire_matron": [make_sprite(MIRE_MATRON, 2)] * 2,
+            "boss_rift_stalker": [make_sprite(RIFT_STALKER, 2)] * 2,
+            "wraith": [make_sprite(WRAITH), make_sprite(WRAITH)],
+            "crypt_hound": [make_sprite(CRYPT_HOUND), make_sprite(CRYPT_HOUND)],
+            "ember_adept": [make_sprite(EMBER_ADEPT), make_sprite(EMBER_ADEPT)],
         }
         ooze = make_sprite(OOZE)
         sets["ooze"] = [ooze, pygame.transform.scale(ooze, (15, 8))]

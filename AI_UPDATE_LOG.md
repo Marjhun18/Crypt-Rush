@@ -291,3 +291,9 @@ questions, or planning-only replies when no files changed.
 - Validation: `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 18 tests; `python -m unittest discover -s tests -v` passed all 18 tests; `python -m py_compile` passed for the modified Room 2 modules and test; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with 1 bolt and no exceptions; `git diff --check` passed.
 - Follow-up: HAILSTORM combat behavior remains blocked because Room 4 has not implemented or approved `Game.emit`/`on_fire`. No commit or push was performed.
 
+### 2026-12-11 - Implement Room 1 Save System V2 migration
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/save.py` adds the V2 schema, legacy migration, validation, OS/app save-path resolution, `SaveData` legacy aliases, collection/unlock/run helpers, corrupt/unsupported-save handling, and atomic `.tmp`/`os.replace` writes; `game/shared.py` exposes compatibility `load_save`/`write_save` imports; `tests/test_role1_save.py` adds focused save tests; `ROLE1_META_PROGRESSION_MENUS.md` and `CRYPT_RUSH_CONTEXT.md` document the implemented API and format.
+- Validation: `python -m compileall -q game main.py crypt_rush.py tests` passed; `git diff --check` passed; `python -m unittest discover -s tests -v` passed 28 tests. A dummy-SDL Game initialization plus legacy-save migration smoke reached `splash` and preserved gold 125 and one Standard win.
+- Follow-up: save v2 is ready for Role 1 integration. Grimoire, records UI, settings UI, and future-screen migration remain intentionally unimplemented.
+

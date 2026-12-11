@@ -36,17 +36,6 @@ W, H, SCALE = 320, 180, 4          # internal 16-bit-ish resolution
 FPS = 60
 BOSS_TIME = 240.0                  # seconds until the Lich awakens
 MAX_ENEMIES = 150
-if os.environ.get("ANDROID_APP_PATH") or os.environ.get("ANDROID_ARGUMENT"):
-    # pygame 2.1.0 in python-for-android does not expose pygame.system.
-    # Use python-for-android's app-private writable directory instead.
-    _save_dir = (os.environ.get("ANDROID_PRIVATE") or
-                 os.environ.get("HOME") or os.getcwd())
-    os.makedirs(_save_dir, exist_ok=True)
-    SAVE_PATH = os.path.join(_save_dir, "crypt_rush_save.json")
-else:
-    # Keep the desktop save beside the project's launchers (not inside game/).
-    SAVE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                             "crypt_rush_save.json")
 
 BLACK = (16, 14, 28)
 WHITE = (244, 244, 240)
@@ -160,35 +149,40 @@ def draw_bar(dst, x, y, w, h, frac, color, back=DGRAY):
 
 
 # ----------------------------------------------------------------------------
-# Save data (atomic writes, tolerant loading)
+# Save data compatibility API (implementation owned by Role 1)
 # ----------------------------------------------------------------------------
-DEFAULT_SAVE = {"gold": 0, "best_time": 0.0, "best_kills": 0, "wins": 0, "runs": 0,
-                "fastest_win": 0.0, "meta": {}}
+from .rooms.role1_onnillou_meta.save import (
+    DEFAULT_SAVE,
+    SAVE_PATH,
+    SAVE_VERSION,
+    SaveData,
+    default_save,
+    discover_super,
+    is_unlocked,
+    load,
+    mark_enemy_seen,
+    mark_skill_maxed,
+    mark_skill_seen,
+    migrate,
+    record_run,
+    unlock,
+    validate_save,
+    write,
+)
 
 
-def load_save():
-    data = json.loads(json.dumps(DEFAULT_SAVE))
-    try:
-        with open(SAVE_PATH) as f:
-            raw = json.load(f)
-        for k, default in DEFAULT_SAVE.items():
-            if k in raw and isinstance(raw[k], type(default)):
-                data[k] = raw[k]
-            elif k in raw and isinstance(default, (int, float)) and isinstance(raw[k], (int, float)):
-                data[k] = raw[k]
-    except (OSError, ValueError, TypeError, AttributeError):
-        pass
-    return data
+def load_save(path=None):
+    save_module = sys.modules.get("game.rooms.role1_onnillou_meta.save")
+    if save_module is not None:
+        save_module.SAVE_PATH = path or SAVE_PATH
+    return load(path or SAVE_PATH)
 
 
-def write_save(data):
-    try:
-        tmp = SAVE_PATH + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, SAVE_PATH)
-    except OSError:
-        pass
+def write_save(data, path=None):
+    save_module = sys.modules.get("game.rooms.role1_onnillou_meta.save")
+    if save_module is not None:
+        save_module.SAVE_PATH = path or SAVE_PATH
+    return write(data, path or SAVE_PATH)
 
 
 # ----------------------------------------------------------------------------

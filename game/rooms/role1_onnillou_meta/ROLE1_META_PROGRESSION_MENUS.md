@@ -36,6 +36,15 @@ You do NOT design in-run skill effects (Role 2) or enemies/bosses/modes rules (R
 - Helpers other roles call (keep the names stable): `save.load()`, `save.write(data)`, `save.record_run(data, mode, result)`, `save.mark_skill_seen(data, id)`, `save.mark_skill_maxed(data, id)`, `save.discover_super(data, id)`, `save.mark_enemy_seen(data, id)`, `save.is_unlocked(data, kind, id)`, `save.unlock(data, kind, id)`.
 - Test: corrupted file, wrong types, missing keys, v1 file, read-only folder (must not crash), power-loss simulation (`.tmp` leftover).
 
+**Implemented V2 API**
+- `game/rooms/role1_onnillou_meta/save.py` owns `migrate`, `load`, `write`,
+  `validate_save`, `record_run`, collection markers, unlock helpers, and
+  `is_unlocked`.
+- Shared compatibility imports remain in `game/shared.py` as `load_save`,
+  `write_save`, `DEFAULT_SAVE`, and `SAVE_VERSION`.
+- `SaveData` preserves the V2 structure while exposing legacy record aliases
+  (`best_time`, `best_kills`, `wins`, `fastest_win`) to existing gameplay code.
+
 ### 3.2 UI toolkit (`ui.py`)
 A tiny immediate-style toolkit used by ALL menus:
 - `Button(rect, label, on_press, enabled=True)`, `Label`, `ProgressPips`, `ListView(rows, row_h, scroll)`, `Panel`, `Toggle`, `Slider`.

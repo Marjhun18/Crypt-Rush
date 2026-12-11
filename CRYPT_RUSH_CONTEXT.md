@@ -147,8 +147,18 @@ Blades: radius 27, 0.3 s per-enemy cooldown, damage (7+1.5n)×dmg_mult. Nova: in
 vigor (40+30L, max 10) · might (50+40L, 10) · haste (40+40L, 5) · greed (60+40L, 8) · reroll "LUCK" (100+100L, 3) · revive "SECOND LIFE" (250, 1).
 Gold per run: `kills//4 + int(time/6) + (100 if won)`.
 
-### Save file (JSON next to the script)
-`{"gold","best_time","best_kills","wins","runs","fastest_win","meta":{key:level}}`. Loading is tolerant (corrupt or wrong-typed values fall back to defaults). Writing is atomic (`.tmp` + `os.replace`).
+### Save file
+Role 1 owns V2 in `game/rooms/role1_onnillou_meta/save.py`. The active format has
+`version`, `gold`, `runs`, `meta`, `unlocked`, `collection`, `records`, and
+`settings`. Legacy saves with no `version` or `version: 1` are migrated to V2
+and backed up before the atomic replacement. Desktop uses an OS user-data
+directory for new saves, while an existing script-folder save remains in place
+for migration compatibility. Mobile uses an app-private writable directory.
+Loading tolerates missing/corrupt/wrong-typed values; unsupported future
+versions are loaded without known-progress loss and are never overwritten.
+Writing uses `.tmp` plus `os.replace`. Existing gameplay code may still read
+`best_time`, `best_kills`, `wins`, `fastest_win`, and `meta` through the
+compatibility aliases on `SaveData`.
 
 ---
 

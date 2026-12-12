@@ -23,20 +23,24 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         self.assertTrue(abs(gem.x - game.p.x) > 320 / 2 or
                         abs(gem.y - game.p.y) > 180 / 2)
 
-    def test_base_eye_fires_visible_bolt_at_nearby_enemy(self):
-        enemy = SimpleNamespace(x=590.0, y=350.0, dead=False)
+    def test_base_eye_shot_visibly_hits_and_damages_nearby_enemy(self):
+        enemy = SimpleNamespace(x=590.0, y=350.0, r=4, dead=False)
+        damages = []
         game = SimpleNamespace(
             p=SimpleNamespace(x=500.0, y=350.0, dmg_mult=1.0),
-            enemies=[enemy], bolts=[], eye_fx=[], skill_evolutions={},
+            enemies=[enemy], eye_fx=[], skill_evolutions={},
             expansion_clock={"eye": 0.0}, audio=SilentAudio(),
+            hurt_enemy=lambda target, damage, _kx, _ky: damages.append((target, damage)),
         )
 
         ExpansionMixin._cast_eye(game, 1)
 
-        self.assertEqual(len(game.bolts), 1)
-        self.assertGreater(game.bolts[0].vx, 0)
         self.assertEqual(game.eye_fx[0]["kind"], "shot")
         self.assertGreater(game.eye_fx[0]["t"], 0)
+        ExpansionMixin._advance_eye_fx(game, 0.3)
+        ExpansionMixin._advance_eye_fx(game, 0.04)
+        self.assertEqual(damages, [(enemy, 10.4)])
+        self.assertFalse(game.eye_fx)
 
 
 if __name__ == "__main__":

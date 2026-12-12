@@ -46,10 +46,15 @@ def fmt_time(t):
     return "%02d:%02d" % (t // 60, t % 60)
 
 
-def draw_panel(surf, rect, fill=PANEL, edge=PANEL_EDGE):
-    pygame.draw.rect(surf, BLACK, rect.inflate(4, 4))
-    pygame.draw.rect(surf, edge, rect.inflate(2, 2))
-    pygame.draw.rect(surf, fill, rect)
+def draw_panel(surf, rect, fill=PANEL, edge=PANEL_EDGE, opacity=255):
+    outer = rect.inflate(4, 4)
+    layer = pygame.Surface(outer.size, pygame.SRCALPHA)
+    local = rect.move(-outer.x, -outer.y)
+    pygame.draw.rect(layer, BLACK, local.inflate(4, 4))
+    pygame.draw.rect(layer, edge, local.inflate(2, 2))
+    pygame.draw.rect(layer, fill, local)
+    layer.set_alpha(max(0, min(255, int(opacity))))
+    surf.blit(layer, outer.topleft)
 
 
 # ----------------------------------------------------------------------------
@@ -156,7 +161,7 @@ class Slider:
 
     def draw(self, surf, text, focused):
         r, t, v = self.rect, self.track, self.get()
-        accent = CYAN if focused else GRAY
+        accent = (58, 156, 174) if focused else GRAY
         text(surf, self.label, r.x, r.y, WHITE if focused else GRAY, 1)
         text(surf, "%d%%" % int(round(v * 100)), r.right, r.y, YELLOW, 1, "r")
         pygame.draw.rect(surf, BLACK, t.inflate(2, 2))
@@ -164,11 +169,13 @@ class Slider:
         fw = int(t.w * v)
         if fw > 0:
             pygame.draw.rect(surf, accent, (t.x, t.y, fw, t.h))
-            pygame.draw.rect(surf, WHITE, (t.x, t.y, fw, 1))
+            pygame.draw.rect(surf, (150, 203, 210) if focused else WHITE,
+                             (t.x, t.y, fw, 1))
         kx = max(t.x + 2, min(t.right - 3, t.x + fw))
         knob = pygame.Rect(kx - 3, t.centery - 6, 6, 12)
         pygame.draw.rect(surf, BLACK, knob.inflate(2, 2))
-        pygame.draw.rect(surf, WHITE if (focused or self.dragging) else (200, 200, 215), knob)
+        pygame.draw.rect(surf, (194, 195, 211) if (focused or self.dragging)
+                         else (164, 164, 182), knob)
         if focused or self.dragging:
             pygame.draw.rect(surf, accent, knob.inflate(4, 4), 1)
 
@@ -332,8 +339,8 @@ class SettingsScreen(Screen):
         self.top = max(8, (H - self.panel_h) // 2)
         margin = min(max(12, W // 7), 72)
         x, w = margin, max(120, W - margin * 2)
-        gap = min(25, max(17, (self.panel_h - 62) // 5))
-        first = self.top + 22
+        gap = min(23, max(15, (self.panel_h - 68) // 5))
+        first = self.top + 30
         slider_fields = (
             ("MASTER VOLUME", "master_volume"),
             ("MUSIC VOLUME", "music_volume"),
@@ -354,17 +361,19 @@ class SettingsScreen(Screen):
                          ("SHAKE", "screen_shake"), ("FLASH", "flash"))
         for i, (label, key) in enumerate(toggle_fields):
             rect = (12 + i * (toggle_w + spacing), toggle_y, toggle_w, 17)
-            self.widgets.append(Toggle(
+            toggle = Toggle(
                 rect, label + "  ",
                 lambda key=key: self.kit.get_setting(key),
                 lambda value, key=key: self.kit.set_setting(key, value),
-                self.kit.commit))
+                self.kit.commit)
+            toggle.opacity = 180
+            self.widgets.append(toggle)
         action_y = min(self.top + self.panel_h - 27, toggle_y + 24)
         action_w = min(106, (W - 40) // 2)
         self.widgets.extend((
             Button((W // 2 - action_w - 4, action_y, action_w, 20),
-                   "RESET DEFAULTS", self.kit.reset_settings, "normal", 1),
-            Button((W // 2 + 4, action_y, action_w, 20), "BACK", self.back, "normal", 1),
+                   "RESET DEFAULTS", self.kit.reset_settings, "normal", 1, 180),
+            Button((W // 2 + 4, action_y, action_w, 20), "BACK", self.back, "normal", 1, 180),
         ))
 
     def back(self):
@@ -373,8 +382,9 @@ class SettingsScreen(Screen):
 
     def draw(self, surf):
         text, W = self.kit.text, self.kit.W
-        text(surf, "SETTINGS", W // 2, self.top + 3, WHITE, 3, "c")
-        draw_panel(surf, pygame.Rect(8, self.top + 17, W - 16, self.panel_h - 17))
+        draw_panel(surf, pygame.Rect(8, self.top + 24, W - 16, self.panel_h - 24),
+                   opacity=145)
+        text(surf, "SETTINGS", W // 2, self.top + 2, WHITE, 2, "c")
         self._draw_widgets(surf)
         text(surf, "ARROWS / DRAG  -  ESC BACK", W // 2, self.top + self.panel_h + 3, GRAY, 1, "c")
 

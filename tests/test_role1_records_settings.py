@@ -51,6 +51,17 @@ class RecordsSettingsTests(unittest.TestCase):
         self.assertTrue(all(button.rect.w < 180 and button.rect.h < 24 for button in buttons))
         self.assertTrue(all(button.opacity < 255 for button in buttons))
 
+    def test_settings_heading_fits_and_controls_do_not_overlap(self):
+        g = self.make_game()
+        g.kit.open_settings()
+        screen = g.kit.stack[-1]
+        toggles = [widget for widget in screen.widgets if isinstance(widget, Toggle)]
+        buttons = [widget for widget in screen.widgets if type(widget) is Button]
+        self.assertLess(screen.top + 12, screen.top + 22)  # heading ends before panel border
+        self.assertLess(max(widget.rect.bottom for widget in toggles),
+                        min(widget.rect.top for widget in buttons))
+        screen.draw(g.canvas)
+
     def test_result_screen_continue_and_exit_are_mobile_tappable(self):
         g = self.make_game()
         g.result = {"won": False, "mode": "standard"}

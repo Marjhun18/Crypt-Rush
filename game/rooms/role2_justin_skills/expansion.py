@@ -199,12 +199,7 @@ class ExpansionMixin:
         for fx in self.arc_fx:
             fx["t"] -= dt
         self.arc_fx = [fx for fx in self.arc_fx if fx["t"] > 0]
-        for fx in self.eye_fx:
-            fx["t"] -= dt
-            if fx.get("kind") == "shot":
-                fx["x"] += fx["vx"] * dt
-                fx["y"] += fx["vy"] * dt
-        self.eye_fx = [fx for fx in self.eye_fx if fx["t"] > 0]
+        self._advance_eye_fx(dt)
         if self.meteor_mark:
             self.meteor_mark["t"] -= dt
             if self.meteor_mark["t"] <= 0:
@@ -316,11 +311,9 @@ class ExpansionMixin:
                     if len(targets) == 1 and shot_count > 1:
                         angle += (i - (shot_count - 1) / 2.0) * 0.035
                     vx, vy = math.cos(angle) * 270, math.sin(angle) * 270
-                    self.bolts.append(Bolt(self.p.x, self.p.y, vx, vy,
-                                           (9 + level * 1.4) * self.p.dmg_mult,
-                                           0, False))
+                    damage = (9 + level * 1.4) * self.p.dmg_mult
                     self.eye_fx.append({"kind": "shot", "x": self.p.x, "y": self.p.y,
-                                        "vx": vx, "vy": vy, "t": 0.78})
+                                        "vx": vx, "vy": vy, "dmg": damage, "t": 0.78})
                 self.audio.play("eye_shot")
             return
         if branch == "red":
@@ -364,6 +357,35 @@ class ExpansionMixin:
                     self.hurt_enemy(enemy, 38 * self.p.dmg_mult,
                                     dx / distance * 150, dy / distance * 150)
             self.audio.play("eye_pulse")
+
+    def _advance_eye_fx(self, dt):
+        """Move Eye shots with swept collision so fast bolts cannot skip targets."""
+        remaining = []
+        for fx in self.eye_fx:
+            fx["t"] -= dt
+            if fx.get("kind") == "shot":
+                old_x, old_y = fx["x"], fx["y"]
+                new_x = old_x + fx["vx"] * dt
+                new_y = old_y + fx["vy"] * dt
+                dx, dy = new_x - old_x, new_y - old_y
+                length_sq = dx * dx + dy * dy or 1.0
+                for enemy in self.enemies:
+                    if enemy.dead:
+                        continue
+                    rel_x, rel_y = enemy.x - old_x, enemy.y - old_y
+                    along = max(0.0, min(1.0, (rel_x * dx + rel_y * dy) / length_sq))
+                    near_x, near_y = old_x + along * dx, old_y + along * dy
+                    radius = enemy.r + 4
+                    if (enemy.x - near_x) ** 2 + (enemy.y - near_y) ** 2 <= radius * radius:
+                        speed = math.hypot(fx["vx"], fx["vy"]) or 1.0
+                        self.hurt_enemy(enemy, fx["dmg"], fx["vx"] / speed * 90,
+                                        fx["vy"] / speed * 90)
+                        fx["t"] = 0.0
+                        break
+                fx["x"], fx["y"] = new_x, new_y
+            if fx["t"] > 0:
+                remaining.append(fx)
+        self.eye_fx = remaining
 
     def _update_ambient_drops(self, dt):
         self.ambient_gem_cd -= dt
@@ -477,7 +499,7 @@ class ExpansionMixin:
             eye_count = 1 if branch else min(8, eye_level)
             branch_color = {"red": (255, 72, 72), "purple": (195, 100, 255),
                             "amber": (255, 195, 62)}.get(branch, (190, 120, 255))
-            eye_size = 5 if branch else 3
+            eye_size = 3 if branch else 2
             px, py = int(self.p.x - cx), int(self.p.y - cy)
             for i in range(eye_count):
                 if eye_count == 1:
@@ -486,10 +508,22 @@ class ExpansionMixin:
                     angle = math.pi + math.pi * i / (eye_count - 1)
                     ex = int(px + math.cos(angle) * 17)
                     ey = int(py + math.sin(angle) * 15 - 2)
-                pygame.draw.circle(surf, BLACK, (ex, ey), eye_size + 2)
-                pygame.draw.circle(surf, branch_color, (ex, ey), eye_size + 1)
-                pygame.draw.circle(surf, WHITE, (ex, ey), max(1, eye_size - 1))
-                pygame.draw.circle(surf, branch_color, (ex, ey), 1)
+                # A compact pixel eye (not a floating orb): dark outline,
+                # narrow colored shell, and a bright pupil/highlight.
+                pygame.draw.polygon(surf, BLACK, ((ex - eye_size - 1, ey),
+                                                  (ex - 1, ey - eye_size),
+                                                  (ex + 1, ey - eye_size),
+                                                  (ex + eye_size + 1, ey),
+                                                  (ex + 1, ey + eye_size),
+                                                  (ex - 1, ey + eye_size)))
+                pygame.draw.polygon(surf, branch_color, ((ex - eye_size, ey),
+                                                         (ex - 1, ey - eye_size + 1),
+                                                         (ex + 1, ey - eye_size + 1),
+                                                         (ex + eye_size, ey),
+                                                         (ex + 1, ey + eye_size - 1),
+                                                         (ex - 1, ey + eye_size - 1)))
+                pygame.draw.rect(surf, WHITE, (ex - 1, ey - 1, 3, 2))
+                surf.set_at((ex, ey), branch_color)
         # Floating, individually shaped temporary pickups.
         for item in self.world_pickups:
             x = int(item["x"] - cx)

@@ -121,6 +121,18 @@ ENEMIES = {
                   "weight": {"curve": "constant", "value": 0.18}, "max_alive": 4},
         "first_seen_banner": "MIRE WISPS CHANNEL!",
     },
+    "cinder_husk": {
+        "id": "cinder_husk", "name": "CINDER HUSK", "sprite": "cinder_husk",
+        "hp": 28, "speed": 30, "contact_dmg": 8, "xp": 4, "radius": 6,
+        "ai": "exploder",
+        "ai_params": {"trigger_range": 60, "telegraph": 0.9,
+                      "blast_radius": 48, "blast_damage": 14,
+                      "weave_amplitude": 6, "weave_frequency": 2.0},
+        "tags": ["undead", "exploder"],
+        "spawn": {"world": 2, "from_time": 0,
+                  "weight": {"curve": "constant", "value": 0.22}, "max_alive": 8},
+        "first_seen_banner": "CINDER HUSKS!",
+    },
     "boss": {
         "id": "boss", "name": "THE LICH", "sprite": "boss",
         "hp": 15000, "speed": 28, "contact_dmg": 22, "xp": 80, "radius": 14,

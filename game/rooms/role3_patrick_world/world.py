@@ -377,7 +377,7 @@ class WorldMixin:
         self.audio.play("kill")
         col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN,
                "shooter": ORANGE, "bone_splinter": BROWN, "bone_fragment": WHITE,
-               "mire_wisp": GREEN, "boss": PINK, "wraith": CYAN,
+               "mire_wisp": GREEN, "cinder_husk": ORANGE, "boss": PINK, "wraith": CYAN,
                "crypt_hound": BROWN, "ember_adept": ORANGE}.get(e.kind, WHITE)
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
         self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
@@ -578,6 +578,8 @@ class WorldMixin:
                 self.update_charger(e, dt, ux, uy, speed_mul)
             elif e.ai == "healer":
                 self.update_healer(e, dt, ux, uy, speed_mul, d)
+            elif e.ai == "exploder":
+                self.update_exploder(e, dt, ux, uy, speed_mul, d)
             else:
                 ENEMY_AI[e.ai](e, dt, ux, uy, speed_mul, d)
                 if e.ai == "keep_distance":
@@ -587,7 +589,7 @@ class WorldMixin:
             decay = max(0.0, 1 - 9 * dt)
             e.kx *= decay
             e.ky *= decay
-            if d < e.r + 4:
+            if not e.dead and d < e.r + 4:
                 self.hurt_player(e.dmg, ux, uy)
 
     def update_healer(self, e, dt, ux, uy, speed_mul, distance):
@@ -606,6 +608,27 @@ class WorldMixin:
             e.telegraph_timer = params["telegraph"]
             e.telegraph_shape = "ring"
             e.telegraph_range = params["heal_radius"]
+
+    def update_exploder(self, e, dt, ux, uy, speed_mul, distance):
+        params = e.ai_params
+        if e.telegraph_timer > 0:
+            e.telegraph_timer = max(0.0, e.telegraph_timer - dt)
+            if e.telegraph_timer == 0:
+                dx, dy = self.p.x - e.x, self.p.y - e.y
+                distance = math.hypot(dx, dy)
+                if distance <= params["blast_radius"]:
+                    scale = distance or 1.0
+                    self.hurt_player(params["blast_damage"], dx / scale, dy / scale)
+                self.burst(e.x, e.y, ORANGE, 26, 82, 0.45, 2)
+                self.kill_enemy(e)
+            return
+        _move_wavering_chaser(e, dt, ux, uy, speed_mul, distance)
+        if distance > 330:
+            e.x, e.y = self.ring_pos(200)
+        elif distance <= params["trigger_range"]:
+            e.telegraph_timer = params["telegraph"]
+            e.telegraph_shape = "ring"
+            e.telegraph_range = params["blast_radius"]
 
     def heal_nearby_enemies(self, healer, params):
         radius = params["heal_radius"]

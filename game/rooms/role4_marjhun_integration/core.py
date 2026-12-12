@@ -217,11 +217,28 @@ class CoreMixin:
                 continue
             elif ev.type == pygame.KEYDOWN:
                 self.on_key(ev.key)
+                # Do not pass this key to MenuKit again: ESC may just have
+                # opened the pause overlay, where the same ESC would resume it.
+                continue
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 window_w, window_h = self.window.get_size()
                 mx = ev.pos[0] * W // max(1, window_w)
                 my = ev.pos[1] * H // max(1, window_h)
                 self.on_mouse_down(mx, my)
+            elif ev.type == pygame.MOUSEMOTION and not self.kit.active:
+                window_w, window_h = self.window.get_size()
+                mx = ev.pos[0] * W // max(1, window_w)
+                my = ev.pos[1] * H // max(1, window_h)
+                if self.state == "title" and 70 <= my < 138:
+                    self.menu_i = min(5, (my - 70) * 6 // 68)
+                elif self.state == "modes":
+                    top = H // 2 - 30
+                    if (W - 200) // 2 <= mx < (W + 200) // 2:
+                        for i in range(2):
+                            y0 = top + i * 36
+                            if y0 <= my < y0 + 28:
+                                self.mode_i = i
+                                break
             elif ev.type == pygame.FINGERDOWN:
                 self.on_finger_down(ev)
             elif ev.type == pygame.FINGERMOTION and ev.finger_id == self.touch_id:

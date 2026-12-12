@@ -77,8 +77,10 @@ class Button:
         st = self.STYLES[self.style]
         r = self.rect
         pygame.draw.rect(surf, BLACK, r.inflate(2, 2))
-        pygame.draw.rect(surf, st["edge"], r)
-        fill = tuple(int(c * 0.7) for c in st["fill"]) if pressed else st["fill"]
+        edge = tuple(min(255, c + 35) for c in st["edge"]) if focused else st["edge"]
+        base_fill = tuple(min(255, c + 18) for c in st["fill"]) if focused else st["fill"]
+        pygame.draw.rect(surf, edge, r)
+        fill = tuple(int(c * 0.7) for c in base_fill) if pressed else base_fill
         pygame.draw.rect(surf, fill, r.inflate(-2, -2))
         if not pressed:
             pygame.draw.line(surf, st["hi"], (r.x + 1, r.y + 1), (r.right - 2, r.y + 1))
@@ -430,6 +432,7 @@ class MenuKit:
         self.hud_enabled = False
         self.on_pause_request = None
         self._hud_down = False
+        self._hud_hover = False
 
     # -- state --------------------------------------------------------------
     @property
@@ -504,6 +507,9 @@ class MenuKit:
             self.stack[-1].pointer(kind, x, y)
             return True
         if self.hud_enabled:                                   # the in-run pause button
+            if kind == "move":
+                self._hud_hover = self.hud_rect.collidepoint(x, y)
+                return self._hud_hover
             if kind == "down" and self.hud_rect.collidepoint(x, y):
                 self._hud_down = True
                 return True
@@ -532,8 +538,12 @@ class MenuKit:
             return
         r = self.hud_rect
         pygame.draw.rect(surf, BLACK, r.inflate(2, 2))
-        pygame.draw.rect(surf, PANEL_EDGE, r)
-        pygame.draw.rect(surf, (52, 46, 92) if not self._hud_down else (36, 32, 66), r.inflate(-2, -2))
+        edge = (150, 140, 210) if self._hud_hover else PANEL_EDGE
+        fill = (76, 68, 126) if self._hud_hover else (52, 46, 92)
+        if self._hud_down:
+            fill = (36, 32, 66)
+        pygame.draw.rect(surf, edge, r)
+        pygame.draw.rect(surf, fill, r.inflate(-2, -2))
         bar_h = 10
         pygame.draw.rect(surf, WHITE, (r.centerx - 4, r.centery - bar_h // 2, 3, bar_h))
         pygame.draw.rect(surf, WHITE, (r.centerx + 1, r.centery - bar_h // 2, 3, bar_h))

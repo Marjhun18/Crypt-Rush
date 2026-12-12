@@ -33,6 +33,15 @@ class RecordsSettingsTests(unittest.TestCase):
     def make_game(self):
         return game.Game()
 
+    def test_escape_opens_pause_without_immediately_resuming(self):
+        g = self.make_game()
+        g.set_state("play")
+        with patch("pygame.event.get", return_value=[pygame.event.Event(
+                pygame.KEYDOWN, key=pygame.K_ESCAPE)]):
+            g.step(1 / 60)
+        self.assertEqual(g.state, "pause")
+        self.assertTrue(g.kit.active)
+
     def test_records_and_settings_open_from_menu_and_back(self):
         g = self.make_game()
         g.set_state("title")

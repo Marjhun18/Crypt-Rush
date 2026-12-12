@@ -237,8 +237,8 @@ class UIMixin:
         if self.settings.get("show_fps", False):
             fps = int(self.clock.get_fps()) if hasattr(self, 'clock') and self.clock else 0
             draw_text(surf, "FPS %d" % fps, W - 6, 5, YELLOW, 1, "r")
-        # kills (right side, centered vertically) - keep left of pause button
-        draw_text(surf, "KILLS %d" % self.kills, self.kit.hud_rect.x - 4, H // 2, WHITE, 1, "r")
+        # Keep the run counter grouped with the top-right controls, below pause.
+        draw_text(surf, "KILLS %d" % self.kills, self.kit.hud_rect.x - 4, 30, WHITE, 1, "r")
         if self.p.revive:
             draw_text(surf, "REVIVE READY", W - 6, 24, CYAN, 1, "r")
         if self.active_twist and self.twist_timer > 0:

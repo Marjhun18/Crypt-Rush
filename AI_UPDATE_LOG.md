@@ -403,3 +403,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role2_justin_skills/content.py` adds Arc Spark, Frost Nova, Rune Ward, Meteor Mark, Echo Shot, Soul Siphon, Scavenger, Last Stand, Watcher Eyes (eight orbiting eyes and three level-8 evolutions), and one-level ERROR 404. `expansion.py` adds their combat behavior, procedural attack/pickup visuals, sparse capped field XP gems, six temporary pickups, and ERROR 404 cooldown-only HUD display. `game/__init__.py` composes the expansion mixin; Room 4 UI draws the new world effects and accommodates the additional HUD icons. Procedural skill icons and generated chiptune cues were added. Regression assertions now follow the expanded skill roster and current metadata.
 - Validation: `py -3.13 -m compileall -q game` passed; Room 2 tests passed 20/20; full test suite passed 56/56; headless game initialization/play/draw smoke test passed; targeted ambient drop and evolved-eye rendering smoke test passed; `git pull --rebase origin main` reported branch up to date after preserving/restoring the working tree. No Android build or device playtest was run.
 - Follow-up: implement the broader level-5 evolution/combine-compatible super-skill system and 20–25-minute/boss pacing as a separate balanced pass; verify mobile performance and presentation. Do not push directly to main; publish this assist branch for review under the room ownership protocol.
+
+### 2026-12-13 - Repair skill catalog file terminator
+- Room/owner: Room 2 / Benenor3nz; Room 4 assistant, Master-authorized Room 2 assistance.
+- Changed: `game/rooms/role2_justin_skills/content.py` removes an accidental literal `\\n` at EOF so the module remains valid Python.
+- Validation: `py -3.13 -m compileall -q game` passed; full test suite passed 56/56.
+- Follow-up: none.

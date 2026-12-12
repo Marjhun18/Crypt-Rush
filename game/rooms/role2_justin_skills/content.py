@@ -378,4 +378,4 @@ SUPER_CARDS = {
         "level_to": 1,
     }
     for super_id, super_skill in SUPERS.items()
-}\n
+}

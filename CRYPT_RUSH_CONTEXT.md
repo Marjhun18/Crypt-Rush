@@ -65,7 +65,10 @@ File order: docstring → imports → constants/colours → helpers → font →
 - `Game`: owns everything else.
 
 ### Game states (`self.state`)
-`title`, `shop`, `play`, `levelup`, `pause`, `gameover`, `victory`. `set_state()` resets `state_t`. Result screens ignore input for 0.8 s.
+`splash`, `title`, `modes`, `shop`, `grimoire`, `records`, `settings`, `play`,
+`levelup`, `pause`, `gameover`, `victory`. `set_state()` resets `state_t`.
+Result screens ignore input for 0.8 s. The title menu opens the shop, Grimoire,
+Records, and Settings; these meta screens return to the title.
 
 ### `Game.update_play(real_dt)` order
 1. decay trauma, flash timer, end-timer (calls `finish()` when it expires)
@@ -77,7 +80,7 @@ File order: docstring → imports → constants/colours → helpers → font →
 7. if `pending>0` level-ups: `begin_levelup()` switches state to `levelup`
 
 ### Draw
-`draw()` dispatches by state. `draw_world` (floor tiles → gems → y-sorted enemies/player → blades → nova ring → bolts and bullets → particles → damage text → vignette → white flash) then `draw_hud`, then overlays (`draw_levelup`, `draw_pause`, `draw_result`). Screen shake offsets the camera by `trauma² × 7` px.
+`draw()` dispatches by state. `draw_world` (floor tiles → gems → y-sorted enemies/player → blades → nova ring → bolts and bullets → particles → damage text → vignette → white flash) then `draw_hud`, then overlays (`draw_levelup`, `draw_pause`, `draw_result`). Screen shake offsets the camera by `trauma² × 7` px when enabled in persisted Settings; the flash overlay is also accessibility-toggleable.
 
 ### Display
 `set_mode((320,180), SCALED|RESIZABLE, vsync=1)`. On `pygame.error` it falls back to a 1280×720 window with manual `transform.scale` (`self.manual=True`). Both paths were tested.
@@ -147,8 +150,41 @@ Blades: radius 27, 0.3 s per-enemy cooldown, damage (7+1.5n)×dmg_mult. Nova: in
 vigor (40+30L, max 10) · might (50+40L, 10) · haste (40+40L, 5) · greed (60+40L, 8) · reroll "LUCK" (100+100L, 3) · revive "SECOND LIFE" (250, 1).
 Gold per run: `kills//4 + int(time/6) + (100 if won)`.
 
-### Save file (JSON next to the script)
-`{"gold","best_time","best_kills","wins","runs","fastest_win","meta":{key:level}}`. Loading is tolerant (corrupt or wrong-typed values fall back to defaults). Writing is atomic (`.tmp` + `os.replace`).
+### Save file
+Role 1 owns V2 in `game/rooms/role1_onnillou_meta/save.py`. The active format has
+`version`, `gold`, `runs`, `meta`, `unlocked`, `collection`, `records`, and
+`settings`. Legacy saves with no `version` or `version: 1` are migrated to V2
+and backed up before the atomic replacement. Desktop uses an OS user-data
+directory for new saves, while an existing script-folder save remains in place
+for migration compatibility. Mobile uses an app-private writable directory.
+Loading tolerates missing/corrupt/wrong-typed values; unsupported future
+versions are loaded without known-progress loss and are never overwritten.
+Writing uses `.tmp` plus `os.replace`. Existing gameplay code may still read
+`best_time`, `best_kills`, `wins`, `fastest_win`, and `meta` through the
+compatibility aliases on `SaveData`.
+
+### Room 1 Records and Settings
+Records display the existing completed-run count, aggregate victories and
+derived defeats, Standard best time/kills/fastest win, Infinity best score and
+round, and current held gold. Run completion remains owned by the existing
+world finish path; the Records screen is read-only. Cumulative enemy kills and
+boss totals are not currently persisted and are intentionally not displayed.
+Settings use the V2 fields `music_volume`, `sfx_volume`, `screen_shake`, and
+`flash`. Volume changes apply immediately through `Audio`; changes and reset
+defaults are saved with the existing V2 API. Keyboard, mouse, and touch
+navigation are supported. These screens have automated coverage but have not
+been manually playtested.
+
+### Room 1 Grimoire
+The title menu includes a GRIMOIRE entry. It opens a `grimoire` state with
+SKILLS and SUPERS tabs. The screen reads Role 2's `SKILLS` and `SUPERS`
+definitions directly and renders only their names, descriptions, category,
+tags, unlock rule, and super requirements. Locked entries show `???`.
+Skill states are `LOCKED`, `DISCOVERED`, `UNLOCKED`, or `MAXED`, based on
+`unlocked.skills`, `collection.skills_seen`, and `collection.skills_maxed`.
+There is no separate discovered/unlocked super distinction in the current
+Role 2 save flow: `supers_discovered` or `unlocked.supers` is rendered
+`UNLOCKED`, while all other supers are `LOCKED`.
 
 ---
 
@@ -157,7 +193,7 @@ Gold per run: `kills//4 + int(time/6) + (100 if won)`.
 - Mixer: `pre_init(22050, -16, 1, 512)`. After init, the actual rate and channels are read back. If channels==2, mono buffers are duplicated into stereo. Channel 0 is reserved for music.
 - `Audio.tone(freq, dur, wave, vol, slide, duty, noise, vib)` renders a float list (waves: square, tri, saw, noise). SFX are tiny sequences (`seq(...)`) built once at start.
 - SFX names: shoot, hit, kill, gem, hurt, levelup, nova, boss, select, confirm, buy, deny, win, lose. `play()` rate-limits shoot/hit/kill/gem to one per 45 ms and picks a random variant.
-- Music: `_render_track(name)` renders 4 chords × 16 sixteenth-steps in pure Python (bass triangle + pulse arpeggio + kick/snare/hat). `calm` = 128 BPM, Am–F–C–G, ≈7.5 s loop. `boss` = 156 BPM, Am–Am–F–E, ≈6.2 s loop. Both are pre-generated at start (≈0.2 s observed), then looped on channel 0 at volume 0.34.
+- Music: `_render_track(name)` renders 4 chords × 16 sixteenth-steps in pure Python (bass triangle + pulse arpeggio + kick/snare/hat). `calm` = 128 BPM, Am–F–C–G, ≈7.5 s loop. `boss` = 156 BPM, Am–Am–F–E, ≈6.2 s loop. Both are pre-generated at start (≈0.2 s observed), then looped on channel 0; the V2 Settings screen controls channel volume (default 0.34).
 - Music switches to `boss` on the Lich event and back to `calm` on the result screen.
 - **Never heard by a human.** Tune volumes and timbres by ear.
 
@@ -227,7 +263,6 @@ Screenshot: `pygame.image.save(pygame.transform.scale(g.canvas,(960,540)), "/tmp
 
 **High value, low risk**
 - Gamepad support: map axes to `get_move()`, button 0 to confirm, start to pause. Handle `JOYDEVICEADDED`.
-- Settings/volume sliders (music vs SFX). `Sound.set_volume` is already available per sound.
 - A proper "how to play" screen and an on-screen hint for R (reroll) when rerolls > 0.
 - Per-run stats screen (damage by source, upgrades taken). Track in `hurt_enemy`.
 - Difficulty modes or "curse" level (more enemies, more gold). Hook in `director` rate and `finish` gold.
@@ -241,7 +276,7 @@ Screenshot: `pygame.image.save(pygame.transform.scale(g.canvas,(960,540)), "/tmp
 - Achievements, daily seed (`random.seed(date)`), endless mode after victory.
 
 **Polish**
-- Animated tiles/torches; screen-edge enemy arrows for the boss; weapon-hit sound variants; combo or kill-streak feedback; a title-screen bat parallax; settings for screen shake and flash (accessibility).
+- Animated tiles/torches; screen-edge enemy arrows for the boss; weapon-hit sound variants; combo or kill-streak feedback; a title-screen bat parallax; further accessibility options beyond the existing screen shake and flash toggles.
 - Replace pure-Python music rendering with a lookup if start-up becomes slow (currently ≈0.2 s).
 
 **Engineering**

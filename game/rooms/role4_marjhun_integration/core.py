@@ -3,6 +3,7 @@ from ...entities import *
 from ...art import Art
 from ...audio import Audio
 from ...rooms.role1_onnillou_meta.content import META
+from ...rooms.role1_onnillou_meta.menu import grimoire_entries
 
 
 class CoreMixin:
@@ -31,6 +32,9 @@ class CoreMixin:
         if pygame.display.get_driver() == "android":
             self.is_mobile = True
         self.save = load_save()
+        self.settings_i = 0
+        self.settings_save_failed = False
+        self.apply_settings()
         self.state = "splash"
         self.intro_t = 0.0
         self.title_fade = 0.0
@@ -43,6 +47,9 @@ class CoreMixin:
         self.menu_i = 0
         self.mode_i = 0
         self.shop_i = 0
+        self.grimoire_tab = 0
+        self.grimoire_i = 0
+        self.grimoire_scroll = 0
         self.anim = 0.0
         self.real_dt = 1 / 60
         # Finger input is kept in the same 320x180 virtual coordinate space as
@@ -151,6 +158,11 @@ class CoreMixin:
                 self.quit()
             elif ev.type == pygame.KEYDOWN:
                 self.on_key(ev.key)
+            elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
+                window_w, window_h = self.window.get_size()
+                mx = ev.pos[0] * W // max(1, window_w)
+                my = ev.pos[1] * H // max(1, window_h)
+                self.on_mouse_down(mx, my)
             elif ev.type == pygame.FINGERDOWN:
                 self.on_finger_down(ev)
             elif ev.type == pygame.FINGERMOTION and ev.finger_id == self.touch_id:
@@ -185,6 +197,70 @@ class CoreMixin:
     def finger_coords(self, ev):
         """Convert SDL2 normalized finger coords (0..1) to current logical canvas (W,H)."""
         return ev.x * W, ev.y * H
+
+    def on_grimoire_mouse(self, x, y):
+        if x < 36 and y < 36:
+            self.on_key(pygame.K_ESCAPE)
+            return
+        if 12 <= y < 42:
+            tab = 0 if x < W // 2 else 1
+            if tab != self.grimoire_tab:
+                self.grimoire_tab = tab
+                self.grimoire_i = 0
+                self.grimoire_scroll = 0
+                self.audio.play("select")
+            return
+        if y >= 44 and x < 160:
+            row = (y - 44) // 24
+            kind = "skills" if self.grimoire_tab == 0 else "supers"
+            entries = grimoire_entries(self.save, kind)
+            index = self.grimoire_scroll + row
+            if 0 <= index < len(entries):
+                self.grimoire_i = index
+                self.audio.play("select")
+
+    def on_mouse_down(self, x, y):
+        if self.state == "grimoire":
+            self.on_grimoire_mouse(x, y)
+        elif self.state == "title":
+            menu_top = 70
+            menu_bottom = 138
+            if menu_top <= y < menu_bottom:
+                self.menu_i = min(5, (y - menu_top) * 6 // (menu_bottom - menu_top))
+                self.on_key(pygame.K_RETURN)
+        elif self.state == "records":
+            if (x < 36 and y < 36) or y >= H - 24:
+                self.on_key(pygame.K_ESCAPE)
+        elif self.state == "settings":
+            if (x < 36 and y < 36) or y >= H - 16:
+                self.on_key(pygame.K_ESCAPE)
+            elif 38 <= y < 163:
+                index = min(4, (y - 38) // 25)
+                self.settings_i = index
+                if index < 2:
+                    self.change_setting(index, -1 if x < W // 2 else 1)
+                else:
+                    self.change_setting(index, confirm=True)
+        elif self.state == "modes":
+            top = H // 2 - 38
+            button_x, button_w, button_h = 36, W - 72, 36
+            for i in range(2):
+                y0 = top + i * 44
+                if button_x <= x < button_x + button_w and y0 <= y < y0 + button_h:
+                    self.mode_i = i
+                    self.on_key(pygame.K_RETURN)
+                    break
+            if y >= H - 24:
+                self.on_key(pygame.K_ESCAPE)
+        elif self.state == "shop":
+            if y > H - int(H * 0.16):
+                self.on_key(pygame.K_ESCAPE)
+            elif y >= int(H * 0.22):
+                item_h = max(1, int(H * 0.094))
+                start_y = int(H * 0.233)
+                self.shop_i = max(0, min(len(META) - 1, (y - start_y) // item_h))
+                self.buy_meta(self.shop_i)
+
     def on_finger_down(self, ev):
         """Mobile controls: drag on the left to move; tap UI to activate it."""
         x, y = self.finger_coords(ev)
@@ -203,12 +279,10 @@ class CoreMixin:
                 self.touch_pos = (x, y)
             return
         if self.state == "title":
-            # Menu area: proportional to current logical height
-            menu_top = int(H * 0.43)   # ~78 of 180
-            menu_bottom = int(H * 0.73)  # ~132 of 180
+            menu_top = 70
+            menu_bottom = 138
             if menu_top <= y < menu_bottom:
-                item_h = max(1, (menu_bottom - menu_top) // 3)
-                self.menu_i = max(0, min(2, int((y - menu_top) // item_h)))
+                self.menu_i = min(5, int((y - menu_top) * 6 // (menu_bottom - menu_top)))
                 self.on_key(pygame.K_RETURN)
             return
         if self.state == "modes":
@@ -233,6 +307,29 @@ class CoreMixin:
                 start_y = int(H * 0.233)  # ~42 of 180
                 self.shop_i = max(0, min(len(META) - 1, int((y - start_y) // item_h)))
                 self.buy_meta(self.shop_i)
+            return
+        if self.state in ("records", "settings"):
+            self.on_mouse_down(int(x), int(y))
+            return
+        if self.state == "grimoire":
+            if x < 36 and y < 36:
+                self.on_key(pygame.K_ESCAPE)
+            elif 12 <= y < 42:
+                if x < W // 2:
+                    self.grimoire_tab = 0
+                else:
+                    self.grimoire_tab = 1
+                self.grimoire_i = 0
+                self.grimoire_scroll = 0
+                self.audio.play("select")
+            elif y >= 44 and x < 160:
+                row = (int(y) - 44) // 24
+                from ...rooms.role1_onnillou_meta.menu import grimoire_entries
+                entries = grimoire_entries(self.save, "skills" if self.grimoire_tab == 0 else "supers")
+                index = self.grimoire_scroll + row
+                if 0 <= index < len(entries):
+                    self.grimoire_i = index
+                    self.audio.play("select")
             return
         if self.state == "levelup":
             # Card area: proportional to current logical height
@@ -343,7 +440,7 @@ class CoreMixin:
         st = self.state
         if st == "title":
             if up or down:
-                self.menu_i = (self.menu_i + (1 if down else -1)) % 3
+                self.menu_i = (self.menu_i + (1 if down else -1)) % 6
                 self.audio.play("select")
             elif confirm:
                 self.audio.play("confirm")
@@ -352,6 +449,16 @@ class CoreMixin:
                     self.set_state("modes")
                 elif self.menu_i == 1:
                     self.set_state("shop")
+                elif self.menu_i == 2:
+                    self.grimoire_tab = 0
+                    self.grimoire_i = 0
+                    self.grimoire_scroll = 0
+                    self.set_state("grimoire")
+                elif self.menu_i == 3:
+                    self.set_state("records")
+                elif self.menu_i == 4:
+                    self.settings_i = 0
+                    self.set_state("settings")
                 else:
                     self.quit()
         elif st == "modes":
@@ -374,6 +481,43 @@ class CoreMixin:
                 self.audio.play("select")
             elif confirm:
                 self.buy_meta(self.shop_i)
+            elif back:
+                self.set_state("title")
+        elif st == "grimoire":
+            if left or right:
+                self.grimoire_tab = 1 - self.grimoire_tab
+                self.grimoire_i = 0
+                self.grimoire_scroll = 0
+                self.audio.play("select")
+            elif up:
+                kind = "skills" if self.grimoire_tab == 0 else "supers"
+                entries = grimoire_entries(self.save, kind)
+                if entries:
+                    self.grimoire_i = (self.grimoire_i - 1) % len(entries)
+                    self.audio.play("select")
+            elif down:
+                kind = "skills" if self.grimoire_tab == 0 else "supers"
+                entries = grimoire_entries(self.save, kind)
+                if entries:
+                    self.grimoire_i = (self.grimoire_i + 1) % len(entries)
+                    self.audio.play("select")
+            elif confirm:
+                self.audio.play("confirm")
+            elif back:
+                self.set_state("title")
+        elif st == "records":
+            if back or confirm:
+                self.set_state("title")
+        elif st == "settings":
+            if up or down:
+                self.settings_i = (self.settings_i + (1 if down else -1)) % 5
+                self.audio.play("select")
+            elif left:
+                self.change_setting(self.settings_i, -1)
+            elif right:
+                self.change_setting(self.settings_i, 1)
+            elif confirm:
+                self.change_setting(self.settings_i, confirm=True)
             elif back:
                 self.set_state("title")
         elif st == "play":

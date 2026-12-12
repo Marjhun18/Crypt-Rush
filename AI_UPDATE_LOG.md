@@ -224,6 +224,12 @@ questions, or planning-only replies when no files changed.
 - Validation: compileall passed; dummy-driver smoke test (2s play) passed; touch coordinate logic verified for adaptive canvas.
 - Follow-up: rebuild Android APK and test on device for orientation, joystick feel, pause/resume, and frame time.
 
+### 2026-12-11 - Room 1 claim recorded on feature branch
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/CLAIM_STATUS.md` - recorded the Room 1 claim on branch `role1/room-claim` at 2026-12-11T15:12:47Z.
+- Validation: fetched `origin/main` and confirmed the worktree was clean with Room 1 OPEN before this claim. No feature code or tests changed.
+- Follow-up: publish the claim branch; then begin only after the shared lock is visible at `origin/role1/room-claim`.
+
 ## 2026-12-11 - Android APK handoff notes
 - Room/owner: Room 4 / Marjhun integration.
 - Changed: Added `ANDROID_APK_HANDOFF.md` with the successful debug APK details, historical startup crash/fix, build environment and command, current mobile issues, source-vs-APK freshness caveat, and next-session device QA checklist.
@@ -284,6 +290,7 @@ questions, or planning-only replies when no files changed.
 - Validation: `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 18 tests; `python -m unittest discover -s tests -v` passed all 18 tests; `python -m py_compile` passed for the modified Room 2 modules and test; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with 1 bolt and no exceptions; `git diff --check` passed.
 - Follow-up: HAILSTORM combat behavior remains blocked because Room 4 has not implemented or approved `Game.emit`/`on_fire`. No commit or push was performed.
 
+<<<<<<< HEAD
 ### 2026-12-12 - Add ARMORED ROUND twist
 - Room/owner: Room 3 / Patrick Paton-og.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py` adds a 40-second ARMORED ROUND twist, schedules it at 210 seconds in Standard, and includes it in Infinity's rotating twists; `ROLE3_ENEMIES_BOSSES_MODES.md` documents the behavior.
@@ -344,3 +351,26 @@ questions, or planning-only replies when no files changed.
 - Validation: compileall passed; dummy-driver smoke test (20 frames, full state flow splash→title→modes→play→pause→settings) passed; settings persist across runs; low_fx caps verified at 80/30.
 - Follow-up: Rebuild Android APK and test on device for orientation, joystick feel, pause/settings menus, volume controls, and frame time.
 
+### 2026-12-11 - Implement Room 1 Save System V2 migration
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/save.py` adds the V2 schema, legacy migration, validation, OS/app save-path resolution, `SaveData` legacy aliases, collection/unlock/run helpers, corrupt/unsupported-save handling, and atomic `.tmp`/`os.replace` writes; `game/shared.py` exposes compatibility `load_save`/`write_save` imports; `tests/test_role1_save.py` adds focused save tests; `ROLE1_META_PROGRESSION_MENUS.md` and `CRYPT_RUSH_CONTEXT.md` document the implemented API and format.
+- Validation: `python -m compileall -q game main.py crypt_rush.py tests` passed; `git diff --check` passed; `python -m unittest discover -s tests -v` passed 28 tests. A dummy-SDL Game initialization plus legacy-save migration smoke reached `splash` and preserved gold 125 and one Standard win.
+- Follow-up: save v2 is ready for Role 1 integration. Grimoire, records UI, settings UI, and future-screen migration remain intentionally unimplemented.
+
+### 2026-12-11 - Add Room 1 Grimoire collection screen
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `menu.py` adds the GRIMOIRE title entry, safe Role 2 skill/super collection state helpers, tabs, entry list, selected metadata panel, and Back navigation; `core.py` adds Grimoire state/input dispatch and mouse/touch title/tab/entry routing; `ui.py` dispatches Grimoire rendering; `tests/test_role1_grimoire.py` covers menu navigation, all 11 skills, HAILSTORM, states, missing collection data, persistence, mouse/touch, and headless drawing. Documentation was updated in `CRYPT_RUSH_CONTEXT.md`, the Role 1 brief, and this log.
+- Validation: `python -m compileall -q game main.py crypt_rush.py tests` passed; `git diff --check` passed; `python -m unittest discover -s tests -v` passed all 37 tests. Dummy-SDL Grimoire rendering and navigation checks passed; no manual gameplay/device verification was performed.
+- Follow-up: Room 2 must continue reporting `mark_skill_seen`, `mark_skill_maxed`, and `discover_super` through the existing save API when appropriate. No changes to skill combat mechanics or other Role 2/3/4 systems are included.
+
+### 2026-12-12 - Add Room 1 Records and Settings screens
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/menu.py` adds read-only records rendering and V2-backed settings controls/reset; `game/rooms/role1_onnillou_meta/save.py` validates non-finite volume data; `game/audio.py` applies persisted music and SFX volumes; `game/rooms/role4_marjhun_integration/core.py` adds screen navigation and mouse/touch input; `game/rooms/role4_marjhun_integration/ui.py` dispatches the new screens and gates shake/flash visuals; `tests/test_role1_records_settings.py` covers both screens and persistence. Updated the Role 1 brief and `CRYPT_RUSH_CONTEXT.md`.
+- Validation: `python -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 13 tests; `python -m unittest discover -s tests -v` passed all 50 tests; `python -m compileall -q game tests main.py crypt_rush.py` passed; `git diff --check` passed. Automated headless checks only; no manual gameplay or device verification.
+- Follow-up: Lifetime enemy-kill and boss totals are not currently persisted, so they are not shown. No other-role gameplay logic was changed.
+
+### 2026-12-12 - Restore centered main menu position
+- Room/owner: Room 1 / onnilloufernandez.
+- Changed: `game/rooms/role1_onnillou_meta/menu.py` restores the title-menu text and selection-arrow horizontal coordinates while preserving the six options and existing vertical layout; no navigation or gameplay behavior changed.
+- Validation: `python -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 13 tests; `python -m unittest discover -s tests -p test_role1_grimoire.py -v` passed 9 tests; `git diff --check` passed.
+- Follow-up: none.

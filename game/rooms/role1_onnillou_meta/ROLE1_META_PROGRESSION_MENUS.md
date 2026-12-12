@@ -36,6 +36,44 @@ You do NOT design in-run skill effects (Role 2) or enemies/bosses/modes rules (R
 - Helpers other roles call (keep the names stable): `save.load()`, `save.write(data)`, `save.record_run(data, mode, result)`, `save.mark_skill_seen(data, id)`, `save.mark_skill_maxed(data, id)`, `save.discover_super(data, id)`, `save.mark_enemy_seen(data, id)`, `save.is_unlocked(data, kind, id)`, `save.unlock(data, kind, id)`.
 - Test: corrupted file, wrong types, missing keys, v1 file, read-only folder (must not crash), power-loss simulation (`.tmp` leftover).
 
+**Implemented V2 API**
+- `game/rooms/role1_onnillou_meta/save.py` owns `migrate`, `load`, `write`,
+  `validate_save`, `record_run`, collection markers, unlock helpers, and
+  `is_unlocked`.
+- Shared compatibility imports remain in `game/shared.py` as `load_save`,
+  `write_save`, `DEFAULT_SAVE`, and `SAVE_VERSION`.
+- `SaveData` preserves the V2 structure while exposing legacy record aliases
+  (`best_time`, `best_kills`, `wins`, `fastest_win`) to existing gameplay code.
+
+**Implemented Grimoire**
+- The title menu opens a `grimoire` state with SKILLS and SUPERS tabs.
+- Ordinary skills come from Role 2's `SKILLS`; the super comes from `SUPERS`.
+- Skill states use existing V2 data: unlocked list, `skills_seen`,
+  `skills_maxed`, and missing data falls back safely to locked.
+- Super states use `supers_discovered` and `unlocked.supers`. The current Role 2
+  flow records a taken super through `discover_super`; it does not distinguish
+  a discovered super from an unlocked super, so the Grimoire renders it
+  UNLOCKED. Future Role 2/4 integration can populate unlock events separately.
+- Keyboard supports left/right for tabs and up/down for entries. Mouse and
+  touch support tab, entry, back, and title navigation within this screen.
+
+**Implemented Records and Settings**
+- The title menu opens `records` and `settings`; Escape/back, the on-screen
+  back target, mouse, and touch return to the title.
+- Records are read-only and use existing V2 save data: total runs, aggregate
+  victories, derived defeats, Standard best time/kills/fastest win, Infinity
+  best score/round, and current held gold. Run completion remains recorded by
+  the existing world finish path; the screen does not record runs. Lifetime
+  enemy-kill and boss totals are not currently available.
+- Settings use V2 `settings` fields `music_volume`, `sfx_volume`,
+  `screen_shake`, and `flash`. Keyboard arrows/Enter, mouse, and touch adjust
+  options; volume is applied immediately. Reset restores defaults while
+  retaining unknown setting keys and other save progress. Failed writes are
+  indicated on screen.
+- Automated coverage is in `tests/test_role1_records_settings.py`. Full
+  automated tests and compile checks passed; no manual gameplay verification
+  has been performed.
+
 ### 3.2 UI toolkit (`ui.py`)
 A tiny immediate-style toolkit used by ALL menus:
 - `Button(rect, label, on_press, enabled=True)`, `Label`, `ProgressPips`, `ListView(rows, row_h, scroll)`, `Panel`, `Toggle`, `Slider`.

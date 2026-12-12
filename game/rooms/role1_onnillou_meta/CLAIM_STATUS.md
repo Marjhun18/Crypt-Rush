@@ -1,9 +1,9 @@
 # Room 1 claim status
 
 - Room: Onnillou / Meta progression & menus
-- Status: OPEN
-- Owner: none
-- Branch: none
-- Claimed at (UTC): none
+- Status: CLAIMED
+- Owner: onnilloufernandez
+- Branch: role1/room-claim
+- Claimed at (UTC): 2026-12-11T15:12:47Z
 - Emergency assistant: Patrick Paton-og
 - Assistance scope: Infinity persistence fixes: per-mode run records plus enemy-seen and boss-defeated discovery tracking, on branch `assist/infinity-persistence-continuation` (2026-12-12 04:19:43 UTC); owner and status unchanged. Previous scope: Infinity mode selection in the title flow, including the locked-until-first-Standard-win state.

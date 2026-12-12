@@ -36,17 +36,6 @@ W, H, SCALE = 320, 180, 4          # internal 16-bit-ish resolution
 FPS = 60
 BOSS_TIME = 240.0                  # seconds until the Lich awakens
 MAX_ENEMIES = 150
-if os.environ.get("ANDROID_APP_PATH") or os.environ.get("ANDROID_ARGUMENT"):
-    # pygame 2.1.0 in python-for-android does not expose pygame.system.
-    # Use python-for-android's app-private writable directory instead.
-    _save_dir = (os.environ.get("ANDROID_PRIVATE") or
-                 os.environ.get("HOME") or os.getcwd())
-    os.makedirs(_save_dir, exist_ok=True)
-    SAVE_PATH = os.path.join(_save_dir, "crypt_rush_save.json")
-else:
-    # Keep the desktop save beside the project's launchers (not inside game/).
-    SAVE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                             "crypt_rush_save.json")
 
 BLACK = (16, 14, 28)
 WHITE = (244, 244, 240)
@@ -160,77 +149,40 @@ def draw_bar(dst, x, y, w, h, frac, color, back=DGRAY):
 
 
 # ----------------------------------------------------------------------------
-# Save data (atomic writes, tolerant loading)
+# Save data compatibility API (implementation owned by Role 1)
 # ----------------------------------------------------------------------------
-DEFAULT_SAVE = {"version": 2, "gold": 0, "best_time": 0.0, "best_kills": 0, "wins": 0, "runs": 0,
-                "fastest_win": 0.0, "meta": {},
-                "unlocked": {"skills": ["dmg", "rate"], "supers": [], "modes": ["standard"], "characters": ["wizard"]},
-                "collection": {"skills_seen": [], "skills_maxed": [], "supers_discovered": [],
-                               "enemies_seen": [], "bosses_defeated": []},
-                "records": {"standard": {"best_time": 0.0, "best_kills": 0, "wins": 0, "fastest_win": 0.0},
-                            "infinity": {"best_time": 0.0, "best_kills": 0, "best_score": 0, "best_round": 0}},
-                "settings": {"music_volume": 0.34, "sfx_volume": 1.0, "screen_shake": True, "flash": True}}
+from .rooms.role1_onnillou_meta.save import (
+    DEFAULT_SAVE,
+    SAVE_PATH,
+    SAVE_VERSION,
+    SaveData,
+    default_save,
+    discover_super,
+    is_unlocked,
+    load,
+    mark_enemy_seen,
+    mark_skill_maxed,
+    mark_skill_seen,
+    migrate,
+    record_run,
+    unlock,
+    validate_save,
+    write,
+)
 
 
-def migrate_save(raw):
-    """Merge old and partial saves into the current schema without losing fields."""
-    data = json.loads(json.dumps(DEFAULT_SAVE))
-    if not isinstance(raw, dict):
-        raw = {}
-    for key, default in DEFAULT_SAVE.items():
-        value = raw.get(key)
-        if key in ("collection", "records", "meta", "settings", "unlocked"):
-            continue
-        if isinstance(value, type(default)) or (isinstance(default, (int, float)) and isinstance(value, (int, float))):
-            data[key] = value
-    data.update({k: v for k, v in raw.items() if k not in DEFAULT_SAVE})
-    for key in ("meta", "settings"):
-        if isinstance(raw.get(key), dict):
-            data[key].update(raw[key])
-    if isinstance(raw.get("unlocked"), dict):
-        for key, values in raw["unlocked"].items():
-            if isinstance(values, list):
-                data["unlocked"][key] = list(dict.fromkeys(values))
-    for key in data["collection"]:
-        values = raw.get("collection", {}).get(key, []) if isinstance(raw.get("collection"), dict) else []
-        if isinstance(values, list):
-            data["collection"][key] = list(dict.fromkeys(v for v in values if isinstance(v, str)))
-    if isinstance(raw.get("unlocked"), list):
-        data["unlocked"] = list(dict.fromkeys(raw["unlocked"]))
-    if isinstance(raw.get("records"), dict):
-        for mode in ("standard", "infinity"):
-            if isinstance(raw["records"].get(mode), dict):
-                for key, default in data["records"][mode].items():
-                    value = raw["records"][mode].get(key)
-                    if isinstance(value, type(default)) or (isinstance(default, (int, float)) and isinstance(value, (int, float))):
-                        data["records"][mode][key] = value
-    standard = data["records"]["standard"]
-    for key, legacy in (("best_time", "best_time"), ("best_kills", "best_kills"),
-                        ("wins", "wins"), ("fastest_win", "fastest_win")):
-        standard[key] = max(standard.get(key, 0), data.get(legacy, 0)) if key != "fastest_win" else (min(v for v in (standard.get(key, 0), data.get(legacy, 0)) if v > 0) if standard.get(key, 0) or data.get(legacy, 0) else 0)
-        data[legacy] = standard[key]
-    data["version"] = 2
-    return data
+def load_save(path=None):
+    save_module = sys.modules.get("game.rooms.role1_onnillou_meta.save")
+    if save_module is not None:
+        save_module.SAVE_PATH = path or SAVE_PATH
+    return load(path or SAVE_PATH)
 
 
-def load_save():
-    try:
-        with open(SAVE_PATH) as f:
-            return migrate_save(json.load(f))
-    except (OSError, ValueError, TypeError, AttributeError):
-        pass
-    return migrate_save({})
-
-
-def write_save(data):
-    try:
-        data = migrate_save(data)
-        tmp = SAVE_PATH + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, SAVE_PATH)
-    except OSError:
-        pass
+def write_save(data, path=None):
+    save_module = sys.modules.get("game.rooms.role1_onnillou_meta.save")
+    if save_module is not None:
+        save_module.SAVE_PATH = path or SAVE_PATH
+    return write(data, path or SAVE_PATH)
 
 
 def record_run(data, mode, result):

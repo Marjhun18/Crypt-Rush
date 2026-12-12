@@ -12,8 +12,12 @@ from .content import (
     ready_supers,
 )
 
+GROUP_CLEAR_SKILLS = ("multi", "pierce", "blades", "nova")
+
 
 def _save_unlocked(save, skill_id):
+    if SKILLS.get(skill_id, {}).get("unlock", "default") == "default":
+        return True
     if save is None:
         return True
     is_unlocked = getattr(save, "is_unlocked", None)
@@ -62,7 +66,8 @@ def _card_for_offer(offer):
     return card
 
 
-def roll_offers(player, save=None, rng=random, n=3, force_weapon=False):
+def roll_offers(player, save=None, rng=random, n=3, force_weapon=False,
+                force_group_weapon=False):
     """Build level-up offers without changing the legacy card interface."""
     ready = ready_supers(player)
     available = [
@@ -82,7 +87,21 @@ def roll_offers(player, save=None, rng=random, n=3, force_weapon=False):
         })
 
     remaining = list(available)
-    if force_weapon:
+    if force_group_weapon:
+        group_weapons = [skill for skill in remaining
+                         if skill["key"] in GROUP_CLEAR_SKILLS]
+        if group_weapons:
+            weapon = rng.choice(group_weapons)
+            selected.append({
+                "id": weapon["key"],
+                "kind": "skill",
+                "level_from": player.upg.get(weapon["key"], 0),
+                "level_to": player.upg.get(weapon["key"], 0) + 1,
+            })
+            remaining.remove(weapon)
+    if force_weapon and not any(
+            offer["kind"] == "skill" and SKILLS[offer["id"]]["kind"] == "weapon"
+            for offer in selected):
         weapons = [
             skill for skill in remaining
             if SKILLS[skill["key"]]["kind"] == "weapon"
@@ -159,6 +178,10 @@ class SkillsMixin:
             random,
             3,
             force_weapon=getattr(self, "_weapon_pity_streak", 0) >= 3,
+            force_group_weapon=(self.p.level <= 4 and not any(
+                self.p.upg.get(skill_id, 0) > 0
+                for skill_id in GROUP_CLEAR_SKILLS
+            )),
         )
         return [_card_for_offer(offer) for offer in offers]
 

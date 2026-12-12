@@ -297,6 +297,24 @@ questions, or planning-only replies when no files changed.
 - Validation: `git diff --check` passed. Gameplay tests were not run.
 - Follow-up: Playtest fragment behavior and confirm the enemy cap during dense scenes.
 
+### 2026-12-12 - Record Room 2 early-upgrade assistance
+- Room/owner: Room 2 / benenor3nz; Patrick Paton-og assisting at Master's request.
+- Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` records assistance to improve early-run upgrade impact and group clearing. The Room 2 owner and CLAIMED status are unchanged.
+- Validation: fetched origin and confirmed Room 2 remains CLAIMED by benenor3nz. No tests run; no feature code changed.
+- Follow-up: Publish the assistance record before upgrade edits.
+
+### 2026-12-12 - Improve early group-clearing upgrades
+- Room/owner: Room 2 / benenor3nz; Patrick Paton-og assisting at Master's request.
+- Changed: `game/rooms/role2_justin_skills/skills.py` guarantees one group-clearing weapon in early offers until one is owned; `content.py` makes Multi Bolt add two projectiles at level 1 and one per later level; the Room 2 brief and `tests/test_role2_skills.py` document and cover the tuning.
+- Validation: `python -m unittest discover -s tests -v` passed all 19 tests; `python -m compileall -q game tests` passed; `git diff --check` passed. A human playtest was not run.
+- Follow-up: Play a fresh run and check how the guaranteed early group-weapon choice feels against the opening waves.
+
+### 2026-12-12 - Restore default skills in level-up offers
+- Room/owner: Room 2 / benenor3nz; Patrick Paton-og assisting at Master's request.
+- Changed: `game/rooms/role2_justin_skills/skills.py` treats skills marked `unlock: default` as available even when an older save's unlocked list contains only POWER BOLT and RAPID FIRE; `tests/test_role2_skills.py` covers default availability and continued filtering for a gated skill.
+- Validation: `python -m unittest discover -s tests -v` passed all 20 tests; `python -m compileall -q game tests` passed; `git diff --check` passed.
+- Follow-up: Verify available upgrade variety in a fresh game run.
+
 ### 2026-12-12 - Record emergency assistance for Infinity issues
 - Room/owner: Room 1 / Onnillou and Room 4 / Marjhun; Patrick Paton-og assisting at Master's request.
 - Changed: `game/rooms/role1_onnillou_meta/CLAIM_STATUS.md` records assistance for Infinity records and discovery persistence; `game/rooms/role4_marjhun_integration/CLAIM_STATUS.md` records assistance for the victory-screen continuation route. Both room owners and statuses are unchanged.

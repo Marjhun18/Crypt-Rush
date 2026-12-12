@@ -1,6 +1,7 @@
 ﻿import random
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from game.rooms.role2_justin_skills.content import (
     HEAL_CARD,
@@ -80,7 +81,7 @@ class SkillDataTests(unittest.TestCase):
         expected = {
             "dmg": ("dmg_mult", 1.25),
             "rate": ("interval", 0.83),
-            "multi": ("count", 2),
+            "multi": ("count", 3),
             "pierce": ("pierce", 1),
             "speed": ("speed", 110.0),
             "magnet": ("magnet", 34.0 * 1.45),
@@ -170,7 +171,7 @@ class SkillDataTests(unittest.TestCase):
         self.assertEqual(almost_ready(player), [("hailstorm", [("player_level", 7)])])
 
     def test_describe_returns_skill_and_super_text(self):
-        self.assertEqual(describe("multi", 0), ["FIRE +1 EXTRA BOLT", "EVERY SHOT"])
+        self.assertEqual(describe("multi", 0), ["LV 1: +2 EXTRA BOLTS", "NEXT: +1 EACH LEVEL"])
         self.assertEqual(describe("hailstorm", 0), ["EVERY 4TH VOLLEY", "FIRES A FULL RING"])
 
     def test_roll_offers_guarantees_ready_super_in_first_slot(self):
@@ -194,7 +195,17 @@ class SkillDataTests(unittest.TestCase):
         offers = roll_offers(player, save, rng=random.Random(1))
         ids = {offer["id"] for offer in offers}
         self.assertNotIn("multi", ids)
-        self.assertTrue(ids <= {"dmg", "rate", "heal"})
+        self.assertTrue(ids <= (set(SKILLS) - {"multi"}) | {"heal"})
+
+    def test_default_skills_ignore_incomplete_legacy_unlocked_list(self):
+        player = make_player()
+        save = FakeSave(["dmg", "rate"])
+        offers = roll_offers(player, save, rng=random.Random(4))
+        self.assertTrue(any(offer["id"] not in {"dmg", "rate", "heal"} for offer in offers))
+
+        with patch.dict(SKILLS["multi"], {"unlock": "gold:100"}):
+            gated = roll_offers(player, save, rng=random.Random(4))
+        self.assertNotIn("multi", {offer["id"] for offer in gated})
 
     def test_roll_offers_applies_weapon_pity_rule(self):
         player = make_player()
@@ -204,6 +215,24 @@ class SkillDataTests(unittest.TestCase):
             and SKILLS[offer["id"]]["kind"] == "weapon"
             for offer in offers
         ))
+
+    def test_early_offers_guarantee_a_group_clearing_weapon_until_owned(self):
+        for seed in range(20):
+            player = make_player()
+            offers = roll_offers(
+                player,
+                rng=random.Random(seed),
+                force_group_weapon=True,
+            )
+            self.assertTrue(any(
+                offer["kind"] == "skill" and offer["id"] in {"multi", "pierce", "blades", "nova"}
+                for offer in offers
+            ))
+
+        game = SimpleNamespace(p=make_player(), save=FakeSave(), _weapon_pity_streak=0)
+        game.roll_choices = SkillsMixin.roll_choices.__get__(game)
+        cards = game.roll_choices()
+        self.assertTrue(any(card["key"] in {"multi", "pierce", "blades", "nova"} for card in cards))
 
     def test_apply_offer_updates_skill_and_save_collection(self):
         player = make_player()
@@ -217,7 +246,7 @@ class SkillDataTests(unittest.TestCase):
         }
         apply_offer(game, offer)
         self.assertEqual(player.upg["multi"], 1)
-        self.assertEqual(player.count, 2)
+        self.assertEqual(player.count, 3)
         self.assertEqual(save.seen, ["multi"])
 
     def test_legacy_choice_keeps_current_skill_level(self):

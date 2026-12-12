@@ -74,6 +74,7 @@ Design batches of 3 to 4 at a time. Ideas: boomerang, fire trail, homing missile
 ## 5. Balance rules and guardrails
 - Baseline: the original 11 skills with the current numbers must keep the standard run winnable by the "sensible picks" bot in roughly 4:20 to 5:00 with lowest HP dipping below ~60 (see context file section 8).
 - Per-level power curve: levels 1 to 3 give the biggest felt jump; later levels are smaller percentages.
+- Early-group tuning: Multi Bolt level 1 adds two projectiles, later levels add one each; while the player is level 4 or lower and has no group weapon, level-up offers guarantee one of Multi Bolt, Piercing, Orbit Blades, or Shockwave.
 - Supers must not remove danger: boss fight should still take roughly 25 s or more with a typical build; do not let a single super one-shot the boss.
 - Performance: new projectile/effect counts must respect the caps (particles 500, texts 40). Pool or cap any new entity list.
 - Avoid stacking multiplicative skills without a cap (add `cap` field per stat if needed).

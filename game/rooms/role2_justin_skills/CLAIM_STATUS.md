@@ -10,3 +10,8 @@
 - Assistance branch: `assist/early-upgrade-mob-clear`
 - Assistance recorded at (UTC): 2026-12-12 05:06:28 UTC
 - Visibility: SHARED / PUBLISHED on origin/role2/room-claim
+- Additional emergency assistant: Codex AI / Room 4 (Master-assigned)
+- Additional assistance scope: Implement the approved new-skill and pickup expansion on a separate branch, including skill data/behaviors, visual/audio feedback, sparse ambient blue XP gems, and temporary pickup effects. Avoid Patrick's existing early-run level-up offer scope; preserve Room 2 owner benenor3nz and existing assistance record.
+- Additional assistance branch: `assist/room4-skill-expansion`
+- Additional assistance recorded at (UTC): 2026-12-12 16:08:14 UTC (local date 2026-12-13)
+

@@ -212,10 +212,10 @@ class CoreMixin:
                 self.on_key(pygame.K_RETURN)
             return
         if self.state == "modes":
-            top = H // 2 - 38
-            button_x, button_w, button_h = 36, W - 72, 36
+            top = H // 2 - 30
+            button_x, button_w, button_h = (W - 200) // 2, 200, 28
             for i in range(2):
-                y0 = top + i * 44
+                y0 = top + i * 36
                 if button_x <= x < button_x + button_w and y0 <= y < y0 + button_h:
                     self.mode_i = i
                     self.on_key(pygame.K_RETURN)

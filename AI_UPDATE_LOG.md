@@ -309,3 +309,9 @@ questions, or planning-only replies when no files changed.
 - Validation: `python -m unittest discover -s tests -v` passed all 20 tests; `python -m compileall -q game tests` passed; `git diff --check` passed. Gameplay/device playtesting was not run.
 - Follow-up: Play a Standard victory and continue into Infinity; confirm records and discovered IDs survive a process restart.
 
+### 2026-12-12 - Add Mire Wisp healer
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py` and `world.py` add a capped Ashen Depths healer with a visible 0.65-second radius warning that heals up to three nearby regular enemies; `game/art.py` adds its procedural sprite; the Room 3 brief documents the behavior.
+- Validation: `git diff --check` passed. Gameplay tests were not run.
+- Follow-up: Playtest the healing radius, target priority, and warning readability in a full Standard run.
+

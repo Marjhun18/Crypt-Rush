@@ -41,7 +41,7 @@ MODES = {
              "enemies": ["bat", "skel", "ooze", "bone_splinter", "shooter"]},
             {"id": 2, "name": "ASHEN DEPTHS", "starts_at_boss_index": 3,
              "bosses": ["ash_colossus", "mire_matron", "rift_stalker"],
-             "enemies": ["wraith", "crypt_hound", "ember_adept"]},
+             "enemies": ["wraith", "crypt_hound", "ember_adept", "mire_wisp"]},
         ],
         "next_boss_delay": 7.0,
         "enemy_phases": [

@@ -90,6 +90,7 @@ DEFAULT_SAVE = {
         "standard": {
             "best_time": 0.0,
             "best_kills": 0,
+            "best_score": 0,
             "wins": 0,
             "fastest_win": 0.0,
         },
@@ -258,6 +259,8 @@ def _normalize_v2(raw):
                 raw_standard.get("best_time"))
             normalized["records"]["standard"]["best_kills"] = _valid_nonnegative_int(
                 raw_standard.get("best_kills"))
+            normalized["records"]["standard"]["best_score"] = _valid_nonnegative_int(
+                raw_standard.get("best_score"))
             normalized["records"]["standard"]["wins"] = _valid_nonnegative_int(
                 raw_standard.get("wins"))
             normalized["records"]["standard"]["fastest_win"] = _valid_nonnegative_float(
@@ -423,20 +426,24 @@ def record_run(data, mode, result):
     records = data.setdefault("records", {})
     if mode == "infinity":
         infinity = records.setdefault("infinity", copy.deepcopy(DEFAULT_SAVE["records"]["infinity"]))
-        elapsed = _valid_nonnegative_float(result.get("time")) if isinstance(result, dict) else 0.0
-        kills = _valid_nonnegative_int(result.get("kills")) if isinstance(result, dict) else 0
-        score = _valid_nonnegative_int(result.get("score")) if isinstance(result, dict) else 0
-        round_number = _valid_nonnegative_int(result.get("round")) if isinstance(result, dict) else 0
+        result = result if isinstance(result, dict) else {}
+        elapsed = _valid_nonnegative_float(result.get("time", result.get("best_time")))
+        kills = _valid_nonnegative_int(result.get("kills", result.get("best_kills")))
+        score = _valid_nonnegative_int(result.get("score", result.get("best_score")))
+        round_number = _valid_nonnegative_int(result.get("round", result.get("best_round")))
         infinity["best_time"] = max(_valid_nonnegative_float(infinity.get("best_time")), elapsed)
         infinity["best_kills"] = max(_valid_nonnegative_int(infinity.get("best_kills")), kills)
         infinity["best_score"] = max(_valid_nonnegative_int(infinity.get("best_score")), score)
         infinity["best_round"] = max(_valid_nonnegative_int(infinity.get("best_round")), round_number)
     else:
         standard = records.setdefault("standard", copy.deepcopy(DEFAULT_SAVE["records"]["standard"]))
-        elapsed = _valid_nonnegative_float(result.get("time")) if isinstance(result, dict) else 0.0
-        kills = _valid_nonnegative_int(result.get("kills")) if isinstance(result, dict) else 0
+        result = result if isinstance(result, dict) else {}
+        elapsed = _valid_nonnegative_float(result.get("time", result.get("best_time")))
+        kills = _valid_nonnegative_int(result.get("kills", result.get("best_kills")))
         standard["best_time"] = max(_valid_nonnegative_float(standard.get("best_time")), elapsed)
         standard["best_kills"] = max(_valid_nonnegative_int(standard.get("best_kills")), kills)
+        score = _valid_nonnegative_int(result.get("score", result.get("best_score")))
+        standard["best_score"] = max(_valid_nonnegative_int(standard.get("best_score")), score)
         if isinstance(result, dict) and result.get("won") is True:
             standard["wins"] = _valid_nonnegative_int(standard.get("wins")) + 1
             fastest = _valid_nonnegative_float(standard.get("fastest_win"))

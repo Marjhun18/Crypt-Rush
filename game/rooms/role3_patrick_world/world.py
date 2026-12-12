@@ -528,12 +528,20 @@ class WorldMixin:
                           "best_score": score, "best_round": self.infinity_round}
         else:
             gold = self.kills // 4 + int(self.time / 6) + (100 if won else 0)
+            score = int(self.time) + self.kills + 250 * self.bosses_killed
             new_time = self.time > s["best_time"]
             new_kills = self.kills > s["best_kills"]
             fastest = self.time if won and (s["fastest_win"] <= 0 or self.time < s["fastest_win"]) else s["fastest_win"]
             run_record = {"best_time": max(s["best_time"], self.time),
                           "best_kills": max(s["best_kills"], self.kills),
                           "wins": s["wins"] + int(bool(won)), "fastest_win": fastest}
+        # record_run consumes per-run values; passing accumulated bests here
+        # silently left wins and Infinity scores at zero.
+        run_record.update(time=self.time, kills=self.kills, won=bool(won))
+        if infinity:
+            run_record.update(score=score, round=self.infinity_round)
+        else:
+            run_record["score"] = score
         new_time = run_record.get("best_time", 0) > old_record.get("best_time", 0)
         new_kills = run_record.get("best_kills", 0) > old_record.get("best_kills", 0)
         new_score = score > old_record.get("best_score", 0) if infinity else False

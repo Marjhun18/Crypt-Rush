@@ -229,6 +229,7 @@ class MetaMixin:
             ("TOTAL RUNS", str(runs)),
             ("VICTORIES", str(wins)),
             ("DEFEATS", str(defeats)),
+            ("STANDARD SCORE", display_count(standard.get("best_score", 0))),
             ("BEST TIME", display_time(standard.get("best_time", 0.0))),
             ("BEST KILLS", display_count(standard.get("best_kills", 0))),
             ("FASTEST WIN", display_time(standard.get("fastest_win", 0.0))
@@ -240,7 +241,7 @@ class MetaMixin:
         if runs == 0:
             draw_text(surf, "NO RUNS YET", W // 2, 36, CYAN, 1, "c")
         for i, (label, value) in enumerate(rows):
-            y = 48 + i * 12
+            y = 40 + i * 11
             draw_text(surf, label, W // 2 - 8, y, GRAY, 1, "r")
             draw_text(surf, value, W // 2 + 8, y, WHITE, 1)
         draw_text(surf, "ESC BACK", W // 2, H - 10, GRAY, 1, "c")

@@ -64,6 +64,7 @@ class RecordsSettingsTests(unittest.TestCase):
         g.save["runs"] = 5
         g.save["records"]["standard"].update({
             "wins": 2,
+            "best_score": 777,
             "best_time": 185.0,
             "best_kills": 74,
             "fastest_win": 160.0,
@@ -77,7 +78,9 @@ class RecordsSettingsTests(unittest.TestCase):
         with patch("game.rooms.role1_onnillou_meta.menu.draw_text") as draw:
             g.draw_records(g.canvas)
         rendered = [str(call.args[1]) for call in draw.call_args_list]
-        for value in ("5", "2", "3", "03:05", "74", "02:40", "920", "8", "33"):
+        self.assertIn("STANDARD SCORE", rendered)
+        self.assertIn("INFINITY SCORE", rendered)
+        for value in ("5", "2", "3", "777", "03:05", "74", "02:40", "920", "8", "33"):
             self.assertIn(value, rendered)
 
     def test_completed_run_records_persist_once_and_records_screen_is_read_only(self):
@@ -92,6 +95,7 @@ class RecordsSettingsTests(unittest.TestCase):
         self.assertEqual(g.save["best_kills"], 44)
         self.assertEqual(g.save["best_time"], 125.0)
         self.assertEqual(g.save["fastest_win"], 125.0)
+        self.assertEqual(g.save["records"]["standard"]["best_score"], 169)
 
         g.set_state("records")
         g.draw_records(g.canvas)

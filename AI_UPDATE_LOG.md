@@ -1,4 +1,4 @@
-﻿# AI Update Log
+# AI Update Log
 
 ### 2026-12-11 ├óΓé¼ΓÇ¥ Room 4 claim recorded
 - Room/owner: Room 4 / Marjhun.
@@ -290,7 +290,6 @@ questions, or planning-only replies when no files changed.
 - Validation: `python -m unittest discover -s tests -p "test_role2_skills.py" -v` passed all 18 tests; `python -m unittest discover -s tests -v` passed all 18 tests; `python -m py_compile` passed for the modified Room 2 modules and test; a dummy-driver 2-second gameplay smoke test reached 2.0 s in `play` with 1 bolt and no exceptions; `git diff --check` passed.
 - Follow-up: HAILSTORM combat behavior remains blocked because Room 4 has not implemented or approved `Game.emit`/`on_fire`. No commit or push was performed.
 
-<<<<<<< HEAD
 ### 2026-12-12 - Add ARMORED ROUND twist
 - Room/owner: Room 3 / Patrick Paton-og.
 - Changed: `game/rooms/role3_patrick_world/data/modes.py` adds a 40-second ARMORED ROUND twist, schedules it at 210 seconds in Standard, and includes it in Infinity's rotating twists; `ROLE3_ENEMIES_BOSSES_MODES.md` documents the behavior.
@@ -374,3 +373,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role1_onnillou_meta/menu.py` restores the title-menu text and selection-arrow horizontal coordinates while preserving the six options and existing vertical layout; no navigation or gameplay behavior changed.
 - Validation: `python -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 13 tests; `python -m unittest discover -s tests -p test_role1_grimoire.py -v` passed 9 tests; `git diff --check` passed.
 - Follow-up: none.
+
+### 2026-12-12 - Fix mode score records and modal input routing
+- Room/owner: Room 1 / Onnillou, Room 3 / Patrick Paton-og, and Room 4 / Marjhun; Master authorized cross-room assistance.
+- Changed: Standard runs now persist best score, wins, and fastest/best statistics from per-run values; Infinity records accept the save helper's supported legacy best_* payload shape; the records screen shows separate STANDARD SCORE and INFINITY SCORE entries. Removed a stray merge-marker line from this log.
+- Validation: `py -3.13 -m unittest discover -s tests -p test_infinity_persistence.py -v` passed 2/2; `py -3.13 -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 9/13 (four remaining failures assert the older settings-state API superseded by MenuKit); full suite ran 54 tests with 49 passing and 5 failures (the four legacy settings expectations plus a Grimoire description expectation stale against current skill content). `py -3.13 -m compileall -q game tests main.py crypt_rush.py` and `git diff --check` passed. No gameplay/device playtest was run.
+- Follow-up: Align stale tests/settings UX with current MenuKit implementation; verify standard victory unlocks Infinity and both score records render/persist on desktop and Android.

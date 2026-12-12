@@ -534,6 +534,7 @@ class WorldMixin:
             fastest = self.time if won and (s["fastest_win"] <= 0 or self.time < s["fastest_win"]) else s["fastest_win"]
             run_record = {"best_time": max(s["best_time"], self.time),
                           "best_kills": max(s["best_kills"], self.kills),
+                          "best_score": max(old_record.get("best_score", 0), score),
                           "wins": s["wins"] + int(bool(won)), "fastest_win": fastest}
         # record_run consumes per-run values; passing accumulated bests here
         # silently left wins and Infinity scores at zero.

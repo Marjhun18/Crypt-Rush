@@ -379,3 +379,9 @@ questions, or planning-only replies when no files changed.
 - Changed: Standard runs now persist best score, wins, and fastest/best statistics from per-run values; Infinity records accept the save helper's supported legacy best_* payload shape; the records screen shows separate STANDARD SCORE and INFINITY SCORE entries. Removed a stray merge-marker line from this log.
 - Validation: `py -3.13 -m unittest discover -s tests -p test_infinity_persistence.py -v` passed 2/2; `py -3.13 -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 9/13 (four remaining failures assert the older settings-state API superseded by MenuKit); full suite ran 54 tests with 49 passing and 5 failures (the four legacy settings expectations plus a Grimoire description expectation stale against current skill content). `py -3.13 -m compileall -q game tests main.py crypt_rush.py` and `git diff --check` passed. No gameplay/device playtest was run.
 - Follow-up: Align stale tests/settings UX with current MenuKit implementation; verify standard victory unlocks Infinity and both score records render/persist on desktop and Android.
+
+### 2026-12-12 - Preserve Standard score with legacy record helper
+- Room/owner: Room 3 / Patrick Paton-og; Master authorized cross-room assistance.
+- Changed: `game/rooms/role3_patrick_world/world.py` now includes `best_score` in the Standard record payload so both the repository's legacy `shared.record_run` and the current Room 1 save helper persist it.
+- Validation: `py -3.13 -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 9/13; the four remaining failures are assertions for the older Settings state/input API replaced by MenuKit. `py -3.13 -m compileall -q game tests main.py crypt_rush.py` and `git diff --check` passed. No device/gameplay test was run.
+- Follow-up: Verify Standard score persistence against a clean checkout of the published build.

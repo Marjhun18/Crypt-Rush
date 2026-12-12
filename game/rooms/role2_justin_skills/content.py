@@ -45,10 +45,11 @@ SKILLS = {
         "kind": "weapon",
         "tags": ["projectile"],
         "max_level": 4,
-        "desc": ["FIRE +1 EXTRA BOLT", "EVERY SHOT"],
-        "levels": _levels(4, [
-            {"stat": "count", "op": "add", "value": 1},
-        ]),
+        "desc": ["LV 1: +2 EXTRA BOLTS", "NEXT: +1 EACH LEVEL"],
+        "levels": [
+            [{"stat": "count", "op": "add", "value": 2}],
+            *[[{"stat": "count", "op": "add", "value": 1}] for _ in range(3)],
+        ],
         "hooks": [],
         "unlock": "default",
         "col": CYAN,

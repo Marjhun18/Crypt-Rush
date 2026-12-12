@@ -303,3 +303,9 @@ questions, or planning-only replies when no files changed.
 - Validation: fetched origin and confirmed Room 2 remains CLAIMED by benenor3nz. No tests run; no feature code changed.
 - Follow-up: Publish the assistance record before upgrade edits.
 
+### 2026-12-12 - Improve early group-clearing upgrades
+- Room/owner: Room 2 / benenor3nz; Patrick Paton-og assisting at Master's request.
+- Changed: `game/rooms/role2_justin_skills/skills.py` guarantees one group-clearing weapon in early offers until one is owned; `content.py` makes Multi Bolt add two projectiles at level 1 and one per later level; the Room 2 brief and `tests/test_role2_skills.py` document and cover the tuning.
+- Validation: `python -m unittest discover -s tests -v` passed all 19 tests; `python -m compileall -q game tests` passed; `git diff --check` passed. A human playtest was not run.
+- Follow-up: Play a fresh run and check how the guaranteed early group-weapon choice feels against the opening waves.
+

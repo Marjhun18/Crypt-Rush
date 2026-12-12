@@ -376,7 +376,7 @@ class WorldMixin:
         self.audio.play("kill")
         col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN,
                "shooter": ORANGE, "bone_splinter": BROWN, "bone_fragment": WHITE,
-               "boss": PINK, "wraith": CYAN,
+               "mire_wisp": GREEN, "boss": PINK, "wraith": CYAN,
                "crypt_hound": BROWN, "ember_adept": ORANGE}.get(e.kind, WHITE)
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
         self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
@@ -571,6 +571,8 @@ class WorldMixin:
                 self.boss_ai(e, dt, ux, uy, d, speed_mul)
             elif e.ai == "charger":
                 self.update_charger(e, dt, ux, uy, speed_mul)
+            elif e.ai == "healer":
+                self.update_healer(e, dt, ux, uy, speed_mul, d)
             else:
                 ENEMY_AI[e.ai](e, dt, ux, uy, speed_mul, d)
                 if e.ai == "keep_distance":
@@ -582,6 +584,40 @@ class WorldMixin:
             e.ky *= decay
             if d < e.r + 4:
                 self.hurt_player(e.dmg, ux, uy)
+
+    def update_healer(self, e, dt, ux, uy, speed_mul, distance):
+        params = e.ai_params
+        if e.telegraph_timer > 0:
+            e.telegraph_timer = max(0.0, e.telegraph_timer - dt)
+            if e.telegraph_timer == 0:
+                self.heal_nearby_enemies(e, params)
+            return
+        _move_keep_distance(e, dt, ux, uy, speed_mul, distance)
+        if distance > 330:
+            e.x, e.y = self.ring_pos(200)
+        e.fire_timer -= dt
+        if e.fire_timer <= 0:
+            e.fire_timer = max(0.0, params["heal_every"] - params["telegraph"])
+            e.telegraph_timer = params["telegraph"]
+            e.telegraph_shape = "ring"
+            e.telegraph_range = params["heal_radius"]
+
+    def heal_nearby_enemies(self, healer, params):
+        radius = params["heal_radius"]
+        targets = [enemy for enemy in self.enemies
+                   if enemy is not healer and not enemy.dead and enemy.kind != "boss"
+                   and enemy.hp < enemy.maxhp
+                   and math.hypot(enemy.x - healer.x, enemy.y - healer.y) <= radius]
+        targets.sort(key=lambda enemy: enemy.hp / enemy.maxhp)
+        for enemy in targets[:params["max_targets"]]:
+            healed = min(params["heal_amount"], enemy.maxhp - enemy.hp)
+            if healed < 1:
+                continue
+            enemy.hp += healed
+            enemy.flash = 0.08
+            self.float_text(enemy.x, enemy.y - enemy.r - 2,
+                            "+%d" % int(round(healed)), GREEN)
+            self.burst(enemy.x, enemy.y, GREEN, 3, 24, 0.25)
 
     def update_shooter(self, e, dt, ux, uy):
         params = e.ai_params

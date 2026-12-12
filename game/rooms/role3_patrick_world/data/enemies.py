@@ -107,6 +107,20 @@ ENEMIES = {
                   "weight": {"curve": "constant", "value": 0.3}, "max_alive": 10},
         "first_seen_banner": "EMBER ADEPTS!",
     },
+    "mire_wisp": {
+        "id": "mire_wisp", "name": "MIRE WISP", "sprite": "mire_wisp",
+        "hp": 28, "speed": 24, "contact_dmg": 7, "xp": 5, "radius": 6,
+        "ai": "healer",
+        "ai_params": {
+            "range": 96, "initial_fire_delay": 1.8, "heal_every": 2.8,
+            "telegraph": 0.65, "heal_radius": 54, "heal_amount": 10,
+            "max_targets": 3,
+        },
+        "tags": ["support", "magic"],
+        "spawn": {"world": 2, "from_time": 0,
+                  "weight": {"curve": "constant", "value": 0.18}, "max_alive": 4},
+        "first_seen_banner": "MIRE WISPS CHANNEL!",
+    },
     "boss": {
         "id": "boss", "name": "THE LICH", "sprite": "boss",
         "hp": 15000, "speed": 28, "contact_dmg": 22, "xp": 80, "radius": 14,

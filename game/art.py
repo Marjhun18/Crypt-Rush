@@ -53,6 +53,12 @@ EMBER_ADEPT = [
     "..krrrkk..", "..kkBkk...", ".kk.B.kk..", "...k...k..",
 ]
 
+MIRE_WISP = [
+    "....kkkk....", "..kkGGGGkk..", ".kGGGggGGGk.",
+    "kGGGgwwgGGGk", "kGGGggggGGGk", ".kGGGGGGGGk.",
+    "..kkGGGGkk..", ".kGk....kGk.", "kkk......kkk",
+]
+
 ASH_COLOSSUS = [
     "......kkkk......", "....kkBBBBkk....", "...kBBBBBBBBk...",
     "..kBBByyyBBBk...", ".kBBBByyyBBBBk..", ".kBBBBBBBBBBBk..",
@@ -101,6 +107,7 @@ class Art:
             "crypt_hound": [make_sprite(CRYPT_HOUND), make_sprite(CRYPT_HOUND)],
             "bone_splinter": [make_sprite(BONE_SPLITTER), make_sprite(BONE_SPLITTER)],
             "bone_fragment": [make_sprite(BONE_FRAGMENT), make_sprite(BONE_FRAGMENT)],
+            "mire_wisp": [make_sprite(MIRE_WISP), make_sprite(MIRE_WISP)],
             "ember_adept": [make_sprite(EMBER_ADEPT), make_sprite(EMBER_ADEPT)],
         }
         ooze = make_sprite(OOZE)

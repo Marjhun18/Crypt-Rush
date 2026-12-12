@@ -18,6 +18,14 @@ TWISTS = {
         "spawn_rate_mul": 2.0,
         "enemy_hp_mul": 0.5,
     },
+    "armored_round": {
+        "id": "armored_round",
+        "name": "ARMORED ROUND",
+        "banner": "ENEMIES FORTIFIED!",
+        "banner_color": "purple",
+        "duration": 40,
+        "enemy_hp_mul": 1.6,
+    },
 }
 
 MODES = {
@@ -30,7 +38,7 @@ MODES = {
                           "ash_colossus", "mire_matron", "rift_stalker"],
         "worlds": [
             {"id": 1, "name": "THE CRYPT", "bosses": ["lich", "bone_warden", "crypt_matriarch"],
-             "enemies": ["bat", "skel", "ooze", "shooter"]},
+             "enemies": ["bat", "skel", "ooze", "bone_splinter", "shooter"]},
             {"id": 2, "name": "ASHEN DEPTHS", "starts_at_boss_index": 3,
              "bosses": ["ash_colossus", "mire_matron", "rift_stalker"],
              "enemies": ["wraith", "crypt_hound", "ember_adept"]},
@@ -92,6 +100,10 @@ MODES = {
                 "banner": "THEY SURROUND YOU!", "banner_color": "red",
             },
             {
+                "id": "armored_round_210", "t": 210, "type": "twist",
+                "twist": "armored_round",
+            },
+            {
                 "id": "lich_240", "t": 240, "type": "boss",
                 "boss": "boss", "boss_id": "lich", "spawn_radius": 150,
                 "banner": "THE LICH AWAKENS", "banner_color": "purple", "banner_duration": 3.2,
@@ -106,7 +118,7 @@ MODES = {
         "round_seconds": 60,
         "boss_every": 5,
         "twist_every": 3,
-        "twists": ["fast_round", "swarm"],
+        "twists": ["fast_round", "swarm", "armored_round"],
         "spawn_rate_cap": 3.5,
         "speed_mul_cap": 1.4,
         "hp_mul_cap": 6.0,

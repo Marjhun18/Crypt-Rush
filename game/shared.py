@@ -170,6 +170,9 @@ from .rooms.role1_onnillou_meta.save import (
     write,
 )
 
+# Compatibility alias used by the shared save API and legacy callers.
+migrate_save = migrate
+
 
 def load_save(path=None):
     save_module = sys.modules.get("game.rooms.role1_onnillou_meta.save")
@@ -183,25 +186,6 @@ def write_save(data, path=None):
     if save_module is not None:
         save_module.SAVE_PATH = path or SAVE_PATH
     return write(data, path or SAVE_PATH)
-
-
-def record_run(data, mode, result):
-    normalized = migrate_save(data)
-    data.clear()
-    data.update(normalized)
-    data["runs"] += 1
-    record = data["records"].setdefault(mode, {})
-    for key in ("best_time", "best_kills", "wins", "fastest_win", "best_score", "best_round"):
-        if key in result:
-            value = result[key]
-            if key == "fastest_win":
-                record[key] = min((v for v in (record.get(key, 0), value) if v > 0), default=0)
-            else:
-                record[key] = max(record.get(key, 0), value)
-    if mode == "standard":
-        for key in ("best_time", "best_kills", "wins", "fastest_win"):
-            data[key] = record.get(key, 0)
-    return data
 
 
 def _mark_collection(data, category, item_id):

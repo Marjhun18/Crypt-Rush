@@ -409,3 +409,10 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role2_justin_skills/content.py` removes an accidental literal `\\n` at EOF so the module remains valid Python.
 - Validation: `py -3.13 -m compileall -q game` passed; full test suite passed 56/56.
 - Follow-up: none.
+
+### 2026-12-13 - Integrate verified Room 4 assist and repair startup compatibility
+- Owner/assist: Master (Room 4) authorized the Room 2 assistance and requested integration to main. Room 2 owner remains unchanged.
+- Changed: fast-forwarded `assist/room4-skill-expansion` onto main, which includes the skill-catalog EOF syntax repair. `game/shared.py` now exposes the legacy `migrate_save` alias and delegates record persistence to the canonical Room 1 save implementation rather than a stale duplicate wrapper.
+- Branch audit: `origin/role1/room-claim` is already merged into main and has no unique commits; retained because it is the active Room 1 claim branch. The Room 4 assist branch is eligible for removal after successful publication. No other remote branches were present after fetch/prune.
+- Validation: `py -3.13 -m compileall -q game tests main.py crypt_rush.py` passed; full test suite passed 56/56; `git diff --check` passed. No Android build or device test was run.
+- Follow-up: verify normal desktop launch from the updated main checkout.

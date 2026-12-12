@@ -302,7 +302,11 @@ class UIMixin:
             draw_text(surf, a, W // 2 - 8, y, GRAY, 1, "r")
             draw_text(surf, b, W // 2 + 8, y, YELLOW if "GOLD" in a else WHITE, 1)
         if self.state_t > 0.8 and int(self.anim * 2) % 2 == 0:
-            draw_text(surf, "ENTER - TRY AGAIN     ESC - MENU", W // 2, H - 22, WHITE, 1, "c")
+            if r["won"] and r.get("mode") == "standard":
+                draw_text(surf, "C - CONTINUE INFINITY", W // 2, H - 32, CYAN, 1, "c")
+                draw_text(surf, "ENTER - AGAIN     ESC - MENU", W // 2, H - 18, WHITE, 1, "c")
+            else:
+                draw_text(surf, "ENTER - TRY AGAIN     ESC - MENU", W // 2, H - 22, WHITE, 1, "c")
 
     def draw_splash(self, surf):
         surf.fill(BLACK)

@@ -6,4 +6,4 @@
 - Branch: none
 - Claimed at (UTC): none
 - Emergency assistant: Patrick Paton-og
-- Assistance scope: Infinity mode selection in the title flow, including the locked-until-first-Standard-win state; owner and status unchanged.
+- Assistance scope: Infinity persistence fixes: per-mode run records plus enemy-seen and boss-defeated discovery tracking, on branch `assist/infinity-persistence-continuation` (2026-12-12 04:19:43 UTC); owner and status unchanged. Previous scope: Infinity mode selection in the title flow, including the locked-until-first-Standard-win state.

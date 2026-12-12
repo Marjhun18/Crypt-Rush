@@ -150,20 +150,21 @@ class Slider:
 
     def draw(self, surf, text, focused):
         r, t, v = self.rect, self.track, self.get()
+        accent = CYAN if focused else GRAY
         text(surf, self.label, r.x, r.y, WHITE if focused else GRAY, 1)
         text(surf, "%d%%" % int(round(v * 100)), r.right, r.y, YELLOW, 1, "r")
         pygame.draw.rect(surf, BLACK, t.inflate(2, 2))
-        pygame.draw.rect(surf, DGRAY, t)
+        pygame.draw.rect(surf, (82, 76, 126) if focused else DGRAY, t)
         fw = int(t.w * v)
         if fw > 0:
-            pygame.draw.rect(surf, CYAN, (t.x, t.y, fw, t.h))
+            pygame.draw.rect(surf, accent, (t.x, t.y, fw, t.h))
             pygame.draw.rect(surf, WHITE, (t.x, t.y, fw, 1))
         kx = max(t.x + 2, min(t.right - 3, t.x + fw))
         knob = pygame.Rect(kx - 3, t.centery - 6, 6, 12)
         pygame.draw.rect(surf, BLACK, knob.inflate(2, 2))
         pygame.draw.rect(surf, WHITE if (focused or self.dragging) else (200, 200, 215), knob)
-        if focused:
-            pygame.draw.rect(surf, WHITE, r.inflate(10, 4), 1)
+        if focused or self.dragging:
+            pygame.draw.rect(surf, accent, knob.inflate(4, 4), 1)
 
 
 # ----------------------------------------------------------------------------

@@ -56,7 +56,7 @@ class ExpansionMixin:
         self.error404_active = 0.0
         self.error404_resolve = False
         self.error404_timer = 70.0
-        self.ambient_gem_cd = random.uniform(50.0, 66.0)
+        self.ambient_gem_cd = random.uniform(18.0, 25.0)
         self.ambient_pickup_cd = random.uniform(66.0, 88.0)
         self.world_pickups = []
         self.pickup_buffs = {}
@@ -66,6 +66,10 @@ class ExpansionMixin:
         self.ward_cd = 0.0
         self.laststand_cd = 0.0
         self.siphon_cd = 0.0
+        # Seed a small, visible field of XP crystals immediately; further
+        # crystals replenish slowly around the player's changing route.
+        for _ in range(6):
+            self._spawn_field_gem()
         return result
 
     def roll_choices(self):
@@ -197,6 +201,9 @@ class ExpansionMixin:
         self.arc_fx = [fx for fx in self.arc_fx if fx["t"] > 0]
         for fx in self.eye_fx:
             fx["t"] -= dt
+            if fx.get("kind") == "shot":
+                fx["x"] += fx["vx"] * dt
+                fx["y"] += fx["vy"] * dt
         self.eye_fx = [fx for fx in self.eye_fx if fx["t"] > 0]
         if self.meteor_mark:
             self.meteor_mark["t"] -= dt
@@ -296,14 +303,24 @@ class ExpansionMixin:
     def _cast_eye(self, level):
         branch = self.skill_evolutions.get("eye")
         if not branch:
-            self.expansion_clock["eye"] = max(0.5, 1.65 - level * 0.09)
-            target = self.nearest_enemy(185)
-            if target:
-                angle = math.atan2(target.y - self.p.y, target.x - self.p.x)
-                self.bolts.append(Bolt(self.p.x, self.p.y, math.cos(angle) * 190,
-                                       math.sin(angle) * 190,
-                                       (8 + level * 1.7) * self.p.dmg_mult,
-                                       0, False))
+            self.expansion_clock["eye"] = max(0.82, 2.0 - level * 0.14)
+            targets = sorted((enemy for enemy in self.enemies if not enemy.dead),
+                             key=lambda enemy: (enemy.x - self.p.x) ** 2 + (enemy.y - self.p.y) ** 2)
+            targets = [enemy for enemy in targets
+                       if (enemy.x - self.p.x) ** 2 + (enemy.y - self.p.y) ** 2 <= 270 ** 2]
+            if targets:
+                shot_count = min(level, 8)
+                for i in range(shot_count):
+                    target = targets[i % len(targets)]
+                    angle = math.atan2(target.y - self.p.y, target.x - self.p.x)
+                    if len(targets) == 1 and shot_count > 1:
+                        angle += (i - (shot_count - 1) / 2.0) * 0.035
+                    vx, vy = math.cos(angle) * 270, math.sin(angle) * 270
+                    self.bolts.append(Bolt(self.p.x, self.p.y, vx, vy,
+                                           (9 + level * 1.4) * self.p.dmg_mult,
+                                           0, False))
+                    self.eye_fx.append({"kind": "shot", "x": self.p.x, "y": self.p.y,
+                                        "vx": vx, "vy": vy, "t": 0.78})
                 self.audio.play("eye_shot")
             return
         if branch == "red":
@@ -352,13 +369,9 @@ class ExpansionMixin:
         self.ambient_gem_cd -= dt
         field_gems = sum(g.kind == "field_xp" for g in self.gems)
         if self.ambient_gem_cd <= 0:
-            self.ambient_gem_cd = random.uniform(50.0, 70.0)
-            if field_gems < 4:
-                angle = random.uniform(0, math.tau)
-                radius = random.uniform(100, 185)
-                x = self.p.x + math.cos(angle) * radius
-                y = self.p.y + math.sin(angle) * radius
-                self.gems.append(Gem(x, y, 2, "field_xp"))
+            self.ambient_gem_cd = random.uniform(18.0, 25.0)
+            if field_gems < 8:
+                self._spawn_field_gem()
 
         self.ambient_pickup_cd -= dt
         if self.ambient_pickup_cd <= 0:
@@ -371,6 +384,18 @@ class ExpansionMixin:
                     "x": self.p.x + math.cos(angle) * radius,
                     "y": self.p.y + math.sin(angle) * radius,
                     "life": 42.0, "phase": random.random() * math.tau})
+
+    def _spawn_field_gem(self):
+        # The camera stays centered on the player, so scatter these across the
+        # visible playfield rather than mostly off-screen at a fixed radius.
+        half_w, half_h = W * 0.46, H * 0.40
+        x, y = self.p.x, self.p.y
+        for _ in range(12):
+            x = self.p.x + random.uniform(-half_w, half_w)
+            y = self.p.y + random.uniform(-half_h, half_h)
+            if (x - self.p.x) ** 2 + (y - self.p.y) ** 2 >= 36 ** 2:
+                break
+        self.gems.append(Gem(x, y, 1, "field_xp"))
 
     def _update_pickups(self, dt):
         remain = []
@@ -446,20 +471,22 @@ class ExpansionMixin:
             pygame.draw.polygon(surf, (72, 145, 255), ((x, y - 4), (x + 2, y), (x, y + 4), (x - 2, y)))
             if 0 <= x < W and 0 <= y - 3 < H:
                 surf.set_at((x, y - 3), (210, 245, 255))
-        # Orbiting eyes remain visible between attacks; evolution compresses
-        # the orbit into one larger, branch-colored watcher.
+        # Eyes stay anchored to the player instead of circling around them.
         eye_level = self.p.upg.get("eye", 0)
         if eye_level:
             branch = self.skill_evolutions.get("eye")
-            orbit_count = 1 if branch else min(8, eye_level)
+            eye_count = 1 if branch else min(8, eye_level)
             branch_color = {"red": (255, 72, 72), "purple": (195, 100, 255),
                             "amber": (255, 195, 62)}.get(branch, (190, 120, 255))
-            orbit_radius = 19 if branch else 14 + min(eye_level, 4)
-            eye_size = 4 if branch else 2
-            for i in range(orbit_count):
-                angle = self.anim * (0.8 if branch else 1.25) + math.tau * i / orbit_count
-                ex = int(self.p.x - cx + math.cos(angle) * orbit_radius)
-                ey = int(self.p.y - cy + math.sin(angle) * orbit_radius * 0.72)
+            eye_size = 5 if branch else 3
+            px, py = int(self.p.x - cx), int(self.p.y - cy)
+            for i in range(eye_count):
+                if eye_count == 1:
+                    ex, ey = px, py - 17
+                else:
+                    angle = math.pi + math.pi * i / (eye_count - 1)
+                    ex = int(px + math.cos(angle) * 17)
+                    ey = int(py + math.sin(angle) * 15 - 2)
                 pygame.draw.circle(surf, BLACK, (ex, ey), eye_size + 2)
                 pygame.draw.circle(surf, branch_color, (ex, ey), eye_size + 1)
                 pygame.draw.circle(surf, WHITE, (ex, ey), max(1, eye_size - 1))
@@ -507,7 +534,12 @@ class ExpansionMixin:
                 pygame.draw.lines(surf, (25, 65, 125), False, pts, 3)
                 pygame.draw.lines(surf, CYAN, False, pts, 1)
         for fx in self.eye_fx:
-            if fx["kind"] == "laser":
+            if fx["kind"] == "shot":
+                x, y = int(fx["x"] - cx), int(fx["y"] - cy)
+                pygame.draw.circle(surf, (90, 30, 150), (x, y), 4)
+                pygame.draw.circle(surf, (225, 160, 255), (x, y), 2)
+                pygame.draw.circle(surf, WHITE, (x, y), 1)
+            elif fx["kind"] == "laser":
                 a = (int(fx["a"][0] - cx), int(fx["a"][1] - cy))
                 b = (int(fx["b"][0] - cx), int(fx["b"][1] - cy))
                 pygame.draw.line(surf, (100, 8, 18), a, b, 5)

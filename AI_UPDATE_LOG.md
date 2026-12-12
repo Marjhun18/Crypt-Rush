@@ -416,3 +416,9 @@ questions, or planning-only replies when no files changed.
 - Branch audit: `origin/role1/room-claim` is already merged into main and has no unique commits; retained because it is the active Room 1 claim branch. The Room 4 assist branch is eligible for removal after successful publication. No other remote branches were present after fetch/prune.
 - Validation: `py -3.13 -m compileall -q game tests main.py crypt_rush.py` passed; full test suite passed 56/56; `git diff --check` passed. No Android build or device test was run.
 - Follow-up: verify normal desktop launch from the updated main checkout.
+
+### 2026-12-13 - Fix field XP gems, volume slider focus, and Watcher Eye attacks
+- Room/owner: Room 4 / Marjhun; Master-authorized Room 2 assistance, with Room 2 owner unchanged.
+- Changed: `game/rooms/role2_justin_skills/expansion.py` now seeds six blue field XP gems in visible playfield positions and replenishes the sparse pool there, makes base Watcher Eyes sit above the player's head instead of orbiting, and gives them visible projectiles that target nearby enemies. `game/pause_menu.py` removes the large settings-slider selection rectangle and gives hovered/focused volume sliders a clear accent highlight. `tests/test_expansion_field_and_eye.py` covers visible gem placement and Eye projectile firing.
+- Validation: full `py -3.14 -m unittest discover -s tests -v` passed 58/58; headless game smoke test confirmed initial gems, Eye bolt/shot visuals, and Eye drawing; `py -3.14 -m compileall -q game` and `git diff --check` passed. No Android/device playtest was performed.
+- Follow-up: verify pickup visibility and slider hover appearance on the installed phone build.

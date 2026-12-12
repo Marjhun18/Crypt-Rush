@@ -291,10 +291,16 @@ class SkillsMixin:
             pt[2] *= 1 - 3 * dt
             pt[3] *= 1 - 3 * dt
             pt[4] -= dt
+        # Cap particles for performance
+        if len(self.parts) > getattr(self, 'max_parts', 200):
+            self.parts = self.parts[-getattr(self, 'max_parts', 200):]
         self.parts = [pt for pt in self.parts if pt[4] > 0]
         for tx in self.texts:
             tx[1] -= 22 * dt
             tx[4] -= dt
+        # Cap floating texts
+        if len(self.texts) > getattr(self, 'max_texts', 80):
+            self.texts = self.texts[-getattr(self, 'max_texts', 80):]
         self.texts = [tx for tx in self.texts if tx[4] > 0]
         self.enemies = [e for e in self.enemies if not e.dead]
 

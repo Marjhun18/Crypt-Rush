@@ -64,6 +64,7 @@ class CoreMixin:
             "sfx_volume": 0.8,
             "joystick_size": 28,
             "show_fps": False,
+            "low_fx": True,  # Reduce particles on mobile
         }
         self.load_settings()
         self.apply_settings()
@@ -86,6 +87,13 @@ class CoreMixin:
         self.audio.set_music_volume(self.settings["music_volume"])
         self.audio.set_sfx_volume(self.settings["sfx_volume"])
         self.joystick_radius = self.settings["joystick_size"]
+        # Performance: cap particles/texts on mobile
+        if self.settings.get("low_fx", True):
+            self.max_parts = 80
+            self.max_texts = 30
+        else:
+            self.max_parts = 200
+            self.max_texts = 80
 
     def resize_playfield(self, ww, wh):
         old_w, old_h = W, H
@@ -268,7 +276,7 @@ class CoreMixin:
             self.set_state("play")
             return
         if self.state == "settings":
-            # Settings sliders and back button
+            # Settings sliders, toggles, and back button
             # Handle slider drag
             if self.touch_id is not None:
                 return
@@ -280,10 +288,10 @@ class CoreMixin:
                 self.audio.play("confirm")
                 return
             # Volume sliders (3 sliders)
-            slider_y_start = int(H * 0.2)
+            slider_y_start = int(H * 0.15)
             slider_h = 20
             for i, key in enumerate(["master_volume", "music_volume", "sfx_volume"]):
-                sy = slider_y_start + i * (slider_h + 10)
+                sy = slider_y_start + i * (slider_h + 14)
                 slider_x = 40
                 slider_w = W - 80
                 if slider_x <= x <= slider_x + slider_w and sy <= y <= sy + slider_h:
@@ -291,10 +299,24 @@ class CoreMixin:
                     self.apply_settings()
                     return
             # Joystick size slider
-            joy_sy = slider_y_start + 3 * (slider_h + 10)
+            joy_sy = slider_y_start + 3 * (slider_h + 14)
             if 40 <= x <= W - 40 and joy_sy <= y <= joy_sy + slider_h:
                 self.settings["joystick_size"] = int(16 + clamp((x - 40) / (W - 80), 0.0, 1.0) * 32)
                 self.joystick_radius = self.settings["joystick_size"]
+                return
+            # Toggles
+            toggle_y = slider_y_start + 4 * (slider_h + 14)
+            tb_x = 40
+            tb_w = 60
+            # Show FPS toggle
+            if tb_x <= x <= tb_x + tb_w and toggle_y <= y <= toggle_y + slider_h:
+                self.settings["show_fps"] = not self.settings.get("show_fps", False)
+                return
+            # Low FX toggle
+            low_y = toggle_y + slider_h + 14
+            if tb_x <= x <= tb_x + tb_w and low_y <= y <= low_y + slider_h:
+                self.settings["low_fx"] = not self.settings.get("low_fx", True)
+                self.apply_settings()  # Re-apply to update max_parts/max_texts
                 return
             return
         if self.state in ("gameover", "victory") and self.state_t > 0.8:

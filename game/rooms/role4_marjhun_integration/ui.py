@@ -222,8 +222,13 @@ class UIMixin:
         draw_text(surf, "LV %d" % p.level, 6, 18, YELLOW, 1)
         # timer (center top)
         draw_text(surf, fmt_time(self.time), W // 2, 5, WHITE, 2, "c")
-        # kills (right top, below timer to avoid pause button)
-        draw_text(surf, "KILLS %d" % self.kills, W - 6, 16, WHITE, 1, "r")
+        # FPS display (if enabled)
+        if self.settings.get("show_fps", False):
+            fps = int(self.clock.get_fps()) if hasattr(self, 'clock') and self.clock else 0
+            draw_text(surf, "FPS %d" % fps, W - 6, 5, YELLOW, 1, "r")
+        # kills (right top, below timer/FPS to avoid pause button)
+        kill_y = 16 if not self.settings.get("show_fps", False) else 12
+        draw_text(surf, "KILLS %d" % self.kills, W - 6, kill_y, WHITE, 1, "r")
         if self.p.revive:
             draw_text(surf, "REVIVE READY", W - 6, 24, CYAN, 1, "r")
         if self.active_twist and self.twist_timer > 0:
@@ -322,7 +327,7 @@ class UIMixin:
         slider_x = 40
         slider_w = W - 80
         slider_h = 20
-        slider_y_start = int(H * 0.18)
+        slider_y_start = int(H * 0.15)
         # Volume sliders
         labels = [
             ("MASTER VOLUME", "master_volume"),
@@ -330,21 +335,17 @@ class UIMixin:
             ("SFX VOLUME", "sfx_volume"),
         ]
         for i, (label, key) in enumerate(labels):
-            y = slider_y_start + i * (slider_h + 16)
+            y = slider_y_start + i * (slider_h + 14)
             draw_text(surf, label, W // 2, y - 14, WHITE, 1, "c")
-            # Track
             pygame.draw.rect(surf, (40, 40, 60), (slider_x, y, slider_w, slider_h), border_radius=4)
-            # Fill
             fill_w = int(slider_w * s[key])
             pygame.draw.rect(surf, CYAN, (slider_x, y, fill_w, slider_h), border_radius=4)
-            # Knob
             kx = slider_x + fill_w
             pygame.draw.circle(surf, WHITE, (kx, y + slider_h // 2), 8)
             pygame.draw.circle(surf, CYAN, (kx, y + slider_h // 2), 6)
-            # Value
             draw_text(surf, "%d%%" % int(s[key] * 100), slider_x + slider_w + 10, y + 2, GRAY, 1)
         # Joystick size slider
-        joy_y = slider_y_start + 3 * (slider_h + 16)
+        joy_y = slider_y_start + 3 * (slider_h + 14)
         draw_text(surf, "JOYSTICK SIZE", W // 2, joy_y - 14, WHITE, 1, "c")
         pygame.draw.rect(surf, (40, 40, 60), (slider_x, joy_y, slider_w, slider_h), border_radius=4)
         joy_val = (s["joystick_size"] - 16) / 32.0
@@ -354,6 +355,27 @@ class UIMixin:
         pygame.draw.circle(surf, WHITE, (kx, joy_y + slider_h // 2), 8)
         pygame.draw.circle(surf, YELLOW, (kx, joy_y + slider_h // 2), 6)
         draw_text(surf, "%dpx" % s["joystick_size"], slider_x + slider_w + 10, joy_y + 2, GRAY, 1)
+        # Toggles
+        toggle_y = slider_y_start + 4 * (slider_h + 14)
+        # Show FPS toggle
+        draw_text(surf, "SHOW FPS", W // 2, toggle_y - 14, WHITE, 1, "c")
+        tb_x = slider_x
+        tb_w = 60
+        pygame.draw.rect(surf, (40, 40, 60), (tb_x, toggle_y, tb_w, slider_h), border_radius=4)
+        if s.get("show_fps", False):
+            pygame.draw.rect(surf, GREEN, (tb_x + 2, toggle_y + 2, tb_w - 4, slider_h - 4), border_radius=3)
+            draw_text(surf, "ON", tb_x + tb_w // 2, toggle_y + 2, WHITE, 1, "c")
+        else:
+            draw_text(surf, "OFF", tb_x + tb_w // 2, toggle_y + 2, GRAY, 1, "c")
+        # Low FX toggle
+        low_y = toggle_y + slider_h + 14
+        draw_text(surf, "LOW FX (MOBILE)", W // 2, low_y - 14, WHITE, 1, "c")
+        pygame.draw.rect(surf, (40, 40, 60), (tb_x, low_y, tb_w, slider_h), border_radius=4)
+        if s.get("low_fx", True):
+            pygame.draw.rect(surf, GREEN, (tb_x + 2, low_y + 2, tb_w - 4, slider_h - 4), border_radius=3)
+            draw_text(surf, "ON", tb_x + tb_w // 2, low_y + 2, WHITE, 1, "c")
+        else:
+            draw_text(surf, "OFF", tb_x + tb_w // 2, low_y + 2, GRAY, 1, "c")
         # Back button
         by = H - 30
         btn_w, btn_h = 80, 24
@@ -361,7 +383,7 @@ class UIMixin:
         pygame.draw.rect(surf, (60, 40, 40), (bx, by, btn_w, btn_h), border_radius=4)
         pygame.draw.rect(surf, RED, (bx, by, btn_w, btn_h), 2, border_radius=4)
         draw_text(surf, "BACK", W // 2, by + btn_h // 2, WHITE, 2, "c")
-        draw_text(surf, "DRAG SLIDERS  TAP BACK TO SAVE", W // 2, H - 10, GRAY, 1, "c")
+        draw_text(surf, "DRAG SLIDERS  TAP TOGGLES  TAP BACK TO SAVE", W // 2, H - 10, GRAY, 1, "c")
 
     def draw_result(self, surf):
         r = self.result

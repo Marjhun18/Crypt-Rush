@@ -53,6 +53,12 @@ EMBER_ADEPT = [
     "..krrrkk..", "..kkBkk...", ".kk.B.kk..", "...k...k..",
 ]
 
+CINDER_HUSK = [
+    "....kkkk....", "..kkBBBBkk..", ".kBBByyBBBk.",
+    "kBBBByyyBBBk", "kBBkByyBkBBk", ".kBBByyyBBk.",
+    "..kkBBBBkk..", ".kBk....kBk.", "kkk......kkk",
+]
+
 MIRE_WISP = [
     "....kkkk....", "..kkGGGGkk..", ".kGGGggGGGk.",
     "kGGGgwwgGGGk", "kGGGggggGGGk", ".kGGGGGGGGk.",
@@ -108,6 +114,7 @@ class Art:
             "bone_splinter": [make_sprite(BONE_SPLITTER), make_sprite(BONE_SPLITTER)],
             "bone_fragment": [make_sprite(BONE_FRAGMENT), make_sprite(BONE_FRAGMENT)],
             "mire_wisp": [make_sprite(MIRE_WISP), make_sprite(MIRE_WISP)],
+            "cinder_husk": [make_sprite(CINDER_HUSK), make_sprite(CINDER_HUSK)],
             "ember_adept": [make_sprite(EMBER_ADEPT), make_sprite(EMBER_ADEPT)],
         }
         ooze = make_sprite(OOZE)

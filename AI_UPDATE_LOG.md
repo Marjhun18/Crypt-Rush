@@ -206,7 +206,6 @@ questions, or planning-only replies when no files changed.
 - Validation: `git diff --check` passed. Tests and gameplay checks were not run.
 - Follow-up: playtest SWARM at low and capped Infinity spawn rates; adjust pacing if needed.
 
-<<<<<<< HEAD
 ### 2026-12-11 - Guaranteed Infinity boss spawns at the enemy cap
 - Room/owner: Room 3 / Patrick Paton-og.
 - Changed: `game/rooms/role3_patrick_world/world.py` and `ROLE3_ENEMIES_BOSSES_MODES.md` - queue boss rounds, free a slot by removing the farthest regular enemy if the 170-enemy cap is full, and award the free card only after the boss spawns.
@@ -332,4 +331,10 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/data/enemies.py` and `world.py` add a capped Ashen Depths healer with a visible 0.65-second radius warning that heals up to three nearby regular enemies; `game/art.py` adds its procedural sprite; the Room 3 brief documents the behavior.
 - Validation: `git diff --check` passed. Gameplay tests were not run.
 - Follow-up: Playtest the healing radius, target priority, and warning readability in a full Standard run.
+
+### 2026-12-12 - Integrate Cinder Husk on current main
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py`, `data/modes.py`, and `world.py`, plus `game/art.py` and the Room 3 brief, add Cinder Husk alongside the already merged Mire Wisp; update log records the branch integration.
+- Validation: `python -m unittest discover -s tests -v` passed all 22 tests; `python -m compileall -q game tests` passed; `git diff --check` passed; a dummy-driver encounter confirmed the Cinder Husk telegraph, blast damage, and death sequence.
+- Follow-up: Open a PR to merge the remaining local-only Cinder Husk feature into main.
 

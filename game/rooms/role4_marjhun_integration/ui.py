@@ -20,6 +20,8 @@ class UIMixin:
             self.draw_mode_select(s)
         elif st == "shop":
             self.draw_shop(s)
+        elif st == "settings":
+            self.draw_settings(s)
         else:
             self.draw_world(s)
             self.draw_hud(s)
@@ -218,11 +220,12 @@ class UIMixin:
         draw_bar(surf, 6, 6, 70, 8, p.hp / p.maxhp, RED)
         draw_text(surf, "HP %d/%d" % (math.ceil(max(0, p.hp)), p.maxhp), 9, 7, WHITE, 1)
         draw_text(surf, "LV %d" % p.level, 6, 18, YELLOW, 1)
-        # timer / kills
+        # timer (center top)
         draw_text(surf, fmt_time(self.time), W // 2, 5, WHITE, 2, "c")
-        draw_text(surf, "KILLS %d" % self.kills, W - 6, 6, WHITE, 1, "r")
+        # kills (right top, below timer to avoid pause button)
+        draw_text(surf, "KILLS %d" % self.kills, W - 6, 16, WHITE, 1, "r")
         if self.p.revive:
-            draw_text(surf, "REVIVE READY", W - 6, 14, CYAN, 1, "r")
+            draw_text(surf, "REVIVE READY", W - 6, 24, CYAN, 1, "r")
         if self.active_twist and self.twist_timer > 0:
             draw_text(surf, "%s %02dS" % (self.active_twist["name"], math.ceil(self.twist_timer)),
                       W // 2, 17, YELLOW, 1, "c")
@@ -252,36 +255,113 @@ class UIMixin:
             t = self.banner[1]
             if t > 0.3 or int(t * 20) % 2 == 0:
                 draw_text(surf, self.banner[0], W // 2, 46, self.banner[2], 2, "c")
-        # Subtle mobile affordances; the left half is a virtual drag joystick.
+        # Mobile: joystick and pause button
         if self.is_mobile:
-            # Draw joystick at touch origin if active, otherwise at default position
-            if self.touch_origin is not None:
-                jx, jy = self.touch_origin
-                # Clamp to reasonable bounds (left half, away from edges)
-                jx = clamp(jx, 20, W * 0.5)
-                jy = clamp(jy, 20, H - 20)
-            else:
-                jx, jy = 27, H - 25
-            pygame.draw.circle(surf, (70, 66, 92), (int(jx), int(jy)), 13, 1)
-            pygame.draw.circle(surf, (120, 116, 150), (int(jx), int(jy)), 3)
-            # Draw knob offset from origin based on current touch position
-            if self.touch_origin is not None and self.touch_pos is not None:
-                dx = self.touch_pos[0] - self.touch_origin[0]
-                dy = self.touch_pos[1] - self.touch_origin[1]
-                length = math.hypot(dx, dy)
-                if length > 0:
-                    max_r = 11
-                    dx = dx / length * min(length, max_r)
-                    dy = dy / length * min(length, max_r)
-                    pygame.draw.circle(surf, (180, 176, 210), (int(jx + dx), int(jy + dy)), 7)
-            pygame.draw.rect(surf, (70, 66, 92), (W - 20, 5, 14, 10), 1)
-            draw_text(surf, "II", W - 13, 7, WHITE, 1, "c")
+            self.draw_mobile_hud(surf)
+
+    def draw_mobile_hud(self, surf):
+        """Draw mobile-specific HUD: fixed-position joystick and pause button."""
+        # Joystick - fixed position after first touch
+        if self.joystick_pos is not None:
+            jx, jy = self.joystick_pos
+        else:
+            # Default position: lower-left
+            jx, jy = 32, H - 32
+        r = self.joystick_radius if hasattr(self, 'joystick_radius') else 28
+        # Base ring
+        pygame.draw.circle(surf, (50, 48, 70), (int(jx), int(jy)), r, 2)
+        pygame.draw.circle(surf, (80, 76, 100), (int(jx), int(jy)), r - 2, 1)
+        # Center dot
+        pygame.draw.circle(surf, (120, 116, 150), (int(jx), int(jy)), 4)
+        # Knob (moves with touch)
+        if self.touch_origin is not None and self.touch_pos is not None:
+            dx = self.touch_pos[0] - self.touch_origin[0]
+            dy = self.touch_pos[1] - self.touch_origin[1]
+            length = math.hypot(dx, dy)
+            if length > 0:
+                max_r = r - 6
+                dx = dx / length * min(length, max_r)
+                dy = dy / length * min(length, max_r)
+                pygame.draw.circle(surf, (200, 196, 230), (int(jx + dx), int(jy + dy)), max(6, r // 4))
+        # Pause button (top-right, larger)
+        px, py = W - 32, 20
+        pygame.draw.rect(surf, (50, 48, 70), (px - 18, py - 18, 36, 36), border_radius=4)
+        pygame.draw.rect(surf, (80, 76, 100), (px - 16, py - 16, 32, 32), 2, border_radius=4)
+        # Pause icon (two bars)
+        pygame.draw.rect(surf, WHITE, (px - 8, py - 10, 5, 20))
+        pygame.draw.rect(surf, WHITE, (px + 3, py - 10, 5, 20))
 
     def draw_pause(self, surf):
         surf.blit(self.art.dim, (0, 0))
-        draw_text(surf, "PAUSED", W // 2, 56, WHITE, 4, "c")
-        draw_text(surf, "ENTER / P - RESUME", W // 2, 96, YELLOW, 1, "c")
-        draw_text(surf, "G - GIVE UP (KEEP YOUR GOLD)", W // 2, 108, GRAY, 1, "c")
+        draw_text(surf, "PAUSED", W // 2, 40, WHITE, 4, "c")
+        # Mobile-friendly buttons
+        btn_w, btn_h = W - 60, 32
+        btn_x = 30
+        # Continue button
+        cy = int(H * 0.3)
+        pygame.draw.rect(surf, (40, 60, 40), (btn_x, cy, btn_w, btn_h), border_radius=6)
+        pygame.draw.rect(surf, GREEN, (btn_x, cy, btn_w, btn_h), 2, border_radius=6)
+        draw_text(surf, "CONTINUE", W // 2, cy + btn_h // 2, WHITE, 2, "c")
+        # Settings button
+        sy = int(H * 0.48)
+        pygame.draw.rect(surf, (40, 40, 60), (btn_x, sy, btn_w, btn_h), border_radius=6)
+        pygame.draw.rect(surf, CYAN, (btn_x, sy, btn_w, btn_h), 2, border_radius=6)
+        draw_text(surf, "SETTINGS", W // 2, sy + btn_h // 2, WHITE, 2, "c")
+        # Give Up button
+        gy = int(H * 0.66)
+        pygame.draw.rect(surf, (60, 30, 30), (btn_x, gy, btn_w, btn_h), border_radius=6)
+        pygame.draw.rect(surf, RED, (btn_x, gy, btn_w, btn_h), 2, border_radius=6)
+        draw_text(surf, "GIVE UP (KEEP GOLD)", W // 2, gy + btn_h // 2, YELLOW, 2, "c")
+        # Hint
+        draw_text(surf, "TAP OUTSIDE TO RESUME", W // 2, H - 20, GRAY, 1, "c")
+
+    def draw_settings(self, surf):
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "SETTINGS", W // 2, 24, WHITE, 4, "c")
+        s = self.settings
+        slider_x = 40
+        slider_w = W - 80
+        slider_h = 20
+        slider_y_start = int(H * 0.18)
+        # Volume sliders
+        labels = [
+            ("MASTER VOLUME", "master_volume"),
+            ("MUSIC VOLUME", "music_volume"),
+            ("SFX VOLUME", "sfx_volume"),
+        ]
+        for i, (label, key) in enumerate(labels):
+            y = slider_y_start + i * (slider_h + 16)
+            draw_text(surf, label, W // 2, y - 14, WHITE, 1, "c")
+            # Track
+            pygame.draw.rect(surf, (40, 40, 60), (slider_x, y, slider_w, slider_h), border_radius=4)
+            # Fill
+            fill_w = int(slider_w * s[key])
+            pygame.draw.rect(surf, CYAN, (slider_x, y, fill_w, slider_h), border_radius=4)
+            # Knob
+            kx = slider_x + fill_w
+            pygame.draw.circle(surf, WHITE, (kx, y + slider_h // 2), 8)
+            pygame.draw.circle(surf, CYAN, (kx, y + slider_h // 2), 6)
+            # Value
+            draw_text(surf, "%d%%" % int(s[key] * 100), slider_x + slider_w + 10, y + 2, GRAY, 1)
+        # Joystick size slider
+        joy_y = slider_y_start + 3 * (slider_h + 16)
+        draw_text(surf, "JOYSTICK SIZE", W // 2, joy_y - 14, WHITE, 1, "c")
+        pygame.draw.rect(surf, (40, 40, 60), (slider_x, joy_y, slider_w, slider_h), border_radius=4)
+        joy_val = (s["joystick_size"] - 16) / 32.0
+        joy_fill = int(slider_w * joy_val)
+        pygame.draw.rect(surf, YELLOW, (slider_x, joy_y, joy_fill, slider_h), border_radius=4)
+        kx = slider_x + joy_fill
+        pygame.draw.circle(surf, WHITE, (kx, joy_y + slider_h // 2), 8)
+        pygame.draw.circle(surf, YELLOW, (kx, joy_y + slider_h // 2), 6)
+        draw_text(surf, "%dpx" % s["joystick_size"], slider_x + slider_w + 10, joy_y + 2, GRAY, 1)
+        # Back button
+        by = H - 30
+        btn_w, btn_h = 80, 24
+        bx = (W - btn_w) // 2
+        pygame.draw.rect(surf, (60, 40, 40), (bx, by, btn_w, btn_h), border_radius=4)
+        pygame.draw.rect(surf, RED, (bx, by, btn_w, btn_h), 2, border_radius=4)
+        draw_text(surf, "BACK", W // 2, by + btn_h // 2, WHITE, 2, "c")
+        draw_text(surf, "DRAG SLIDERS  TAP BACK TO SAVE", W // 2, H - 10, GRAY, 1, "c")
 
     def draw_result(self, surf):
         r = self.result

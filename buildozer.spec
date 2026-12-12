@@ -17,6 +17,8 @@ android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
+# Force landscape orientation in manifest
+android.manifest.orientation = landscape
 
 [buildozer]
 log_level = 2

@@ -15,6 +15,9 @@ class Audio:
         self.music_cache = {}
         self.cool = {}
         self.music_name = None
+        self._music_vol = 0.6
+        self._sfx_vol = 0.8
+        self._master_vol = 0.7
         try:
             if not pygame.mixer.get_init():
                 pygame.mixer.init(22050, -16, 1, 512)
@@ -27,6 +30,28 @@ class Audio:
         self._build_sfx()
         for name in TRACKS:
             self._get_track(name)
+        self.apply_volumes()
+
+    def apply_volumes(self):
+        if self.mchan:
+            self.mchan.set_volume(self._master_vol * self._music_vol)
+
+    def set_master_volume(self, vol):
+        """Set master volume (affects both music and SFX)."""
+        vol = clamp(vol, 0.0, 1.0)
+        self._master_vol = vol
+        self.apply_volumes()
+
+    def set_music_volume(self, vol):
+        """Set music volume (0.0 to 1.0)."""
+        vol = clamp(vol, 0.0, 1.0)
+        self._music_vol = vol
+        self.apply_volumes()
+
+    def set_sfx_volume(self, vol):
+        """Set SFX volume (0.0 to 1.0)."""
+        vol = clamp(vol, 0.0, 1.0)
+        self._sfx_vol = vol
 
     # -- synthesis helpers ---------------------------------------------------
     def _sound(self, buf):
@@ -134,7 +159,10 @@ class Audio:
         if name in ("shoot", "hit", "kill", "gem") and now - self.cool.get(name, -999) < 45:
             return
         self.cool[name] = now
-        random.choice(self.sfx[name]).play()
+        snd = random.choice(self.sfx[name])
+        sfx_vol = getattr(self, '_sfx_vol', 1.0)
+        snd.set_volume(sfx_vol)
+        snd.play()
 
     def music(self, name):
         if not self.ok:
@@ -155,3 +183,4 @@ class Audio:
             pygame.mixer.stop()
         else:
             self.mchan.play(self._get_track(self.music_name or "calm"), loops=-1)
+        self.apply_volumes()

@@ -297,3 +297,9 @@ questions, or planning-only replies when no files changed.
 - Validation: `git diff --check` passed. Gameplay tests were not run.
 - Follow-up: Playtest fragment behavior and confirm the enemy cap during dense scenes.
 
+### 2026-12-12 - Record emergency assistance for Infinity issues
+- Room/owner: Room 1 / Onnillou and Room 4 / Marjhun; Patrick Paton-og assisting at Master's request.
+- Changed: `game/rooms/role1_onnillou_meta/CLAIM_STATUS.md` records assistance for Infinity records and discovery persistence; `game/rooms/role4_marjhun_integration/CLAIM_STATUS.md` records assistance for the victory-screen continuation route. Both room owners and statuses are unchanged.
+- Validation: Pulled latest `origin/main`; confirmed Room 1 is OPEN and Room 4 remains CLAIMED by Marjhun. No tests run; no feature code changed in this entry.
+- Follow-up: Publish the assistance record before editing feature files.
+

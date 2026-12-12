@@ -297,3 +297,9 @@ questions, or planning-only replies when no files changed.
 - Validation: `git diff --check` passed. Gameplay tests were not run.
 - Follow-up: Playtest fragment behavior and confirm the enemy cap during dense scenes.
 
+### 2026-12-12 - Record Room 2 early-upgrade assistance
+- Room/owner: Room 2 / benenor3nz; Patrick Paton-og assisting at Master's request.
+- Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` records assistance to improve early-run upgrade impact and group clearing. The Room 2 owner and CLAIMED status are unchanged.
+- Validation: fetched origin and confirmed Room 2 remains CLAIMED by benenor3nz. No tests run; no feature code changed.
+- Follow-up: Publish the assistance record before upgrade edits.
+

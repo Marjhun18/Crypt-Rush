@@ -33,7 +33,7 @@ class GrimoireTests(unittest.TestCase):
     def test_all_role2_skill_entries_are_represented(self):
         entries = grimoire_entries(save_module.default_save(), "skills")
         self.assertEqual({entry["id"] for entry in entries}, set(SKILLS))
-        self.assertEqual(len(entries), 11)
+        self.assertEqual(len(entries), len(SKILLS))
 
     def test_role2_super_entries_are_represented(self):
         entries = grimoire_entries(save_module.default_save(), "supers")
@@ -83,7 +83,7 @@ class GrimoireTests(unittest.TestCase):
         save_module.unlock(data, "skills", "multi")
         entries = grimoire_entries(data, "skills")
         multi = next(entry for entry in entries if entry["id"] == "multi")
-        self.assertEqual(multi["desc"], ["FIRE +1 EXTRA BOLT", "EVERY SHOT"])
+        self.assertEqual(multi["desc"], SKILLS["multi"]["desc"])
         self.assertEqual(multi["kind"], "weapon")
 
         super_entries = grimoire_entries(data, "supers")

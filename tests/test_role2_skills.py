@@ -1,4 +1,4 @@
-﻿import random
+import random
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -33,6 +33,7 @@ def make_player():
         pierce=0,
         speed=100.0,
         magnet=34.0,
+        xp_mult=1.0,
         maxhp=100,
         hp=50,
         blades=0,
@@ -67,7 +68,7 @@ class FakeSave:
 
 class SkillDataTests(unittest.TestCase):
     def test_all_skills_have_complete_level_data(self):
-        self.assertEqual(len(SKILLS), 11)
+        self.assertEqual(len(SKILLS), 21)
         for skill_id, skill in SKILLS.items():
             with self.subTest(skill=skill_id):
                 self.assertEqual(skill["id"], skill_id)

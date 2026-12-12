@@ -107,6 +107,43 @@ class Audio:
         S["levelup"] = [mk(self.seq(*[T(f, 0.07, "square", 0.13, duty=0.25) for f in (523, 659, 784, 1047)],
                                     T(1047, 0.2, "square", 0.13)))]
         S["nova"] = [mk(T(320, 0.35, "saw", 0.18, slide=-260, noise=0.4))]
+        S["arc_spark"] = [mk(self.seq(T(980, 0.055, "square", 0.13, slide=-420, duty=0.2),
+                                          T(620, 0.07, "noise", 0.11, noise=0.65)))]
+        S["frost_nova"] = [mk(self.seq(T(740, 0.12, "tri", 0.12, slide=-260),
+                                          T(360, 0.22, "tri", 0.13, slide=-150, vib=True)))]
+        S["meteor_mark"] = [mk(self.seq(T(330, 0.12, "tri", 0.10, slide=120),
+                                            T(520, 0.06, "square", 0.08, slide=-90)))]
+        S["meteor"] = [mk(self.seq(T(130, 0.28, "noise", 0.22, noise=0.72),
+                                       T(90, 0.22, "saw", 0.18, slide=-55)))]
+        S["echo_shot"] = [mk(T(1120, 0.085, "square", 0.08, slide=-520, duty=0.2))]
+        S["eye_shot"] = [mk(T(540, 0.10, "tri", 0.10, slide=240, vib=True))]
+        S["eye_evolve"] = [mk(self.seq(T(440, 0.08, "square", 0.10, slide=220),
+                                           T(660, 0.08, "square", 0.12, slide=330),
+                                           T(990, 0.22, "tri", 0.15, vib=True)))]
+        S["eye_laser"] = [mk(self.seq(T(1240, 0.09, "saw", 0.13, slide=-620),
+                                         T(620, 0.12, "square", 0.10, slide=-180)))]
+        S["eye_slash"] = [mk(T(860, 0.16, "noise", 0.14, slide=-420, noise=0.8))]
+        S["eye_pulse"] = [mk(self.seq(T(180, 0.20, "tri", 0.18, slide=120),
+                                         T(420, 0.13, "tri", 0.12, slide=-180)))]
+        S["error404"] = [mk(self.seq(T(880, 0.14, "noise", 0.16, slide=-680, noise=0.9),
+                                         T(220, 0.08, "square", 0.10, duty=0.18),
+                                         T(1040, 0.04, "noise", 0.12, slide=-800, noise=0.95),
+                                         T(110, 0.23, "saw", 0.20, slide=-80, noise=0.35)))]
+        S["aegis"] = [mk(self.seq(T(480, 0.12, "tri", 0.12, slide=380),
+                                      T(1080, 0.11, "square", 0.10, slide=-180)))]
+        S["last_stand"] = [mk(self.seq(T(160, 0.17, "saw", 0.16, slide=180),
+                                           T(520, 0.22, "square", 0.13, slide=220)))]
+        S["pickup_veil"] = [mk(self.seq(T(740, 0.11, "tri", 0.10, slide=-180),
+                                            T(1080, 0.13, "tri", 0.10, slide=120, vib=True)))]
+        S["pickup_aegis"] = S["aegis"]
+        S["pickup_haste"] = [mk(T(1320, 0.09, "square", 0.10, slide=-400, duty=0.2))]
+        S["pickup_frenzy"] = [mk(self.seq(T(240, 0.09, "saw", 0.14, slide=180),
+                                             T(360, 0.09, "saw", 0.13, slide=240)))]
+        S["pickup_magnet"] = [mk(self.seq(T(460, 0.10, "tri", 0.11, slide=-140),
+                                             T(700, 0.12, "tri", 0.10, slide=160)))]
+        S["pickup_mend"] = [mk(self.seq(T(520, 0.08, "square", 0.10, duty=0.2),
+                                            T(780, 0.1, "square", 0.11, duty=0.2),
+                                            T(1040, 0.14, "tri", 0.10)))]
         S["boss"] = [mk(self.seq(T(110, 0.5, "saw", 0.28, vib=True, noise=0.1), T(82, 0.8, "saw", 0.28, vib=True)))]
         S["select"] = [mk(T(660, 0.04, "square", 0.10, duty=0.25))]
         S["confirm"] = [mk(self.seq(T(784, 0.05, "square", 0.12, duty=0.25), T(1175, 0.10, "square", 0.12, duty=0.25)))]

@@ -1,4 +1,4 @@
-﻿from ...shared import *
+from ...shared import *
 from .supers import SUPERS
 
 
@@ -167,6 +167,78 @@ SKILLS = {
         "unlock": "default",
         "col": YELLOW,
     },
+    # Room 4-assisted content expansion. These use lightweight gameplay hooks
+    # in expansion.py; their tables stay serializable and data-driven.
+    "arc": {
+        "id": "arc", "name": "ARC SPARK", "kind": "weapon",
+        "tags": ["lightning", "chain"], "max_level": 5,
+        "desc": ["LIGHTNING JUMPS TO FOES", "+1 CHAIN PER LEVEL"],
+        "levels": _levels(5, []), "hooks": ["on_update:arc_spark"],
+        "unlock": "default", "col": CYAN,
+    },
+    "frost": {
+        "id": "frost", "name": "FROST NOVA", "kind": "weapon",
+        "tags": ["area", "slow"], "max_level": 5,
+        "desc": ["CHILLING PULSE SLOWS FOES", "LARGER, STRONGER PULSES"],
+        "levels": _levels(5, []), "hooks": ["on_update:frost_nova"],
+        "unlock": "default", "col": (112, 208, 255),
+    },
+    "ward": {
+        "id": "ward", "name": "RUNE WARD", "kind": "passive",
+        "tags": ["defense", "shield"], "max_level": 5,
+        "desc": ["BLOCK A HIT, THEN RECHARGE", "RECHARGES FASTER"],
+        "levels": _levels(5, []), "hooks": ["on_player_hurt:rune_ward"],
+        "unlock": "default", "col": (100, 180, 255),
+    },
+    "meteor": {
+        "id": "meteor", "name": "METEOR MARK", "kind": "weapon",
+        "tags": ["area", "explosive"], "max_level": 5,
+        "desc": ["MARK FOES FOR A METEOR", "BIGGER BLASTS, MORE DAMAGE"],
+        "levels": _levels(5, []), "hooks": ["on_update:meteor_mark"],
+        "unlock": "default", "col": ORANGE,
+    },
+    "echo": {
+        "id": "echo", "name": "ECHO SHOT", "kind": "weapon",
+        "tags": ["projectile", "repeat"], "max_level": 5,
+        "desc": ["BOLTS MAY FIRE AGAIN", "CHANCE IMPROVES EACH LEVEL"],
+        "levels": _levels(5, []), "hooks": ["on_fire:echo_shot"],
+        "unlock": "default", "col": PURPLE,
+    },
+    "siphon": {
+        "id": "siphon", "name": "SOUL SIPHON", "kind": "passive",
+        "tags": ["health", "kill"], "max_level": 5,
+        "desc": ["KILLS RESTORE HEALTH", "HEAL MORE EACH LEVEL"],
+        "levels": _levels(5, []), "hooks": ["on_kill:soul_siphon"],
+        "unlock": "default", "col": PINK,
+    },
+    "scavenge": {
+        "id": "scavenge", "name": "SCAVENGER", "kind": "passive",
+        "tags": ["pickup", "experience"], "max_level": 5,
+        "desc": ["GAIN MORE XP FROM GEMS", "+6% XP PER LEVEL"],
+        "levels": _levels(5, [{"stat": "xp_mult", "op": "mul", "value": 1.06}]),
+        "hooks": [], "unlock": "default", "col": GREEN,
+    },
+    "laststand": {
+        "id": "laststand", "name": "LAST STAND", "kind": "passive",
+        "tags": ["health", "survival"], "max_level": 5,
+        "desc": ["LOW HP TRIGGERS A SURGE", "STRONGER SURGE EACH LEVEL"],
+        "levels": _levels(5, []), "hooks": ["on_player_hurt:last_stand"],
+        "unlock": "default", "col": RED,
+    },
+    "eye": {
+        "id": "eye", "name": "WATCHER EYES", "kind": "weapon",
+        "tags": ["orbit", "projectile", "evolution"], "max_level": 8,
+        "desc": ["ADD AN ORBITING EYE", "EVOLVE AT LEVEL 8"],
+        "levels": _levels(8, []), "hooks": ["on_update:watcher_eyes"],
+        "unlock": "default", "col": (190, 120, 255),
+    },
+    "error404": {
+        "id": "error404", "name": "ERROR 404", "kind": "weapon",
+        "tags": ["glitch", "screen_clear", "cooldown"], "max_level": 1,
+        "desc": ["GLITCH OUT NEARBY FOES", "LONG COOLDOWN"],
+        "levels": [[]], "hooks": ["on_update:error404"],
+        "unlock": "default", "col": (80, 240, 220),
+    },
 }
 
 def apply_skill_level(player, skill_id):
@@ -306,4 +378,4 @@ SUPER_CARDS = {
         "level_to": 1,
     }
     for super_id, super_skill in SUPERS.items()
-}
+}\n

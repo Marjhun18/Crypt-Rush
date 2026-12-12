@@ -1,0 +1,549 @@
+"""Room 4-assisted additions to Role 2 skills and world pickups.
+
+Keeps the established offer/effect API intact while adding hook-like behaviors
+in a dedicated mixin so existing level-up offer code stays untouched.
+"""
+import math
+import random
+
+import pygame
+
+from ...shared import *
+from ...entities import Bolt, Gem
+from .content import SKILLS, UP_BY_KEY
+
+
+EXPANSION_IDS = frozenset((
+    "arc", "frost", "ward", "meteor", "echo", "siphon", "scavenge",
+    "laststand", "eye", "error404",
+))
+EYE_EVOLUTIONS = {
+    "eye_red": {"key": "eye_red", "name": "RED EYE", "col": (255, 70, 70),
+                "desc": "PIERCING LASER / SLOW FIRE", "branch": "red"},
+    "eye_purple": {"key": "eye_purple", "name": "RIFT EYE", "col": (190, 100, 255),
+                   "desc": "WIDE PURPLE SLASHES", "branch": "purple"},
+    "eye_amber": {"key": "eye_amber", "name": "DREAD EYE", "col": (255, 190, 55),
+                  "desc": "PULSING KNOCKBACK RINGS", "branch": "amber"},
+}
+PICKUP_COLORS = {
+    "veil": (160, 130, 255), "aegis": (90, 190, 255),
+    "haste": (255, 230, 90), "frenzy": (255, 88, 82),
+    "magnet": (100, 235, 220), "mend": (100, 240, 135),
+}
+BUFFS = {"haste": ("speed", 1.32, 8.0),
+         "frenzy": ("dmg_mult", 1.35, 8.0),
+         "magnet": ("magnet", 4.0, 9.0)}
+
+
+def _skill_card(key, name, desc, color):
+    return {"key": key, "name": name, "desc": desc, "max": 1,
+            "col": color, "fn": None, "kind": "evolution",
+            "level_from": 0, "level_to": 1}
+
+
+class ExpansionMixin:
+    """Add skills, eye evolution, sparse field gems, and temporary pickups."""
+
+    def new_run(self, start=True, mode="standard"):
+        result = super().new_run(start=start, mode=mode)
+        self.skill_evolutions = {}
+        self.expansion_clock = {"arc": 2.4, "frost": 4.0, "meteor": 3.0,
+                                "echo": 1.0, "eye": 1.2}
+        self.arc_fx = []
+        self.eye_fx = []
+        self.meteor_mark = None
+        self.error404_cd = 0.0
+        self.error404_active = 0.0
+        self.error404_resolve = False
+        self.error404_timer = 70.0
+        self.ambient_gem_cd = random.uniform(50.0, 66.0)
+        self.ambient_pickup_cd = random.uniform(66.0, 88.0)
+        self.world_pickups = []
+        self.pickup_buffs = {}
+        self.veil_timer = 0.0
+        self.aegis_charges = 0
+        self.aegis_fx = 0.0
+        self.ward_cd = 0.0
+        self.laststand_cd = 0.0
+        self.siphon_cd = 0.0
+        return result
+
+    def roll_choices(self):
+        # A forced level-8 Eye evolution replaces the regular random offers.
+        if (getattr(self, "p", None) and self.p.upg.get("eye", 0) >= 8
+                and "eye" not in self.skill_evolutions):
+            return self._eye_evolution_cards()
+        return super().roll_choices()
+
+    def _eye_evolution_cards(self):
+        return [_skill_card(item["key"], item["name"], item["desc"], item["col"])
+                for item in EYE_EVOLUTIONS.values()]
+
+    def pick_upgrade(self):
+        card = self.choices[self.sel]
+        if card.get("kind") == "evolution":
+            evolution = EYE_EVOLUTIONS[card["key"]]["branch"]
+            self.skill_evolutions["eye"] = evolution
+            self.audio.play("eye_evolve")
+            self.burst(self.p.x, self.p.y, EYE_EVOLUTIONS[card["key"]]["col"], 32, 100, 0.7)
+            if self.pending > 0:
+                self.begin_levelup()
+            else:
+                self.set_state("play")
+            return
+        old_eye = self.p.upg.get("eye", 0)
+        super().pick_upgrade()
+        if old_eye < 8 <= self.p.upg.get("eye", 0) and "eye" not in self.skill_evolutions:
+            self.choices = self._eye_evolution_cards()
+            self.sel = 0
+            self.set_state("levelup")
+
+    def draw_levelup(self, surf):
+        """Same card layout, with a distinct evolution-choice treatment."""
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "EVOLVE THE WATCHER!" if self.choices and
+                  self.choices[0].get("kind") == "evolution" else "LEVEL UP!",
+                  W // 2, 12, YELLOW, 3, "c")
+        n = len(self.choices)
+        cw, ch, gap = 92, 88, 8
+        x0 = (W - (n * cw + (n - 1) * gap)) // 2
+        for i, card in enumerate(self.choices):
+            x, y = x0 + i * (cw + gap), 44 - (4 if i == self.sel else 0)
+            selected = i == self.sel
+            is_super = card.get("kind") == "super"
+            is_evolution = card.get("kind") == "evolution"
+            pygame.draw.rect(surf, BLACK, (x - 2, y - 2, cw + 4, ch + 4))
+            pygame.draw.rect(surf, WHITE if selected else DGRAY, (x - 1, y - 1, cw + 2, ch + 2))
+            pygame.draw.rect(surf, (36, 30, 62) if selected else (26, 22, 46), (x, y, cw, ch))
+            frame = YELLOW if is_super else card["col"]
+            pygame.draw.rect(surf, frame, (x, y, cw, 3))
+            if is_super or is_evolution:
+                pygame.draw.rect(surf, frame, (x - 2, y - 2, cw + 4, ch + 4), 2)
+            draw_text(surf, "%d" % (i + 1), x + 4, y + 7, GRAY, 1)
+            if is_super:
+                draw_text(surf, "SUPER!", x + cw - 4, y + 7, YELLOW, 1, "r")
+            elif is_evolution:
+                draw_text(surf, "EVOLVE", x + cw - 4, y + 7, frame, 1, "r")
+            ix = x + cw // 2 - 16
+            pygame.draw.rect(surf, BLACK, (ix, y + 9, 32, 32))
+            pygame.draw.rect(surf, frame, (ix + 1, y + 10, 30, 30))
+            pygame.draw.rect(surf, (30, 26, 52), (ix + 2, y + 11, 28, 28))
+            icon = self.art.icons2.get(card["key"])
+            if icon:
+                surf.blit(icon, (ix + 2, y + 11))
+            draw_text(surf, card["name"], x + cw // 2, y + 44, WHITE, 1, "c")
+            for j, line in enumerate(textwrap.wrap(card["desc"], 21)[:3]):
+                draw_text(surf, line, x + cw // 2, y + 54 + j * 7, GRAY, 1, "c")
+            if is_evolution:
+                label = "CHOOSE FORM"
+                color = frame
+            else:
+                level = self.p.upg.get(card["key"], 0)
+                label = "NEW!" if level == 0 and card["key"] in ("blades", "nova") else "LV %d > %d" % (level, level + 1)
+                color = YELLOW if level == 0 else CYAN
+            draw_text(surf, label, x + cw // 2, y + ch - 9, color, 1, "c")
+        draw_text(surf, "A/D SELECT   ENTER PICK   R REROLL (%d)" % self.p.rerolls,
+                  W // 2, H - 14, GRAY, 1, "c")
+
+    def update_play(self, real_dt):
+        self._advance_error404(real_dt)
+        super().update_play(real_dt)
+        if self.state != "play":
+            return
+        dt = max(0.0, real_dt)
+        self._update_expansion_skills(dt)
+        self._update_ambient_drops(dt)
+        self._update_pickups(dt)
+
+    def _advance_error404(self, dt):
+        if self.error404_active > 0:
+            self.error404_active = max(0.0, self.error404_active - dt)
+            self.freeze = max(self.freeze, 0.1)
+            if self.error404_active == 0 and not self.error404_resolve:
+                self.error404_resolve = True
+                for enemy in list(self.enemies):
+                    if enemy.dead:
+                        continue
+                    if enemy.kind == "boss":
+                        self.hurt_enemy(enemy, enemy.maxhp * 0.10, 0, 0)
+                        enemy.flash = 0.35
+                    else:
+                        self.kill_enemy(enemy)
+                self.error404_cd = self.error404_timer
+                self.error404_resolve = False
+                self.freeze = 0.0
+            return
+        if self.p and self.p.upg.get("error404", 0):
+            self.error404_cd = max(0.0, self.error404_cd - dt)
+            if self.error404_cd <= 0 and sum(not e.dead for e in self.enemies) >= 6:
+                self.error404_active = 0.72
+                self.error404_cd = self.error404_timer
+                self.audio.play("error404")
+                self.trauma = min(1.0, self.trauma + 0.18)
+
+    def _update_expansion_skills(self, dt):
+        p = self.p
+        upg = p.upg
+        for key in ("arc", "frost", "meteor", "echo", "eye"):
+            level = upg.get(key, 0)
+            if not level:
+                continue
+            self.expansion_clock[key] -= dt
+            if self.expansion_clock[key] <= 0:
+                getattr(self, "_cast_" + key)(level)
+
+        for fx in self.arc_fx:
+            fx["t"] -= dt
+        self.arc_fx = [fx for fx in self.arc_fx if fx["t"] > 0]
+        for fx in self.eye_fx:
+            fx["t"] -= dt
+        self.eye_fx = [fx for fx in self.eye_fx if fx["t"] > 0]
+        if self.meteor_mark:
+            self.meteor_mark["t"] -= dt
+            if self.meteor_mark["t"] <= 0:
+                self._detonate_meteor()
+
+        self.veil_timer = max(0.0, self.veil_timer - dt)
+        self.aegis_fx = max(0.0, self.aegis_fx - dt)
+        self.ward_cd = max(0.0, self.ward_cd - dt)
+        self.laststand_cd = max(0.0, self.laststand_cd - dt)
+        self.siphon_cd = max(0.0, self.siphon_cd - dt)
+        if upg.get("ward", 0) and self.aegis_charges == 0 and self.ward_cd <= 0:
+            self.aegis_charges = 1
+            self.ward_cd = max(9.0, 27.0 - upg["ward"] * 3.0)
+
+        for name, (stat, factor, _duration) in BUFFS.items():
+            timer = self.pickup_buffs.get(name)
+            if timer is None:
+                continue
+            timer -= dt
+            if timer <= 0:
+                setattr(p, stat, getattr(p, stat) / factor)
+                del self.pickup_buffs[name]
+            else:
+                self.pickup_buffs[name] = timer
+
+    def _cast_arc(self, level):
+        self.expansion_clock["arc"] = max(1.25, 4.2 - level * 0.42)
+        target = self.nearest_enemy(175)
+        if not target:
+            return
+        chain = [target]
+        previous = target
+        for _ in range(1 + level):
+            candidates = [e for e in self.enemies if not e.dead and e not in chain
+                          and (e.x - previous.x) ** 2 + (e.y - previous.y) ** 2 < 82 ** 2]
+            if not candidates:
+                break
+            previous = min(candidates, key=lambda e: (e.x - previous.x) ** 2 + (e.y - previous.y) ** 2)
+            chain.append(previous)
+        points = [(self.p.x, self.p.y)]
+        for enemy in chain:
+            points.append((enemy.x, enemy.y))
+            self.hurt_enemy(enemy, (8 + 3 * level) * self.p.dmg_mult, 0, 0)
+        self.arc_fx.append({"points": points, "t": 0.18})
+        self.audio.play("arc_spark")
+
+    def _cast_frost(self, level):
+        self.expansion_clock["frost"] = max(3.2, 8.0 - level * 0.85)
+        radius = 36 + level * 8
+        self.nova_ring = [0.0, radius, -1]
+        self.audio.play("frost_nova")
+        for enemy in self.enemies:
+            if enemy.dead:
+                continue
+            dx, dy = enemy.x - self.p.x, enemy.y - self.p.y
+            distance = math.hypot(dx, dy)
+            if distance <= radius:
+                self.hurt_enemy(enemy, (7 + 3 * level) * self.p.dmg_mult,
+                                dx / (distance or 1) * 45, dy / (distance or 1) * 45)
+        self.freeze = max(self.freeze, 0.07)
+
+    def _cast_meteor(self, level):
+        self.expansion_clock["meteor"] = max(3.8, 9.5 - level * 0.9)
+        target = self.nearest_enemy(220)
+        if not target:
+            return
+        self.meteor_mark = {"x": target.x, "y": target.y, "level": level, "t": 0.58}
+        self.audio.play("meteor_mark")
+
+    def _detonate_meteor(self):
+        mark, self.meteor_mark = self.meteor_mark, None
+        radius = 26 + mark["level"] * 5
+        for enemy in self.enemies:
+            if not enemy.dead and (enemy.x - mark["x"]) ** 2 + (enemy.y - mark["y"]) ** 2 < radius ** 2:
+                dx, dy = enemy.x - mark["x"], enemy.y - mark["y"]
+                distance = math.hypot(dx, dy) or 1
+                self.hurt_enemy(enemy, (26 + 12 * mark["level"]) * self.p.dmg_mult,
+                                dx / distance * 90, dy / distance * 90)
+        self.burst(mark["x"], mark["y"], (255, 144, 58), 22, 100, 0.55, 2)
+        self.audio.play("meteor")
+
+    def _cast_echo(self, level):
+        self.expansion_clock["echo"] = 0.45
+        chance = min(0.8, 0.16 + level * 0.11)
+        if random.random() > chance:
+            return
+        target = self.nearest_enemy(220)
+        if not target:
+            return
+        angle = math.atan2(target.y - self.p.y, target.x - self.p.x)
+        self.bolts.append(Bolt(self.p.x, self.p.y, math.cos(angle) * 235,
+                               math.sin(angle) * 235, self.p.bolt_dmg * self.p.dmg_mult * 0.7,
+                               self.p.pierce, False))
+        self.audio.play("echo_shot")
+
+    def _cast_eye(self, level):
+        branch = self.skill_evolutions.get("eye")
+        if not branch:
+            self.expansion_clock["eye"] = max(0.5, 1.65 - level * 0.09)
+            target = self.nearest_enemy(185)
+            if target:
+                angle = math.atan2(target.y - self.p.y, target.x - self.p.x)
+                self.bolts.append(Bolt(self.p.x, self.p.y, math.cos(angle) * 190,
+                                       math.sin(angle) * 190,
+                                       (8 + level * 1.7) * self.p.dmg_mult,
+                                       0, False))
+                self.audio.play("eye_shot")
+            return
+        if branch == "red":
+            self.expansion_clock["eye"] = 4.6
+            target = self.nearest_enemy(240)
+            if target:
+                dx, dy = target.x - self.p.x, target.y - self.p.y
+                length = math.hypot(dx, dy) or 1
+                ux, uy = dx / length, dy / length
+                end = (self.p.x + ux * 260, self.p.y + uy * 260)
+                self.eye_fx.append({"kind": "laser", "a": (self.p.x, self.p.y), "b": end, "t": 0.2})
+                for enemy in self.enemies:
+                    if enemy.dead:
+                        continue
+                    ex, ey = enemy.x - self.p.x, enemy.y - self.p.y
+                    along = ex * ux + ey * uy
+                    side = abs(ex * uy - ey * ux)
+                    if 0 <= along <= 260 and side < enemy.r + 5:
+                        self.hurt_enemy(enemy, 72 * self.p.dmg_mult, ux * 80, uy * 80)
+                self.audio.play("eye_laser")
+        elif branch == "purple":
+            self.expansion_clock["eye"] = 2.9
+            target = self.nearest_enemy(105)
+            angle = math.atan2(target.y - self.p.y, target.x - self.p.x) if target else self.anim
+            self.eye_fx.append({"kind": "slash", "angle": angle, "t": 0.24})
+            for enemy in self.enemies:
+                dx, dy = enemy.x - self.p.x, enemy.y - self.p.y
+                distance = math.hypot(dx, dy)
+                enemy_angle = math.atan2(dy, dx)
+                if not enemy.dead and distance < 76 and abs(math.atan2(math.sin(enemy_angle - angle), math.cos(enemy_angle - angle))) < 1.15:
+                    self.hurt_enemy(enemy, 48 * self.p.dmg_mult, math.cos(angle) * 100, math.sin(angle) * 100)
+            self.audio.play("eye_slash")
+        else:
+            self.expansion_clock["eye"] = 3.8
+            radius = 84
+            self.eye_fx.append({"kind": "pulse", "t": 0.34})
+            for enemy in self.enemies:
+                dx, dy = enemy.x - self.p.x, enemy.y - self.p.y
+                distance = math.hypot(dx, dy) or 1
+                if not enemy.dead and distance < radius:
+                    self.hurt_enemy(enemy, 38 * self.p.dmg_mult,
+                                    dx / distance * 150, dy / distance * 150)
+            self.audio.play("eye_pulse")
+
+    def _update_ambient_drops(self, dt):
+        self.ambient_gem_cd -= dt
+        field_gems = sum(g.kind == "field_xp" for g in self.gems)
+        if self.ambient_gem_cd <= 0:
+            self.ambient_gem_cd = random.uniform(50.0, 70.0)
+            if field_gems < 4:
+                angle = random.uniform(0, math.tau)
+                radius = random.uniform(100, 185)
+                x = self.p.x + math.cos(angle) * radius
+                y = self.p.y + math.sin(angle) * radius
+                self.gems.append(Gem(x, y, 2, "field_xp"))
+
+        self.ambient_pickup_cd -= dt
+        if self.ambient_pickup_cd <= 0:
+            self.ambient_pickup_cd = random.uniform(88.0, 118.0)
+            if len(self.world_pickups) < 2:
+                kind = random.choice(tuple(PICKUP_COLORS))
+                angle = random.uniform(0, math.tau)
+                radius = random.uniform(100, 165)
+                self.world_pickups.append({"kind": kind,
+                    "x": self.p.x + math.cos(angle) * radius,
+                    "y": self.p.y + math.sin(angle) * radius,
+                    "life": 42.0, "phase": random.random() * math.tau})
+
+    def _update_pickups(self, dt):
+        remain = []
+        for item in self.world_pickups:
+            item["life"] -= dt
+            item["phase"] += dt
+            dx, dy = self.p.x - item["x"], self.p.y - item["y"]
+            if dx * dx + dy * dy < 12 ** 2:
+                self._collect_pickup(item["kind"])
+                self.burst(item["x"], item["y"], PICKUP_COLORS[item["kind"]], 14, 70, 0.45)
+                self.audio.play("pickup_" + item["kind"])
+            elif item["life"] > 0:
+                remain.append(item)
+        self.world_pickups = remain
+
+    def _collect_pickup(self, kind):
+        p = self.p
+        if kind == "veil":
+            self.veil_timer = 5.5
+            p.iframes = max(p.iframes, 5.5)
+        elif kind == "aegis":
+            self.aegis_charges = 1
+            self.aegis_fx = 5.0
+        elif kind == "mend":
+            p.hp = min(p.maxhp, p.hp + p.maxhp * 0.35)
+            self.float_text(p.x, p.y - 12, "MEND", PICKUP_COLORS[kind])
+        else:
+            stat, factor, duration = BUFFS[kind]
+            if kind not in self.pickup_buffs:
+                setattr(p, stat, getattr(p, stat) * factor)
+            self.pickup_buffs[kind] = duration
+
+    def hurt_player(self, dmg, ux=0.0, uy=0.0):
+        p = self.p
+        if p.iframes > 0 or self.dying:
+            return
+        if self.aegis_charges:
+            self.aegis_charges = 0
+            self.aegis_fx = 0.45
+            p.iframes = 0.35
+            self.audio.play("aegis")
+            self.burst(p.x, p.y, PICKUP_COLORS["aegis"], 18, 80, 0.45)
+            return
+        if (p.upg.get("laststand", 0) and self.laststand_cd <= 0
+                and p.hp - dmg <= p.maxhp * 0.22):
+            level = p.upg["laststand"]
+            p.hp = max(p.hp, p.maxhp * (0.18 + level * 0.035))
+            p.iframes = 1.0 + level * 0.2
+            self.laststand_cd = max(32.0, 70.0 - level * 7.0)
+            self.audio.play("last_stand")
+            self.burst(p.x, p.y, (255, 90, 100), 18 + level * 2, 85, 0.55)
+            return
+        super().hurt_player(dmg, ux, uy)
+
+    def kill_enemy(self, enemy):
+        already_dead = enemy.dead
+        super().kill_enemy(enemy)
+        if not already_dead and self.p.upg.get("siphon", 0) and self.siphon_cd <= 0:
+            level = self.p.upg["siphon"]
+            self.p.hp = min(self.p.maxhp, self.p.hp + 0.35 * level)
+            self.siphon_cd = 0.65
+
+    def draw_expansion_world(self, surf):
+        if not self.p:
+            return
+        cx, cy = int(self.p.x - W / 2), int(self.p.y - H / 2)
+        # Sparse ambient XP crystals.
+        for gem in self.gems:
+            if gem.kind != "field_xp":
+                continue
+            x, y = int(gem.x - cx), int(gem.y - cy + math.sin(self.anim * 3 + gem.x) * 2)
+            pygame.draw.polygon(surf, (20, 48, 120), ((x, y - 5), (x + 4, y), (x, y + 5), (x - 4, y)))
+            pygame.draw.polygon(surf, (72, 145, 255), ((x, y - 4), (x + 2, y), (x, y + 4), (x - 2, y)))
+            if 0 <= x < W and 0 <= y - 3 < H:
+                surf.set_at((x, y - 3), (210, 245, 255))
+        # Orbiting eyes remain visible between attacks; evolution compresses
+        # the orbit into one larger, branch-colored watcher.
+        eye_level = self.p.upg.get("eye", 0)
+        if eye_level:
+            branch = self.skill_evolutions.get("eye")
+            orbit_count = 1 if branch else min(8, eye_level)
+            branch_color = {"red": (255, 72, 72), "purple": (195, 100, 255),
+                            "amber": (255, 195, 62)}.get(branch, (190, 120, 255))
+            orbit_radius = 19 if branch else 14 + min(eye_level, 4)
+            eye_size = 4 if branch else 2
+            for i in range(orbit_count):
+                angle = self.anim * (0.8 if branch else 1.25) + math.tau * i / orbit_count
+                ex = int(self.p.x - cx + math.cos(angle) * orbit_radius)
+                ey = int(self.p.y - cy + math.sin(angle) * orbit_radius * 0.72)
+                pygame.draw.circle(surf, BLACK, (ex, ey), eye_size + 2)
+                pygame.draw.circle(surf, branch_color, (ex, ey), eye_size + 1)
+                pygame.draw.circle(surf, WHITE, (ex, ey), max(1, eye_size - 1))
+                pygame.draw.circle(surf, branch_color, (ex, ey), 1)
+        # Floating, individually shaped temporary pickups.
+        for item in self.world_pickups:
+            x = int(item["x"] - cx)
+            y = int(item["y"] - cy + math.sin(item["phase"] * 2.8) * 2)
+            col = PICKUP_COLORS[item["kind"]]
+            pygame.draw.circle(surf, (18, 16, 32), (x, y), 9)
+            pygame.draw.circle(surf, col, (x, y), 8, 1)
+            kind = item["kind"]
+            if kind == "veil":
+                pygame.draw.arc(surf, col, (x - 5, y - 5, 10, 10), 0.35, 5.9, 2)
+                pygame.draw.circle(surf, WHITE, (x + 1, y - 1), 1)
+            elif kind == "aegis":
+                pygame.draw.polygon(surf, col, ((x, y - 6), (x + 5, y - 3), (x + 4, y + 3), (x, y + 6), (x - 4, y + 3), (x - 5, y - 3)), 1)
+                pygame.draw.line(surf, WHITE, (x - 2, y), (x + 2, y), 1)
+            elif kind == "haste":
+                pygame.draw.polygon(surf, col, ((x + 4, y - 6), (x - 1, y), (x + 2, y), (x - 4, y + 6), (x - 1, y - 1), (x - 3, y - 1)))
+            elif kind == "frenzy":
+                pygame.draw.polygon(surf, col, ((x, y - 6), (x + 5, y - 1), (x + 3, y + 5), (x - 3, y + 5), (x - 5, y - 1)))
+                pygame.draw.circle(surf, WHITE, (x, y), 1)
+            elif kind == "magnet":
+                pygame.draw.arc(surf, col, (x - 5, y - 5, 10, 10), 0.1, 3.05, 2)
+                pygame.draw.line(surf, WHITE, (x - 4, y + 3), (x - 4, y + 5), 2)
+                pygame.draw.line(surf, WHITE, (x + 4, y + 3), (x + 4, y + 5), 2)
+            else:
+                pygame.draw.rect(surf, col, (x - 1, y - 5, 3, 10))
+                pygame.draw.rect(surf, col, (x - 5, y - 1, 10, 3))
+        # ERROR 404 freezes the world, then erases the ordinary swarm.
+        if self.error404_active > 0:
+            progress = 1.0 - self.error404_active / 0.72
+            for y in range(0, H, 6):
+                if (y // 6 + int(self.anim * 45)) % 2 == 0:
+                    pygame.draw.line(surf, (70, 255, 220), (0, y), (W, y), 1)
+            if int(self.anim * 18) % 2 == 0:
+                pygame.draw.rect(surf, (20, 95, 85), (0, 0, W, H), 2)
+            draw_text(surf, "ERROR 404", W // 2, H // 2 - 8, (110, 255, 230), 3, "c")
+            draw_text(surf, "CRYPT ENEMIES NOT FOUND", W // 2, H // 2 + 9, WHITE, 1, "c")
+        # Arc lightning and eye evolution attack silhouettes.
+        for fx in self.arc_fx:
+            pts = [(int(x - cx), int(y - cy)) for x, y in fx["points"]]
+            if len(pts) > 1:
+                pygame.draw.lines(surf, (25, 65, 125), False, pts, 3)
+                pygame.draw.lines(surf, CYAN, False, pts, 1)
+        for fx in self.eye_fx:
+            if fx["kind"] == "laser":
+                a = (int(fx["a"][0] - cx), int(fx["a"][1] - cy))
+                b = (int(fx["b"][0] - cx), int(fx["b"][1] - cy))
+                pygame.draw.line(surf, (100, 8, 18), a, b, 5)
+                pygame.draw.line(surf, (255, 82, 82), a, b, 2)
+                pygame.draw.line(surf, WHITE, a, b, 1)
+            elif fx["kind"] == "slash":
+                angle = fx["angle"]
+                cxp, cyp = int(self.p.x - cx), int(self.p.y - cy)
+                for offset in (-0.36, -0.22, -0.08):
+                    pygame.draw.arc(surf, (225, 145, 255),
+                                    (cxp - 62, cyp - 62, 124, 124), angle + offset, angle + offset + 1.15, 2)
+            else:
+                radius = int(84 * (1.0 - fx["t"] / 0.34))
+                pygame.draw.circle(surf, (255, 195, 70), (int(self.p.x - cx), int(self.p.y - cy)), radius, 2)
+        if self.aegis_fx > 0 and self.aegis_charges:
+            pygame.draw.circle(surf, (110, 205, 255), (int(self.p.x - cx), int(self.p.y - cy)), 15, 1)
+
+    def draw_expansion_hud(self, surf, x, y):
+        if not self.p.upg.get("error404", 0):
+            return x
+        r = pygame.Rect(x, y, 18, 18)
+        pygame.draw.rect(surf, (12, 24, 38), r)
+        pygame.draw.rect(surf, (70, 240, 220), r, 1)
+        # Custom 404 sigil; deliberately no level number, only cooldown/readiness.
+        pygame.draw.line(surf, (70, 240, 220), (x + 4, y + 3), (x + 13, y + 3), 2)
+        pygame.draw.line(surf, (70, 240, 220), (x + 4, y + 3), (x + 9, y + 8), 2)
+        pygame.draw.line(surf, (70, 240, 220), (x + 9, y + 8), (x + 9, y + 13), 2)
+        label = "RDY" if self.error404_cd <= 0 else str(int(math.ceil(self.error404_cd)))
+        draw_text(surf, label, x + 9, y + 10, WHITE if label == "RDY" else CYAN, 1, "c")
+        return x + 21
+
+    def draw_expansion_player(self, surf, x, y):
+        # The Veil actually hides the character silhouette; its outline remains
+        # as a soft, deliberately non-solid shimmer so players retain spatial cues.
+        if self.veil_timer > 0:
+            pygame.draw.circle(surf, (130, 110, 240), (x, y), 8, 1)
+            pygame.draw.circle(surf, (100, 220, 255), (x, y), 11, 1)
+            return True
+        return False

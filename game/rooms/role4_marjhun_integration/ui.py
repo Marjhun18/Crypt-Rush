@@ -27,6 +27,7 @@ class UIMixin:
             self.draw_records(s)
         else:
             self.draw_world(s)
+            self.draw_expansion_world(s)
             if st != "pause":  # don't draw HUD behind pause menu (stats panel shows time/kills/level/gold)
                 self.draw_hud(s)
             if st == "levelup":
@@ -187,11 +188,13 @@ class UIMixin:
 
     def draw_player(self, surf, cx, cy):
         p, art = self.p, self.art
+        x, y = int(p.x - cx), int(p.y - cy)
+        if self.draw_expansion_player(surf, x, y):
+            return
         if p.iframes > 0 and int(p.iframes * 18) % 2 == 0:
             return
         idx = int(p.walk * 8) % 2 if p.moving else 0
         img = art.frames["player"][idx][0 if p.face > 0 else 1]
-        x, y = int(p.x - cx), int(p.y - cy)
         bob = -1 if (p.moving and idx == 1) else 0
         sh = art.shadows[6]
         surf.blit(sh, (x - sh.get_width() // 2, y + 5))
@@ -250,18 +253,28 @@ class UIMixin:
         pygame.draw.rect(surf, CYAN, (0, H - 4, int(W * p.xp / p.need), 3))
         pygame.draw.rect(surf, WHITE, (0, H - 4, int(W * p.xp / p.need), 1))
         # upgrade icons with level - new 14x14 icons in badge layout
-        x = 6
+        badge_i = 0
+        columns = max(1, (W - 12) // 19)
         for key, lv in p.upg.items():
+            if key == "error404":
+                continue
             u = UP_BY_KEY[key]
+            row, col = divmod(badge_i, columns)
+            if row >= 2:
+                break
+            px, py = 6 + col * 19, H - 24 - row * 19
             # Badge: black bg -> colored border -> dark inner -> 14x14 icon -> level number
-            pygame.draw.rect(surf, BLACK, (x - 1, H - 24, 18, 18))
-            pygame.draw.rect(surf, u["col"], (x, H - 23, 16, 16))
-            pygame.draw.rect(surf, (30, 26, 52), (x + 1, H - 22, 14, 14))
+            pygame.draw.rect(surf, BLACK, (px - 1, py, 18, 18))
+            pygame.draw.rect(surf, u["col"], (px, py + 1, 16, 16))
+            pygame.draw.rect(surf, (30, 26, 52), (px + 1, py + 2, 14, 14))
             icon = self.art.icons.get(key)
             if icon:
-                surf.blit(icon, (x + 1, H - 22))
-            draw_text(surf, str(lv), x + 10, H - 16, WHITE, 1)
-            x += 19
+                surf.blit(icon, (px + 1, py + 2))
+            draw_text(surf, str(lv), px + 10, py + 8, WHITE, 1)
+            badge_i += 1
+        row, col = divmod(badge_i, columns)
+        if row < 2:
+            self.draw_expansion_hud(surf, 6 + col * 19, H - 24 - row * 19)
         # boss bar
         if self.boss and not self.boss.dead:
             draw_bar(surf, W // 2 - 60, 24, 120, 5, self.boss.hp / self.boss.maxhp, PURPLE)

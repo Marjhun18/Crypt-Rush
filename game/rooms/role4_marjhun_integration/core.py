@@ -209,6 +209,10 @@ class CoreMixin:
                 self.on_key(pygame.K_RETURN)
             return
         if self.state in ("gameover", "victory") and self.state_t > 0.8:
+            if (self.state == "victory" and self.mode == "standard" and
+                    self.result.get("won") and H - 34 <= y < H - 20):
+                self.on_key(pygame.K_c)
+                return
             # Lower half = retry, upper half = menu
             self.on_key(pygame.K_RETURN if y > H * 0.65 else pygame.K_ESCAPE)
 
@@ -297,7 +301,10 @@ class CoreMixin:
                     self.audio.play("deny")
         elif st in ("gameover", "victory"):
             if self.state_t > 0.8:
-                if confirm:
+                if key == pygame.K_c and st == "victory" and self.mode == "standard" and self.result.get("won"):
+                    if self.continue_infinity():
+                        self.audio.play("confirm")
+                elif confirm:
                     self.audio.play("confirm")
                     self.new_run(start=True)
                 elif back:

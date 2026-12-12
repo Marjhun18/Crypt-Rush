@@ -139,6 +139,7 @@ class WorldMixin:
         e = Enemy(kind, x, y, hpm, boss_id=boss_id)
         self.enemies.append(e)
         definition = ENEMIES[kind]
+        mark_enemy_seen(self.save, boss_id if kind == "boss" else kind)
         if kind not in self.seen_enemy_types and definition.get("first_seen_banner"):
             self.show_banner(definition["first_seen_banner"], ORANGE)
         self.seen_enemy_types.add(kind)
@@ -293,7 +294,7 @@ class WorldMixin:
         self.p.hp = self.p.maxhp * 0.5
         self.infinity_round = 0
         self.next_infinity_round = self.time
-        self.bosses_killed = 1
+        self.bosses_killed = len(MODES["standard"]["boss_sequence"])
         self.active_twist = None
         self.twist_timer = 0.0
         self.set_state("play")
@@ -376,7 +377,7 @@ class WorldMixin:
         self.audio.play("kill")
         col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN,
                "shooter": ORANGE, "bone_splinter": BROWN, "bone_fragment": WHITE,
-               "boss": PINK, "wraith": CYAN,
+               "mire_wisp": GREEN, "boss": PINK, "wraith": CYAN,
                "crypt_hound": BROWN, "ember_adept": ORANGE}.get(e.kind, WHITE)
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
         self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
@@ -438,6 +439,7 @@ class WorldMixin:
                 child.maxhp *= split.get("child_hp_mul", 1.0)
 
         if e.kind == "boss":
+            mark_boss_defeated(self.save, e.boss_id)
             if self.mode == "infinity":
                 self.bosses_killed += 1
                 if self.boss is e:
@@ -518,29 +520,32 @@ class WorldMixin:
     def finish(self, won):
         s = self.save
         infinity = self.mode == "infinity"
+        old_record = s["records"].get(self.mode, {})
         if infinity:
             gold = self.kills // 5 + self.infinity_round * 10
-            new_time = new_kills = False
             score = int(self.time) + self.kills + 250 * self.bosses_killed + 50 * self.infinity_round
+            run_record = {"best_time": int(self.time), "best_kills": self.kills,
+                          "best_score": score, "best_round": self.infinity_round}
         else:
             gold = self.kills // 4 + int(self.time / 6) + (100 if won else 0)
             new_time = self.time > s["best_time"]
             new_kills = self.kills > s["best_kills"]
+            fastest = self.time if won and (s["fastest_win"] <= 0 or self.time < s["fastest_win"]) else s["fastest_win"]
+            run_record = {"best_time": max(s["best_time"], self.time),
+                          "best_kills": max(s["best_kills"], self.kills),
+                          "wins": s["wins"] + int(bool(won)), "fastest_win": fastest}
+        new_time = run_record.get("best_time", 0) > old_record.get("best_time", 0)
+        new_kills = run_record.get("best_kills", 0) > old_record.get("best_kills", 0)
+        new_score = score > old_record.get("best_score", 0) if infinity else False
+        new_round = self.infinity_round > old_record.get("best_round", 0) if infinity else False
         s["gold"] += gold
-        s["runs"] += 1
-        if not infinity and new_time:
-            s["best_time"] = self.time
-        if not infinity and new_kills:
-            s["best_kills"] = self.kills
-        if won:
-            s["wins"] += 1
-            if s["fastest_win"] <= 0 or self.time < s["fastest_win"]:
-                s["fastest_win"] = self.time
+        record_run(s, self.mode, run_record)
         write_save(s)
         self.result = dict(won=won, mode=self.mode, gold=gold, time=self.time, kills=self.kills, level=self.p.level,
                            new_time=new_time, new_kills=new_kills)
         if infinity:
-            self.result.update(round=self.infinity_round, score=score, bosses_killed=self.bosses_killed)
+            self.result.update(round=self.infinity_round, score=score, bosses_killed=self.bosses_killed,
+                               new_score=new_score, new_round=new_round)
         self.audio.music("calm")
         self.set_state("victory" if won else "gameover")
 
@@ -571,6 +576,8 @@ class WorldMixin:
                 self.boss_ai(e, dt, ux, uy, d, speed_mul)
             elif e.ai == "charger":
                 self.update_charger(e, dt, ux, uy, speed_mul)
+            elif e.ai == "healer":
+                self.update_healer(e, dt, ux, uy, speed_mul, d)
             else:
                 ENEMY_AI[e.ai](e, dt, ux, uy, speed_mul, d)
                 if e.ai == "keep_distance":
@@ -582,6 +589,40 @@ class WorldMixin:
             e.ky *= decay
             if d < e.r + 4:
                 self.hurt_player(e.dmg, ux, uy)
+
+    def update_healer(self, e, dt, ux, uy, speed_mul, distance):
+        params = e.ai_params
+        if e.telegraph_timer > 0:
+            e.telegraph_timer = max(0.0, e.telegraph_timer - dt)
+            if e.telegraph_timer == 0:
+                self.heal_nearby_enemies(e, params)
+            return
+        _move_keep_distance(e, dt, ux, uy, speed_mul, distance)
+        if distance > 330:
+            e.x, e.y = self.ring_pos(200)
+        e.fire_timer -= dt
+        if e.fire_timer <= 0:
+            e.fire_timer = max(0.0, params["heal_every"] - params["telegraph"])
+            e.telegraph_timer = params["telegraph"]
+            e.telegraph_shape = "ring"
+            e.telegraph_range = params["heal_radius"]
+
+    def heal_nearby_enemies(self, healer, params):
+        radius = params["heal_radius"]
+        targets = [enemy for enemy in self.enemies
+                   if enemy is not healer and not enemy.dead and enemy.kind != "boss"
+                   and enemy.hp < enemy.maxhp
+                   and math.hypot(enemy.x - healer.x, enemy.y - healer.y) <= radius]
+        targets.sort(key=lambda enemy: enemy.hp / enemy.maxhp)
+        for enemy in targets[:params["max_targets"]]:
+            healed = min(params["heal_amount"], enemy.maxhp - enemy.hp)
+            if healed < 1:
+                continue
+            enemy.hp += healed
+            enemy.flash = 0.08
+            self.float_text(enemy.x, enemy.y - enemy.r - 2,
+                            "+%d" % int(round(healed)), GREEN)
+            self.burst(enemy.x, enemy.y, GREEN, 3, 24, 0.25)
 
     def update_shooter(self, e, dt, ux, uy):
         params = e.ai_params

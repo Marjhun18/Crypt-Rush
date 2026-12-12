@@ -7,7 +7,7 @@ source.include_exts = py,png,jpg,jpeg
 source.exclude_dirs = .git,.buildozer,bin,__pycache__
 version = 0.1.2
 requirements = python3,pygame
-orientation = landscape
+orientation = all
 fullscreen = 1
 icon.filename = %(source.dir)s/android/icon.png
 android.api = 36
@@ -18,7 +18,7 @@ android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
 # Force landscape orientation in manifest
-android.manifest.orientation = landscape
+android.manifest.orientation = all
 
 [buildozer]
 log_level = 2

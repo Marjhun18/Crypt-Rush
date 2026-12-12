@@ -102,8 +102,12 @@ DEFAULT_SAVE = {
         },
     },
     "settings": {
+        "master_volume": 0.7,
         "music_volume": 0.34,
         "sfx_volume": 1.0,
+        "joystick_size": 28,
+        "show_fps": False,
+        "low_fx": True,
         "screen_shake": True,
         "flash": True,
     },
@@ -285,10 +289,20 @@ def _normalize_v2(raw):
 
     raw_settings = raw.get("settings")
     if isinstance(raw_settings, dict):
+        normalized["settings"]["master_volume"] = _valid_volume(
+            raw_settings.get("master_volume"), DEFAULT_SAVE["settings"]["master_volume"])
         normalized["settings"]["music_volume"] = _valid_volume(
             raw_settings.get("music_volume"), DEFAULT_SAVE["settings"]["music_volume"])
         normalized["settings"]["sfx_volume"] = _valid_volume(
             raw_settings.get("sfx_volume"), DEFAULT_SAVE["settings"]["sfx_volume"])
+        joystick_size = raw_settings.get("joystick_size")
+        normalized["settings"]["joystick_size"] = (
+            min(48, max(16, joystick_size))
+            if _is_int(joystick_size) else DEFAULT_SAVE["settings"]["joystick_size"])
+        normalized["settings"]["show_fps"] = _valid_bool(
+            raw_settings.get("show_fps"), DEFAULT_SAVE["settings"]["show_fps"])
+        normalized["settings"]["low_fx"] = _valid_bool(
+            raw_settings.get("low_fx"), DEFAULT_SAVE["settings"]["low_fx"])
         normalized["settings"]["screen_shake"] = _valid_bool(
             raw_settings.get("screen_shake"), True)
         normalized["settings"]["flash"] = _valid_bool(

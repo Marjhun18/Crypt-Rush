@@ -385,3 +385,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/world.py` now includes `best_score` in the Standard record payload so both the repository's legacy `shared.record_run` and the current Room 1 save helper persist it.
 - Validation: `py -3.13 -m unittest discover -s tests -p test_role1_records_settings.py -v` passed 9/13; the four remaining failures are assertions for the older Settings state/input API replaced by MenuKit. `py -3.13 -m compileall -q game tests main.py crypt_rush.py` and `git diff --check` passed. No device/gameplay test was run.
 - Follow-up: Verify Standard score persistence against a clean checkout of the published build.
+
+### 2026-12-12 - Finish responsive MenuKit settings and portrait layout
+- Room/owner: Room 4 / Marjhun; user authorized Room 4 to work across rooms.
+- Changed: `game/pause_menu.py` provides responsive Pause, Settings, and confirmation overlays; `game/rooms/role4_marjhun_integration/core.py` connects settings persistence, reset defaults, modal navigation, and resize reflow; `game/rooms/role4_marjhun_integration/ui.py` renders overlays; `game/rooms/role1_onnillou_meta/save.py` adds validated defaults for the settings controls; `buildozer.spec` enables all Android orientations; `tests/test_role1_records_settings.py` covers live settings, reset/progress preservation, and portrait/landscape reflow.
+- Validation: targeted settings/records tests passed 14/14; `py -3.13 -m compileall -q game tests` passed. Full suite ran 55 tests with 54 passing; one existing Grimoire metadata expectation in `tests/test_role1_grimoire.py` expects old text and fails against current skill metadata. No Android build or device gameplay verification was performed.
+- Follow-up: update the stale Grimoire description assertion separately and verify APK portrait/landscape behavior on-device.

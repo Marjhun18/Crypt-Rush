@@ -1,6 +1,7 @@
 from ...shared import *
 from ...entities import *
 from ...rooms.role2_justin_skills.content import UP_BY_KEY
+from ...pause_menu import MenuKit
 
 
 class UIMixin:
@@ -24,17 +25,16 @@ class UIMixin:
             self.draw_grimoire(s)
         elif st == "records":
             self.draw_records(s)
-        elif st == "settings":
-            self.draw_settings(s)
         else:
             self.draw_world(s)
-            self.draw_hud(s)
+            if st != "pause":  # don't draw HUD behind pause menu (stats panel shows time/kills/level/gold)
+                self.draw_hud(s)
             if st == "levelup":
                 self.draw_levelup(s)
-            elif st == "pause":
-                self.draw_pause(s)
             elif st in ("gameover", "victory"):
                 self.draw_result(s)
+        # MenuKit draws on top of everything (pause, settings, confirm screens)
+        self.kit.draw(s, solid=(st == "title"))
 
     def draw_floor(self, surf, camx, camy):
         art = self.art
@@ -237,9 +237,8 @@ class UIMixin:
         if self.settings.get("show_fps", False):
             fps = int(self.clock.get_fps()) if hasattr(self, 'clock') and self.clock else 0
             draw_text(surf, "FPS %d" % fps, W - 6, 5, YELLOW, 1, "r")
-        # kills (right top, below timer/FPS to avoid pause button)
-        kill_y = 16 if not self.settings.get("show_fps", False) else 12
-        draw_text(surf, "KILLS %d" % self.kills, W - 6, kill_y, WHITE, 1, "r")
+        # kills (right side, centered vertically) - keep left of pause button
+        draw_text(surf, "KILLS %d" % self.kills, self.kit.hud_rect.x - 4, H // 2, WHITE, 1, "r")
         if self.p.revive:
             draw_text(surf, "REVIVE READY", W - 6, 24, CYAN, 1, "r")
         if self.active_twist and self.twist_timer > 0:
@@ -271,9 +270,11 @@ class UIMixin:
             t = self.banner[1]
             if t > 0.3 or int(t * 20) % 2 == 0:
                 draw_text(surf, self.banner[0], W // 2, 46, self.banner[2], 2, "c")
-        # Mobile: joystick and pause button
+        # Mobile: joystick (pause button drawn by MenuKit)
         if self.is_mobile:
             self.draw_mobile_hud(surf)
+        # Let MenuKit draw the in-run pause button
+        self.kit.draw_hud_button(surf)
 
     def draw_mobile_hud(self, surf):
         """Draw mobile-specific HUD: fixed-position joystick and pause button."""
@@ -299,102 +300,7 @@ class UIMixin:
                 dx = dx / length * min(length, max_r)
                 dy = dy / length * min(length, max_r)
                 pygame.draw.circle(surf, (200, 196, 230), (int(jx + dx), int(jy + dy)), max(6, r // 4))
-        # Pause button (top-right, larger)
-        px, py = W - 32, 20
-        pygame.draw.rect(surf, (50, 48, 70), (px - 18, py - 18, 36, 36), border_radius=4)
-        pygame.draw.rect(surf, (80, 76, 100), (px - 16, py - 16, 32, 32), 2, border_radius=4)
-        # Pause icon (two bars)
-        pygame.draw.rect(surf, WHITE, (px - 8, py - 10, 5, 20))
-        pygame.draw.rect(surf, WHITE, (px + 3, py - 10, 5, 20))
-
-    def draw_pause(self, surf):
-        surf.blit(self.art.dim, (0, 0))
-        draw_text(surf, "PAUSED", W // 2, 40, WHITE, 4, "c")
-        # Mobile-friendly buttons
-        btn_w, btn_h = W - 60, 32
-        btn_x = 30
-        # Continue button
-        cy = int(H * 0.3)
-        pygame.draw.rect(surf, (40, 60, 40), (btn_x, cy, btn_w, btn_h), border_radius=6)
-        pygame.draw.rect(surf, GREEN, (btn_x, cy, btn_w, btn_h), 2, border_radius=6)
-        draw_text(surf, "CONTINUE", W // 2, cy + btn_h // 2, WHITE, 2, "c")
-        # Settings button
-        sy = int(H * 0.48)
-        pygame.draw.rect(surf, (40, 40, 60), (btn_x, sy, btn_w, btn_h), border_radius=6)
-        pygame.draw.rect(surf, CYAN, (btn_x, sy, btn_w, btn_h), 2, border_radius=6)
-        draw_text(surf, "SETTINGS", W // 2, sy + btn_h // 2, WHITE, 2, "c")
-        # Give Up button
-        gy = int(H * 0.66)
-        pygame.draw.rect(surf, (60, 30, 30), (btn_x, gy, btn_w, btn_h), border_radius=6)
-        pygame.draw.rect(surf, RED, (btn_x, gy, btn_w, btn_h), 2, border_radius=6)
-        draw_text(surf, "GIVE UP (KEEP GOLD)", W // 2, gy + btn_h // 2, YELLOW, 2, "c")
-        # Hint
-        draw_text(surf, "TAP OUTSIDE TO RESUME", W // 2, H - 20, GRAY, 1, "c")
-
-    def draw_settings(self, surf):
-        surf.blit(self.art.dim, (0, 0))
-        draw_text(surf, "SETTINGS", W // 2, 24, WHITE, 4, "c")
-        s = self.settings
-        slider_x = 40
-        slider_w = W - 80
-        slider_h = 20
-        slider_y_start = int(H * 0.15)
-        # Volume sliders
-        labels = [
-            ("MASTER VOLUME", "master_volume"),
-            ("MUSIC VOLUME", "music_volume"),
-            ("SFX VOLUME", "sfx_volume"),
-        ]
-        for i, (label, key) in enumerate(labels):
-            y = slider_y_start + i * (slider_h + 14)
-            draw_text(surf, label, W // 2, y - 14, WHITE, 1, "c")
-            pygame.draw.rect(surf, (40, 40, 60), (slider_x, y, slider_w, slider_h), border_radius=4)
-            fill_w = int(slider_w * s[key])
-            pygame.draw.rect(surf, CYAN, (slider_x, y, fill_w, slider_h), border_radius=4)
-            kx = slider_x + fill_w
-            pygame.draw.circle(surf, WHITE, (kx, y + slider_h // 2), 8)
-            pygame.draw.circle(surf, CYAN, (kx, y + slider_h // 2), 6)
-            draw_text(surf, "%d%%" % int(s[key] * 100), slider_x + slider_w + 10, y + 2, GRAY, 1)
-        # Joystick size slider
-        joy_y = slider_y_start + 3 * (slider_h + 14)
-        draw_text(surf, "JOYSTICK SIZE", W // 2, joy_y - 14, WHITE, 1, "c")
-        pygame.draw.rect(surf, (40, 40, 60), (slider_x, joy_y, slider_w, slider_h), border_radius=4)
-        joy_val = (s["joystick_size"] - 16) / 32.0
-        joy_fill = int(slider_w * joy_val)
-        pygame.draw.rect(surf, YELLOW, (slider_x, joy_y, joy_fill, slider_h), border_radius=4)
-        kx = slider_x + joy_fill
-        pygame.draw.circle(surf, WHITE, (kx, joy_y + slider_h // 2), 8)
-        pygame.draw.circle(surf, YELLOW, (kx, joy_y + slider_h // 2), 6)
-        draw_text(surf, "%dpx" % s["joystick_size"], slider_x + slider_w + 10, joy_y + 2, GRAY, 1)
-        # Toggles
-        toggle_y = slider_y_start + 4 * (slider_h + 14)
-        # Show FPS toggle
-        draw_text(surf, "SHOW FPS", W // 2, toggle_y - 14, WHITE, 1, "c")
-        tb_x = slider_x
-        tb_w = 60
-        pygame.draw.rect(surf, (40, 40, 60), (tb_x, toggle_y, tb_w, slider_h), border_radius=4)
-        if s.get("show_fps", False):
-            pygame.draw.rect(surf, GREEN, (tb_x + 2, toggle_y + 2, tb_w - 4, slider_h - 4), border_radius=3)
-            draw_text(surf, "ON", tb_x + tb_w // 2, toggle_y + 2, WHITE, 1, "c")
-        else:
-            draw_text(surf, "OFF", tb_x + tb_w // 2, toggle_y + 2, GRAY, 1, "c")
-        # Low FX toggle
-        low_y = toggle_y + slider_h + 14
-        draw_text(surf, "LOW FX (MOBILE)", W // 2, low_y - 14, WHITE, 1, "c")
-        pygame.draw.rect(surf, (40, 40, 60), (tb_x, low_y, tb_w, slider_h), border_radius=4)
-        if s.get("low_fx", True):
-            pygame.draw.rect(surf, GREEN, (tb_x + 2, low_y + 2, tb_w - 4, slider_h - 4), border_radius=3)
-            draw_text(surf, "ON", tb_x + tb_w // 2, low_y + 2, WHITE, 1, "c")
-        else:
-            draw_text(surf, "OFF", tb_x + tb_w // 2, low_y + 2, GRAY, 1, "c")
-        # Back button
-        by = H - 30
-        btn_w, btn_h = 80, 24
-        bx = (W - btn_w) // 2
-        pygame.draw.rect(surf, (60, 40, 40), (bx, by, btn_w, btn_h), border_radius=4)
-        pygame.draw.rect(surf, RED, (bx, by, btn_w, btn_h), 2, border_radius=4)
-        draw_text(surf, "BACK", W // 2, by + btn_h // 2, WHITE, 2, "c")
-        draw_text(surf, "DRAG SLIDERS  TAP TOGGLES  TAP BACK TO SAVE", W // 2, H - 10, GRAY, 1, "c")
+        # Pause button drawn by MenuKit (self.kit.draw_hud_button)
 
     def draw_result(self, surf):
         r = self.result

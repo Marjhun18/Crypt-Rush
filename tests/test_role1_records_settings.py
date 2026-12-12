@@ -11,6 +11,7 @@ import pygame
 
 import game
 import game.shared as shared
+from game.pause_menu import SettingsScreen, Slider, Toggle
 from game.rooms.role1_onnillou_meta import save as save_module
 
 
@@ -44,8 +45,9 @@ class RecordsSettingsTests(unittest.TestCase):
 
         g.menu_i = 4
         g.on_key(pygame.K_RETURN)
-        self.assertEqual(g.state, "settings")
-        g.on_key(pygame.K_ESCAPE)
+        self.assertIsInstance(g.kit.stack[-1], SettingsScreen)
+        g.kit.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+        self.assertFalse(g.kit.active)
         self.assertEqual(g.state, "title")
 
     def test_empty_records_screen_renders(self):
@@ -111,26 +113,25 @@ class RecordsSettingsTests(unittest.TestCase):
 
     def test_settings_values_apply_immediately_and_persist(self):
         g = self.make_game()
-        g.set_state("settings")
-        g.settings_i = 0
-        g.on_key(pygame.K_RIGHT)
-        self.assertAlmostEqual(g.save["settings"]["music_volume"], 0.44)
-        self.assertAlmostEqual(g.audio.music_volume, 0.44)
+        g.kit.open_settings()
+        screen = g.kit.stack[-1]
+        self.assertEqual(sum(isinstance(w, Slider) for w in screen.widgets), 4)
+        self.assertEqual(sum(isinstance(w, Toggle) for w in screen.widgets), 4)
+        screen.widgets[1].nudge(1)
+        self.assertAlmostEqual(g.save["settings"]["music_volume"], 0.4)
+        self.assertAlmostEqual(g.audio.music_volume, 0.4)
 
-        g.settings_i = 1
-        g.on_key(pygame.K_LEFT)
+        screen.widgets[2].nudge(-1)
         self.assertAlmostEqual(g.save["settings"]["sfx_volume"], 0.9)
         self.assertAlmostEqual(g.audio.sfx_volume, 0.9)
 
-        g.settings_i = 2
-        g.on_key(pygame.K_RETURN)
+        screen.widgets[6].activate()
         self.assertFalse(g.save["settings"]["screen_shake"])
-        g.settings_i = 3
-        g.on_key(pygame.K_RETURN)
+        screen.widgets[7].activate()
         self.assertFalse(g.save["settings"]["flash"])
 
         loaded = save_module.load(self.path)
-        self.assertAlmostEqual(loaded["settings"]["music_volume"], 0.44)
+        self.assertAlmostEqual(loaded["settings"]["music_volume"], 0.4)
         self.assertAlmostEqual(loaded["settings"]["sfx_volume"], 0.9)
         self.assertFalse(loaded["settings"]["screen_shake"])
         self.assertFalse(loaded["settings"]["flash"])
@@ -149,9 +150,10 @@ class RecordsSettingsTests(unittest.TestCase):
         })
         self.assertTrue(shared.write_save(g.save))
 
-        g.set_state("settings")
-        g.settings_i = 4
-        g.on_key(pygame.K_RETURN)
+        g.kit.open_settings()
+        screen = g.kit.stack[-1]
+        reset = next(w for w in screen.widgets if getattr(w, "label", "") == "RESET DEFAULTS")
+        reset.activate()
 
         loaded = save_module.load(self.path)
         self.assertEqual(loaded["settings"]["music_volume"], 0.34)
@@ -165,19 +167,44 @@ class RecordsSettingsTests(unittest.TestCase):
 
     def test_mouse_and_touch_change_settings_and_back(self):
         g = self.make_game()
-        g.set_state("settings")
-        g.on_mouse_down(250, 49)
-        self.assertAlmostEqual(g.save["settings"]["music_volume"], 0.44)
+        g.kit.open_settings()
+        screen = g.kit.stack[-1]
+        music_slider = screen.widgets[1]
+        track = music_slider.track
+        px = track.x + int(track.w * 0.45)
+        py = track.centery
+        g.kit.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, pos=(px, py), button=1))
+        g.kit.handle_event(pygame.event.Event(
+            pygame.MOUSEBUTTONUP, pos=(px, py), button=1))
+        self.assertAlmostEqual(g.save["settings"]["music_volume"], 0.45)
 
-        g.on_finger_down(type(
-            "Finger", (), {"x": 0.2, "y": 98 / 180, "finger_id": 1}
-        )())
+        screen.widgets[6].activate()
         self.assertFalse(g.save["settings"]["screen_shake"])
 
-        g.on_finger_down(type(
-            "Finger", (), {"x": 0.02, "y": 0.05, "finger_id": 2}
-        )())
-        self.assertEqual(g.state, "title")
+        g.kit.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+        self.assertEqual(g.state, "splash")
+        self.assertFalse(g.kit.active)
+
+    def test_settings_panel_reflows_for_portrait_and_landscape(self):
+        g = self.make_game()
+        g.kit.open_settings()
+        g.resize_playfield(390, 844)
+        self.assertGreater(g.kit.H, 180)
+        screen = g.kit.stack[-1]
+        self.assertGreaterEqual(screen.top, 0)
+        self.assertLessEqual(screen.top + screen.panel_h + 4, g.kit.H)
+        for widget in screen.widgets:
+            self.assertGreaterEqual(widget.rect.left, 0)
+            self.assertLessEqual(widget.rect.right, g.kit.W)
+            self.assertGreaterEqual(widget.rect.top, 0)
+            self.assertLessEqual(widget.rect.bottom, g.kit.H)
+        screen.draw(g.canvas)
+
+        g.resize_playfield(960, 540)
+        self.assertEqual((g.kit.W, g.kit.H), (320, 180))
+        screen = g.kit.stack[-1]
+        screen.draw(g.canvas)
 
     def test_title_mouse_and_touch_open_records(self):
         g = self.make_game()
@@ -210,8 +237,8 @@ class RecordsSettingsTests(unittest.TestCase):
         self.assertTrue(g.save["settings"]["screen_shake"])
         self.assertTrue(g.save["settings"]["flash"])
 
-        g.set_state("settings")
-        g.draw_settings(g.canvas)
+        g.kit.open_settings()
+        g.kit.draw(g.canvas)
         g.save["settings"] = None
         g.apply_settings()
         g.reset_settings()

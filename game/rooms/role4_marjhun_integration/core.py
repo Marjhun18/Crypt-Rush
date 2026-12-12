@@ -1,9 +1,13 @@
+import copy
+
 from ...shared import *
 from ...entities import *
 from ...art import Art
 from ...audio import Audio
+from ...pause_menu import MenuKit
 from ...rooms.role1_onnillou_meta.content import META
 from ...rooms.role1_onnillou_meta.menu import grimoire_entries
+from ...rooms.role1_onnillou_meta.save import DEFAULT_SAVE, record_run
 
 
 class CoreMixin:
@@ -11,13 +15,13 @@ class CoreMixin:
         # Detect mobile BEFORE pygame.init() so we can set proper flags
         self.is_mobile = (sys.platform == "android" or
                           bool(os.environ.get("ANDROID_APP_PATH") or os.environ.get("ANDROID_ARGUMENT")))
-        # Force landscape orientation on Android BEFORE pygame.init()
+        # Allow portrait and both landscape rotations on Android.
         if self.is_mobile:
-            os.environ.setdefault("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight")
+            os.environ.setdefault("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown")
         pygame.mixer.pre_init(22050, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption("CRYPT RUSH")
-        # Fullscreen landscape on Android, resizable window on desktop
+        # Fullscreen on Android, resizable window on desktop
         flags = pygame.FULLSCREEN | pygame.SCALED if self.is_mobile else pygame.RESIZABLE | pygame.SCALED
         self.window = pygame.display.set_mode((W * SCALE, H * SCALE), flags)
         self.canvas = pygame.Surface((W, H))
@@ -34,6 +38,18 @@ class CoreMixin:
         self.save = load_save()
         self.settings_i = 0
         self.settings_save_failed = False
+        # Settings (must be before apply_settings)
+        self.settings = {
+            "master_volume": self.save["settings"].get("master_volume", 0.7),
+            "music_volume": self.save["settings"].get("music_volume", 0.34),
+            "sfx_volume": self.save["settings"].get("sfx_volume", 1.0),
+            "joystick_size": self.save["settings"].get("joystick_size", 28),
+            "show_fps": self.save["settings"].get("show_fps", False),
+            "low_fx": self.save["settings"].get("low_fx", True),
+            "screen_shake": self.save["settings"].get("screen_shake", True),
+            "flash": self.save["settings"].get("flash", True),
+        }
+        self.load_settings()
         self.apply_settings()
         self.state = "splash"
         self.intro_t = 0.0
@@ -64,18 +80,50 @@ class CoreMixin:
         self.p = None
         self.result = {}
         self.choices, self.sel = [], 0
-        # Settings
-        self.settings = {
-            "master_volume": 0.7,
-            "music_volume": 0.6,
-            "sfx_volume": 0.8,
-            "joystick_size": 28,
-            "show_fps": False,
-            "low_fx": True,  # Reduce particles on mobile
-        }
-        self.load_settings()
-        self.apply_settings()
+        # --- MenuKit integration ---
+        self.kit = MenuKit(
+            W, H, draw_text,
+            get_setting=self._get_setting,
+            set_setting=self._set_setting,
+            reset_settings=self._reset_settings,
+            save=lambda: write_save(self.save),
+            preview_sfx=lambda: self.audio.play("confirm"),
+            click_sfx=lambda: self.audio.play("select"),
+            transform=self._pointer_to_canvas,
+            use_finger_events=False
+        )
+        self.kit.on_pause_request = self.open_pause
         self.new_run(start=False)
+
+    def _pointer_to_canvas(self, pos):
+        """Identity transform unless we scale manually."""
+        return pos
+
+    def _get_setting(self, key):
+        value = self.settings[key]
+        if key == "joystick_size":
+            return (value - 16) / 32.0
+        return value
+
+    def _set_setting(self, key, value):
+        if key == "joystick_size":
+            value = int(round(16 + clamp(value, 0.0, 1.0) * 32))
+            self.joystick_radius = value
+        elif key in ("show_fps", "low_fx", "screen_shake", "flash"):
+            value = bool(value)
+        else:
+            value = clamp(value, 0.0, 1.0)
+        self.settings[key] = value
+        self.save["settings"][key] = value
+        if key in ("master_volume", "music_volume", "sfx_volume", "low_fx"):
+            self.apply_settings()
+
+    def _reset_settings(self):
+        defaults = DEFAULT_SAVE["settings"]
+        self.settings.update(copy.deepcopy(defaults))
+        self.apply_settings()
+        self.save.setdefault("settings", {}).update(copy.deepcopy(defaults))
+        write_save(self.save)
 
     def load_settings(self):
         s = self.save.get("settings")
@@ -86,7 +134,7 @@ class CoreMixin:
             self.joystick_radius = self.settings.get("joystick_size", 28)
 
     def save_settings(self):
-        self.save["settings"] = self.settings.copy()
+        self.save.setdefault("settings", {}).update(self.settings)
         write_save(self.save)
 
     def apply_settings(self):
@@ -119,6 +167,8 @@ class CoreMixin:
             if namespace.get("W") == old_w and namespace.get("H") == old_h and mod.__name__.startswith("game"):
                 namespace["W"], namespace["H"] = new_w, new_h
         self.canvas = pygame.Surface((new_w, new_h))
+        if hasattr(self, "kit"):
+            self.kit.resize(new_w, new_h)
         if hasattr(self, "art"):
             self.art.resize(new_w, new_h)
         if self.p is not None:
@@ -131,6 +181,7 @@ class CoreMixin:
         frame = pygame.transform.scale(self.canvas, (ww, wh))
         self.window.blit(frame, (0, 0))
         pygame.display.flip()
+
     def set_state(self, name):
         self.state = name
         self.state_t = 0.0
@@ -156,6 +207,14 @@ class CoreMixin:
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
                 self.quit()
+            # Modal overlays own all menu input, including keys they do not
+            # recognize, so controls beneath them can never activate.
+            if self.kit.active and ev.type in (
+                    pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP,
+                    pygame.MOUSEMOTION, pygame.FINGERDOWN, pygame.FINGERUP,
+                    pygame.FINGERMOTION):
+                self.kit.handle_event(ev)
+                continue
             elif ev.type == pygame.KEYDOWN:
                 self.on_key(ev.key)
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -170,9 +229,15 @@ class CoreMixin:
             elif ev.type == pygame.FINGERUP and ev.finger_id == self.touch_id:
                 self.touch_id = self.touch_origin = self.touch_pos = None
             elif ev.type == pygame.WINDOWFOCUSLOST and self.state == "play":
-                self.set_state("pause")
+                self.open_pause()
+
+            # With no modal screen, allow MenuKit to handle HUD button events.
+            if self.kit.handle_event(ev):
+                continue  # event consumed by menus
+
         if self.state == "play":
             self.update_play(dt)
+        self.kit.update(dt)
         self.draw()
         self.present()
 
@@ -231,21 +296,11 @@ class CoreMixin:
         elif self.state == "records":
             if (x < 36 and y < 36) or y >= H - 24:
                 self.on_key(pygame.K_ESCAPE)
-        elif self.state == "settings":
-            if (x < 36 and y < 36) or y >= H - 16:
-                self.on_key(pygame.K_ESCAPE)
-            elif 38 <= y < 163:
-                index = min(4, (y - 38) // 25)
-                self.settings_i = index
-                if index < 2:
-                    self.change_setting(index, -1 if x < W // 2 else 1)
-                else:
-                    self.change_setting(index, confirm=True)
         elif self.state == "modes":
-            top = H // 2 - 38
-            button_x, button_w, button_h = 36, W - 72, 36
+            top = H // 2 - 30
+            button_x, button_w, button_h = (W - 200) // 2, 200, 28
             for i in range(2):
-                y0 = top + i * 44
+                y0 = top + i * 36
                 if button_x <= x < button_x + button_w and y0 <= y < y0 + button_h:
                     self.mode_i = i
                     self.on_key(pygame.K_RETURN)
@@ -265,10 +320,9 @@ class CoreMixin:
         """Mobile controls: drag on the left to move; tap UI to activate it."""
         x, y = self.finger_coords(ev)
         if self.state == "play":
-            # Pause button top-right (larger hit area)
-            if x > W - 44 and y < 36:
-                self.menu_i = 0
-                self.set_state("pause")
+            # Let MenuKit handle the pause button
+            if self.kit.hud_enabled and self.kit.hud_rect.collidepoint(x, y):
+                return
             # Joystick area: left 60% of screen
             elif x < W * 0.6 and self.touch_id is None:
                 self.touch_id = ev.finger_id
@@ -308,7 +362,7 @@ class CoreMixin:
                 self.shop_i = max(0, min(len(META) - 1, int((y - start_y) // item_h)))
                 self.buy_meta(self.shop_i)
             return
-        if self.state in ("records", "settings"):
+        if self.state in ("records",):
             self.on_mouse_down(int(x), int(y))
             return
         if self.state == "grimoire":
@@ -347,82 +401,25 @@ class CoreMixin:
             elif y > H - int(H * 0.11):  # ~20 of 180
                 self.on_key(pygame.K_r)
             return
-        if self.state == "pause":
-            # Pause menu: Continue (top), Settings (middle), Give Up (bottom)
-            btn_w, btn_h = W - 60, 28
-            btn_x = 30
-            # Continue button
-            continue_y = int(H * 0.35)
-            # Settings button
-            settings_y = int(H * 0.5)
-            # Give Up button
-            give_up_y = int(H * 0.65)
-            if btn_x <= x <= btn_x + btn_w:
-                if continue_y <= y <= continue_y + btn_h:
-                    self.set_state("play")
-                    self.audio.play("confirm")
-                    return
-                elif settings_y <= y <= settings_y + btn_h:
-                    self.set_state("settings")
-                    self.audio.play("confirm")
-                    return
-                elif give_up_y <= y <= give_up_y + btn_h:
-                    self.on_key(pygame.K_g)
-                    return
-            # Tap outside buttons = resume
-            self.set_state("play")
+
+    def open_pause(self):
+        if self.state != "play":
             return
-        if self.state == "settings":
-            # Settings sliders, toggles, and back button
-            # Handle slider drag
-            if self.touch_id is not None:
-                return
-            # Back button at bottom
-            back_y = H - 30
-            if y > back_y:
-                self.save_settings()
-                self.set_state("pause")
-                self.audio.play("confirm")
-                return
-            # Volume sliders (3 sliders)
-            slider_y_start = int(H * 0.15)
-            slider_h = 20
-            for i, key in enumerate(["master_volume", "music_volume", "sfx_volume"]):
-                sy = slider_y_start + i * (slider_h + 14)
-                slider_x = 40
-                slider_w = W - 80
-                if slider_x <= x <= slider_x + slider_w and sy <= y <= sy + slider_h:
-                    self.settings[key] = clamp((x - slider_x) / slider_w, 0.0, 1.0)
-                    self.apply_settings()
-                    return
-            # Joystick size slider
-            joy_sy = slider_y_start + 3 * (slider_h + 14)
-            if 40 <= x <= W - 40 and joy_sy <= y <= joy_sy + slider_h:
-                self.settings["joystick_size"] = int(16 + clamp((x - 40) / (W - 80), 0.0, 1.0) * 32)
-                self.joystick_radius = self.settings["joystick_size"]
-                return
-            # Toggles
-            toggle_y = slider_y_start + 4 * (slider_h + 14)
-            tb_x = 40
-            tb_w = 60
-            # Show FPS toggle
-            if tb_x <= x <= tb_x + tb_w and toggle_y <= y <= toggle_y + slider_h:
-                self.settings["show_fps"] = not self.settings.get("show_fps", False)
-                return
-            # Low FX toggle
-            low_y = toggle_y + slider_h + 14
-            if tb_x <= x <= tb_x + tb_w and low_y <= y <= low_y + slider_h:
-                self.settings["low_fx"] = not self.settings.get("low_fx", True)
-                self.apply_settings()  # Re-apply to update max_parts/max_texts
-                return
-            return
-        if self.state in ("gameover", "victory") and self.state_t > 0.8:
-            if (self.state == "victory" and self.mode == "standard" and
-                    self.result.get("won") and H - 34 <= y < H - 20):
-                self.on_key(pygame.K_c)
-                return
-            # Lower half = retry, upper half = menu
-            self.on_key(pygame.K_RETURN if y > H * 0.65 else pygame.K_ESCAPE)
+        self.set_state("pause")
+        self.kit.open_pause(
+            get_stats=lambda: dict(time=self.time, kills=self.kills, level=self.p.level,
+                                  gold=self.kills // 4 + int(self.time / 6)),
+            on_continue=self.resume_play,
+            on_give_up=self.give_up
+        )
+
+    def resume_play(self):
+        self.set_state("play")
+
+    def give_up(self):
+        self.set_state("play")
+        self.p.hp = 0
+        self.player_down(force=True)
 
     def on_key(self, key):
         if key == pygame.K_m:
@@ -457,13 +454,12 @@ class CoreMixin:
                 elif self.menu_i == 3:
                     self.set_state("records")
                 elif self.menu_i == 4:
-                    self.settings_i = 0
-                    self.set_state("settings")
+                    self.kit.open_settings()
                 else:
                     self.quit()
         elif st == "modes":
             if up or down or left or right:
-                self.mode_i = (self.mode_i + (1 if down or right else -1)) % 2
+                self.mode_i = (self.menu_i + (1 if down or right else -1)) % 2
                 self.audio.play("select")
             elif confirm:
                 if self.mode_i == 0:
@@ -508,30 +504,9 @@ class CoreMixin:
         elif st == "records":
             if back or confirm:
                 self.set_state("title")
-        elif st == "settings":
-            if up or down:
-                self.settings_i = (self.settings_i + (1 if down else -1)) % 5
-                self.audio.play("select")
-            elif left:
-                self.change_setting(self.settings_i, -1)
-            elif right:
-                self.change_setting(self.settings_i, 1)
-            elif confirm:
-                self.change_setting(self.settings_i, confirm=True)
-            elif back:
-                self.set_state("title")
         elif st == "play":
             if back or key == pygame.K_p:
-                self.menu_i = 0
-                self.set_state("pause")
-        elif st == "pause":
-            if key == pygame.K_p or back or confirm:
-                self.audio.play("confirm")
-                self.set_state("play")
-            elif key in (pygame.K_g, pygame.K_q):
-                self.p.hp = 0
-                self.set_state("play")
-                self.player_down(force=True)
+                self.open_pause()
         elif st == "levelup":
             if left or key == pygame.K_UP:
                 self.sel = (self.sel - 1) % len(self.choices)
@@ -554,12 +529,6 @@ class CoreMixin:
                     self.audio.play("confirm")
                 else:
                     self.audio.play("deny")
-        elif st == "settings":
-            # Settings keyboard navigation
-            if back:
-                self.save_settings()
-                self.set_state("pause")
-                self.audio.play("confirm")
         elif st in ("gameover", "victory"):
             if self.state_t > 0.8:
                 if key == pygame.K_c and st == "victory" and self.mode == "standard" and self.result.get("won"):

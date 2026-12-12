@@ -1,7 +1,7 @@
 from ...shared import *
 from ...entities import *
 from ...rooms.role2_justin_skills.content import UP_BY_KEY
-from ...pause_menu import MenuKit
+from ...pause_menu import Button, MenuKit
 
 
 class UIMixin:
@@ -71,24 +71,27 @@ class UIMixin:
                     pygame.draw.rect(surf, PINK, (x - 1, y - 2, 3, 5))
                     surf.set_at((x, y), WHITE)
                 else:
-                    # XP gems: light blue (small), green (medium), yellow (large) - NO RED
+                    # Compact faceted XP crystals; richer tiers grow only a
+                    # little so drops stay readable without crowding the field.
                     col = (110, 150, 255) if g.val < 2 else GREEN if g.val < 5 else YELLOW
                     bob = int(math.sin(self.anim * 6 + g.x) * 1)
-                    # Small faceted crystal: 3px wide, 4-5px tall, dark left / base / light right facets
-                    h = 4 if g.val < 2 else 5
+                    rx, ry = (2, 3) if g.val < 2 else (2, 4) if g.val < 5 else (3, 4)
                     dark = tuple(int(c * 0.55) for c in col)
                     light = tuple(min(255, int(c + (255 - c) * 0.55)) for c in col)
-                    # Left facet (dark)
-                    pygame.draw.polygon(surf, dark, ((x - 1, y - h // 2 + bob), (x, y + bob), (x - 1, y + h // 2 + bob)))
-                    # Middle facet (base)
-                    pygame.draw.polygon(surf, col, ((x - 1, y - h // 2 + bob), (x + 1, y + bob), (x - 1, y + h // 2 + bob)))
-                    # Right facet (light)
-                    pygame.draw.polygon(surf, light, ((x, y - h // 2 + bob), (x + 1, y + bob), (x, y + h // 2 + bob)))
-                    # Top highlight
-                    surf.set_at((x, y - h // 2 + bob), WHITE)
-                    # Large gem gets sparkle on top
-                    if g.val >= 5:
-                        surf.set_at((x, y - h // 2 - 1 + bob), WHITE)
+                    top = y - ry + bob
+                    bottom = y + ry + bob
+                    outline = ((x, top), (x + rx, y - 1 + bob),
+                               (x + rx, y + 1 + bob), (x, bottom),
+                               (x - rx, y + 1 + bob), (x - rx, y - 1 + bob))
+                    pygame.draw.polygon(surf, dark, outline)
+                    pygame.draw.polygon(surf, col, ((x, top + 1), (x + rx - 1, y + bob),
+                                                    (x, bottom - 1), (x - rx + 1, y + bob)))
+                    pygame.draw.polygon(surf, light, ((x, top + 1), (x + rx - 1, y + bob),
+                                                     (x, y + bob), (x, y - 1 + bob)))
+                    if 0 <= x < W and 0 <= top + 1 < H:
+                        surf.set_at((x, top + 1), WHITE)
+                    if g.val >= 5 and 0 <= x < W and 0 <= top < H:
+                        surf.set_at((x, top), WHITE)
 
         es = sorted(self.enemies, key=lambda e: e.y)
         for e in es:
@@ -333,12 +336,11 @@ class UIMixin:
             y = 70 + i * 12
             draw_text(surf, a, W // 2 - 8, y, GRAY, 1, "r")
             draw_text(surf, b, W // 2 + 8, y, YELLOW if "GOLD" in a else WHITE, 1)
-        if self.state_t > 0.8 and int(self.anim * 2) % 2 == 0:
-            if r["won"] and r.get("mode") == "standard":
-                draw_text(surf, "C - CONTINUE INFINITY", W // 2, H - 32, CYAN, 1, "c")
-                draw_text(surf, "ENTER - AGAIN     ESC - MENU", W // 2, H - 18, WHITE, 1, "c")
-            else:
-                draw_text(surf, "ENTER - TRY AGAIN     ESC - MENU", W // 2, H - 22, WHITE, 1, "c")
+        if self.state_t > 0.8:
+            for index, (rect, label, action) in enumerate(self.result_action_layout()):
+                style = "primary" if action in ("again", "infinity") else "normal"
+                Button(rect, label, None, style, 1, 210).draw(
+                    surf, draw_text, index == self.result_hover, False)
 
     def draw_splash(self, surf):
         surf.fill(BLACK)

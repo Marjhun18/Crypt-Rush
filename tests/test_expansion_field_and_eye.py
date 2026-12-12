@@ -10,7 +10,7 @@ class SilentAudio:
 
 
 class ExpansionFieldAndEyeTests(unittest.TestCase):
-    def test_field_xp_gem_spawns_inside_visible_playfield(self):
+    def test_field_xp_gem_spawns_outside_camera_view(self):
         game = SimpleNamespace(
             p=SimpleNamespace(x=500.0, y=350.0),
             gems=[],
@@ -20,9 +20,8 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
 
         gem = game.gems[0]
         self.assertEqual((gem.val, gem.kind), (1, "field_xp"))
-        self.assertLessEqual(abs(gem.x - game.p.x), 320 * 0.46)
-        self.assertLessEqual(abs(gem.y - game.p.y), 180 * 0.40)
-        self.assertGreaterEqual((gem.x - game.p.x) ** 2 + (gem.y - game.p.y) ** 2, 36 ** 2)
+        self.assertTrue(abs(gem.x - game.p.x) > 320 / 2 or
+                        abs(gem.y - game.p.y) > 180 / 2)
 
     def test_base_eye_fires_visible_bolt_at_nearby_enemy(self):
         enemy = SimpleNamespace(x=590.0, y=350.0, dead=False)

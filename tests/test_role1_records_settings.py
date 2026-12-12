@@ -11,7 +11,7 @@ import pygame
 
 import game
 import game.shared as shared
-from game.pause_menu import SettingsScreen, Slider, Toggle
+from game.pause_menu import Button, SettingsScreen, Slider, Toggle
 from game.rooms.role1_onnillou_meta import save as save_module
 
 
@@ -41,6 +41,34 @@ class RecordsSettingsTests(unittest.TestCase):
             g.step(1 / 60)
         self.assertEqual(g.state, "pause")
         self.assertTrue(g.kit.active)
+
+    def test_pause_actions_are_compact_and_subdued(self):
+        g = self.make_game()
+        g.set_state("play")
+        g.open_pause()
+        buttons = [widget for widget in g.kit.stack[-1].widgets if isinstance(widget, Button)]
+        self.assertEqual(len(buttons), 3)
+        self.assertTrue(all(button.rect.w < 180 and button.rect.h < 24 for button in buttons))
+        self.assertTrue(all(button.opacity < 255 for button in buttons))
+
+    def test_result_screen_continue_and_exit_are_mobile_tappable(self):
+        g = self.make_game()
+        g.result = {"won": False, "mode": "standard"}
+        g.set_state("gameover")
+        g.state_t = 1.0
+        continue_rect = g.result_action_layout()[0][0]
+        g.on_finger_down(pygame.event.Event(
+            pygame.FINGERDOWN, x=continue_rect.centerx / shared.W,
+            y=continue_rect.centery / shared.H, finger_id=1))
+        self.assertEqual(g.state, "play")
+
+        g.result = {"won": True, "mode": "standard"}
+        g.set_state("victory")
+        g.state_t = 1.0
+        self.assertEqual(g.result_action_layout()[0][1], "CONTINUE INFINITY")
+        exit_rect = g.result_action_layout()[1][0]
+        g.on_mouse_down(exit_rect.centerx, exit_rect.centery)
+        self.assertEqual(g.state, "title")
 
     def test_records_and_settings_open_from_menu_and_back(self):
         g = self.make_game()

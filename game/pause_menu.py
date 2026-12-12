@@ -62,9 +62,10 @@ class Button:
         "danger": dict(fill=(116, 30, 42), edge=(236, 84, 96), hi=(152, 46, 60)),
     }
 
-    def __init__(self, rect, label, on_press, style="normal", scale=1):
+    def __init__(self, rect, label, on_press, style="normal", scale=1, opacity=255):
         self.rect = pygame.Rect(rect)
         self.label, self.on_press, self.style, self.scale = label, on_press, style, scale
+        self.opacity = max(0, min(255, int(opacity)))
 
     def hit(self, x, y):
         return self.rect.collidepoint(x, y)
@@ -76,16 +77,21 @@ class Button:
     def draw(self, surf, text, focused, pressed):
         st = self.STYLES[self.style]
         r = self.rect
-        pygame.draw.rect(surf, BLACK, r.inflate(2, 2))
+        pad = 4 if focused else 1
+        layer = pygame.Surface((r.w + pad * 2, r.h + pad * 2), pygame.SRCALPHA)
+        lr = r.move(pad - r.x, pad - r.y)
+        pygame.draw.rect(layer, BLACK, lr.inflate(2, 2))
         edge = tuple(min(255, c + 35) for c in st["edge"]) if focused else st["edge"]
         base_fill = tuple(min(255, c + 18) for c in st["fill"]) if focused else st["fill"]
-        pygame.draw.rect(surf, edge, r)
         fill = tuple(int(c * 0.7) for c in base_fill) if pressed else base_fill
-        pygame.draw.rect(surf, fill, r.inflate(-2, -2))
+        pygame.draw.rect(layer, edge, lr)
+        pygame.draw.rect(layer, fill, lr.inflate(-2, -2))
         if not pressed:
-            pygame.draw.line(surf, st["hi"], (r.x + 1, r.y + 1), (r.right - 2, r.y + 1))
+            pygame.draw.line(layer, st["hi"], (lr.x + 1, lr.y + 1), (lr.right - 2, lr.y + 1))
         if focused:
-            pygame.draw.rect(surf, WHITE, r.inflate(5, 5), 1)
+            pygame.draw.rect(layer, WHITE, lr.inflate(2, 2), 1)
+        layer.set_alpha(self.opacity)
+        surf.blit(layer, (r.x - pad, r.y - pad))
         # text is centred on the BUTTON rect (the font is 5 px tall; shadow adds 1 px, so use (h - 6) // 2)
         ty = r.y + (r.h - 5 * self.scale - 1) // 2 + (1 if pressed else 0)
         text(surf, self.label, r.centerx, ty, WHITE, self.scale, "c")
@@ -260,13 +266,13 @@ class PauseScreen(Screen):
 
     def resize(self):
         W, H = self.kit.W, self.kit.H
-        bw, bh = min(180, W - 48), 24
+        bw, bh = min(152, W - 48), 20
         bx = (W - bw) // 2
         self.top = max(4, (H - 168) // 2)
         self.widgets = [
-            Button((bx, self.top + 68, bw, bh), "CONTINUE", self._continue, "primary", 1),
-            Button((bx, self.top + 96, bw, bh), "SETTINGS", self._settings, "normal", 1),
-            Button((bx, self.top + 128, bw, bh), "GIVE UP", self._give_up, "danger", 1),
+            Button((bx, self.top + 68, bw, bh), "CONTINUE", self._continue, "primary", 1, 182),
+            Button((bx, self.top + 94, bw, bh), "SETTINGS", self._settings, "normal", 1, 182),
+            Button((bx, self.top + 120, bw, bh), "GIVE UP", self._give_up, "danger", 1, 182),
         ]
 
     def _continue(self):

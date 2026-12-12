@@ -56,7 +56,7 @@ class ExpansionMixin:
         self.error404_active = 0.0
         self.error404_resolve = False
         self.error404_timer = 70.0
-        self.ambient_gem_cd = random.uniform(18.0, 25.0)
+        self.ambient_gem_cd = random.uniform(12.0, 18.0)
         self.ambient_pickup_cd = random.uniform(66.0, 88.0)
         self.world_pickups = []
         self.pickup_buffs = {}
@@ -367,10 +367,16 @@ class ExpansionMixin:
 
     def _update_ambient_drops(self, dt):
         self.ambient_gem_cd -= dt
-        field_gems = sum(g.kind == "field_xp" for g in self.gems)
         if self.ambient_gem_cd <= 0:
-            self.ambient_gem_cd = random.uniform(18.0, 25.0)
-            if field_gems < 8:
+            self.ambient_gem_cd = random.uniform(12.0, 18.0)
+            local_radius = max(W, H) * 2.5
+            local_radius_sq = local_radius * local_radius
+            local_gems = sum(g.kind == "field_xp" and
+                             (g.x - self.p.x) ** 2 + (g.y - self.p.y) ** 2 < local_radius_sq
+                             for g in self.gems)
+            # Refill the explored area as the player moves; don't stop after
+            # the opening handful of crystals have been left behind.
+            if local_gems < 10:
                 self._spawn_field_gem()
 
         self.ambient_pickup_cd -= dt
@@ -386,15 +392,17 @@ class ExpansionMixin:
                     "life": 42.0, "phase": random.random() * math.tau})
 
     def _spawn_field_gem(self):
-        # The camera stays centered on the player, so scatter these across the
-        # visible playfield rather than mostly off-screen at a fixed radius.
-        half_w, half_h = W * 0.46, H * 0.40
-        x, y = self.p.x, self.p.y
-        for _ in range(12):
-            x = self.p.x + random.uniform(-half_w, half_w)
-            y = self.p.y + random.uniform(-half_h, half_h)
-            if (x - self.p.x) ** 2 + (y - self.p.y) ** 2 >= 36 ** 2:
-                break
+        # Spawn just outside the camera rectangle so gems never pop into view.
+        # Their positions are world-space, so they enter naturally as the
+        # player explores in any direction.
+        angle = random.uniform(0, math.tau)
+        dx, dy = math.cos(angle), math.sin(angle)
+        half_w, half_h = W * 0.5, H * 0.5
+        exit_x = half_w / abs(dx) if abs(dx) > 1e-6 else float("inf")
+        exit_y = half_h / abs(dy) if abs(dy) > 1e-6 else float("inf")
+        radius = min(exit_x, exit_y) + random.uniform(14.0, 90.0)
+        x = self.p.x + dx * radius
+        y = self.p.y + dy * radius
         self.gems.append(Gem(x, y, 1, "field_xp"))
 
     def _update_pickups(self, dt):
@@ -462,15 +470,6 @@ class ExpansionMixin:
         if not self.p:
             return
         cx, cy = int(self.p.x - W / 2), int(self.p.y - H / 2)
-        # Sparse ambient XP crystals.
-        for gem in self.gems:
-            if gem.kind != "field_xp":
-                continue
-            x, y = int(gem.x - cx), int(gem.y - cy + math.sin(self.anim * 3 + gem.x) * 2)
-            pygame.draw.polygon(surf, (20, 48, 120), ((x, y - 5), (x + 4, y), (x, y + 5), (x - 4, y)))
-            pygame.draw.polygon(surf, (72, 145, 255), ((x, y - 4), (x + 2, y), (x, y + 4), (x - 2, y)))
-            if 0 <= x < W and 0 <= y - 3 < H:
-                surf.set_at((x, y - 3), (210, 245, 255))
         # Eyes stay anchored to the player instead of circling around them.
         eye_level = self.p.upg.get("eye", 0)
         if eye_level:
@@ -496,27 +495,27 @@ class ExpansionMixin:
             x = int(item["x"] - cx)
             y = int(item["y"] - cy + math.sin(item["phase"] * 2.8) * 2)
             col = PICKUP_COLORS[item["kind"]]
-            pygame.draw.circle(surf, (18, 16, 32), (x, y), 9)
-            pygame.draw.circle(surf, col, (x, y), 8, 1)
+            pygame.draw.circle(surf, (18, 16, 32), (x, y), 6)
+            pygame.draw.circle(surf, col, (x, y), 5, 1)
             kind = item["kind"]
             if kind == "veil":
-                pygame.draw.arc(surf, col, (x - 5, y - 5, 10, 10), 0.35, 5.9, 2)
+                pygame.draw.arc(surf, col, (x - 3, y - 3, 6, 6), 0.35, 5.9, 1)
                 pygame.draw.circle(surf, WHITE, (x + 1, y - 1), 1)
             elif kind == "aegis":
-                pygame.draw.polygon(surf, col, ((x, y - 6), (x + 5, y - 3), (x + 4, y + 3), (x, y + 6), (x - 4, y + 3), (x - 5, y - 3)), 1)
-                pygame.draw.line(surf, WHITE, (x - 2, y), (x + 2, y), 1)
+                pygame.draw.polygon(surf, col, ((x, y - 4), (x + 3, y - 2), (x + 3, y + 2), (x, y + 4), (x - 3, y + 2), (x - 3, y - 2)), 1)
+                pygame.draw.line(surf, WHITE, (x - 1, y), (x + 1, y), 1)
             elif kind == "haste":
-                pygame.draw.polygon(surf, col, ((x + 4, y - 6), (x - 1, y), (x + 2, y), (x - 4, y + 6), (x - 1, y - 1), (x - 3, y - 1)))
+                pygame.draw.polygon(surf, col, ((x + 3, y - 4), (x, y), (x + 2, y), (x - 3, y + 4), (x - 1, y), (x - 2, y)))
             elif kind == "frenzy":
-                pygame.draw.polygon(surf, col, ((x, y - 6), (x + 5, y - 1), (x + 3, y + 5), (x - 3, y + 5), (x - 5, y - 1)))
+                pygame.draw.polygon(surf, col, ((x, y - 4), (x + 3, y - 1), (x + 2, y + 3), (x - 2, y + 3), (x - 3, y - 1)))
                 pygame.draw.circle(surf, WHITE, (x, y), 1)
             elif kind == "magnet":
-                pygame.draw.arc(surf, col, (x - 5, y - 5, 10, 10), 0.1, 3.05, 2)
-                pygame.draw.line(surf, WHITE, (x - 4, y + 3), (x - 4, y + 5), 2)
-                pygame.draw.line(surf, WHITE, (x + 4, y + 3), (x + 4, y + 5), 2)
+                pygame.draw.arc(surf, col, (x - 3, y - 3, 6, 6), 0.1, 3.05, 1)
+                pygame.draw.line(surf, WHITE, (x - 2, y + 2), (x - 2, y + 3), 1)
+                pygame.draw.line(surf, WHITE, (x + 2, y + 2), (x + 2, y + 3), 1)
             else:
-                pygame.draw.rect(surf, col, (x - 1, y - 5, 3, 10))
-                pygame.draw.rect(surf, col, (x - 5, y - 1, 10, 3))
+                pygame.draw.rect(surf, col, (x - 1, y - 3, 3, 6))
+                pygame.draw.rect(surf, col, (x - 3, y - 1, 6, 3))
         # ERROR 404 freezes the world, then erases the ordinary swarm.
         if self.error404_active > 0:
             progress = 1.0 - self.error404_active / 0.72

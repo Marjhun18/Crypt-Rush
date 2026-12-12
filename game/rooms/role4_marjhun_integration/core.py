@@ -60,6 +60,7 @@ class CoreMixin:
         except (pygame.error, OSError):
             self.splash_image = None
         self.state_t = 0.0
+        self.result_hover = -1
         self.menu_i = 0
         self.mode_i = 0
         self.shop_i = 0
@@ -239,6 +240,10 @@ class CoreMixin:
                             if y0 <= my < y0 + 28:
                                 self.mode_i = i
                                 break
+                elif self.state in ("gameover", "victory"):
+                    self.result_hover = next((i for i, (rect, _label, _action) in
+                                              enumerate(self.result_action_layout())
+                                              if rect.collidepoint(mx, my)), -1)
             elif ev.type == pygame.FINGERDOWN:
                 self.on_finger_down(ev)
             elif ev.type == pygame.FINGERMOTION and ev.finger_id == self.touch_id:
@@ -313,6 +318,8 @@ class CoreMixin:
         elif self.state == "records":
             if (x < 36 and y < 36) or y >= H - 24:
                 self.on_key(pygame.K_ESCAPE)
+        elif self.state in ("gameover", "victory") and self.state_t > 0.8:
+            self._activate_result_at(x, y)
         elif self.state == "modes":
             top = H // 2 - 30
             button_x, button_w, button_h = (W - 200) // 2, 200, 28
@@ -355,6 +362,10 @@ class CoreMixin:
             if menu_top <= y < menu_bottom:
                 self.menu_i = min(5, int((y - menu_top) * 6 // (menu_bottom - menu_top)))
                 self.on_key(pygame.K_RETURN)
+            return
+        if self.state in ("gameover", "victory"):
+            if self.state_t > 0.8:
+                self._activate_result_at(x, y)
             return
         if self.state == "modes":
             top = H // 2 - 30
@@ -429,6 +440,34 @@ class CoreMixin:
             on_continue=self.resume_play,
             on_give_up=self.give_up
         )
+
+    def result_action_layout(self):
+        """Return the mobile-friendly action buttons for a completed run."""
+        if self.result.get("won") and self.result.get("mode") == "standard":
+            actions = (("CONTINUE INFINITY", "infinity"), ("EXIT", "exit"))
+        else:
+            actions = (("CONTINUE", "again"), ("EXIT", "exit"))
+        gap = 8
+        bw = min(136, (W - 32 - gap) // 2)
+        total = bw * 2 + gap
+        x0 = (W - total) // 2
+        y = H - 27
+        return [(pygame.Rect(x0 + i * (bw + gap), y, bw, 20), label, action)
+                for i, (label, action) in enumerate(actions)]
+
+    def _activate_result_at(self, x, y):
+        for rect, _label, action in self.result_action_layout():
+            if rect.collidepoint(x, y):
+                self.audio.play("confirm")
+                if action == "infinity":
+                    self.continue_infinity()
+                elif action == "again":
+                    self.new_run(start=True)
+                else:
+                    self.audio.music("calm")
+                    self.set_state("title")
+                return True
+        return False
 
     def resume_play(self):
         self.set_state("play")

@@ -338,3 +338,9 @@ questions, or planning-only replies when no files changed.
 - Validation: `python -m unittest discover -s tests -v` passed all 22 tests; `python -m compileall -q game tests` passed; `git diff --check` passed; a dummy-driver encounter confirmed the Cinder Husk telegraph, blast damage, and death sequence.
 - Follow-up: Open a PR to merge the remaining local-only Cinder Husk feature into main.
 
+### 2026-12-12 - Room 4 mobile UX overhaul and performance optimization
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/rooms/role4_marjhun_integration/core.py` — forced landscape via SDL_ORIENTATIONS + FULLSCREEN|SCALED, fixed joystick position after first touch (larger 28px radius), added settings state with save/load/apply; `game/rooms/role4_marjhun_integration/ui.py` — pause menu with Continue/Settings/Give Up buttons, settings screen with Master/Music/SFX volume sliders, joystick size slider, Show FPS and Low FX toggles; HUD kills text moved to avoid pause button; mobile joystick and pause button redrawn; `game/audio.py` — added set_master_volume, set_music_volume, set_sfx_volume; `game/rooms/role2_justin_skills/skills.py` — capped particles (80) and texts (30) when low_fx enabled; `buildozer.spec` — version 0.1.1.
+- Validation: compileall passed; dummy-driver smoke test (20 frames, full state flow splash→title→modes→play→pause→settings) passed; settings persist across runs; low_fx caps verified at 80/30.
+- Follow-up: Rebuild Android APK and test on device for orientation, joystick feel, pause/settings menus, volume controls, and frame time.
+

@@ -38,7 +38,7 @@ MODES = {
                           "ash_colossus", "mire_matron", "rift_stalker"],
         "worlds": [
             {"id": 1, "name": "THE CRYPT", "bosses": ["lich", "bone_warden", "crypt_matriarch"],
-             "enemies": ["bat", "skel", "ooze", "shooter"]},
+             "enemies": ["bat", "skel", "ooze", "bone_splinter", "shooter"]},
             {"id": 2, "name": "ASHEN DEPTHS", "starts_at_boss_index": 3,
              "bosses": ["ash_colossus", "mire_matron", "rift_stalker"],
              "enemies": ["wraith", "crypt_hound", "ember_adept"]},

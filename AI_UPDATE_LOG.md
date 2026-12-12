@@ -291,3 +291,9 @@ questions, or planning-only replies when no files changed.
 - Validation: `git diff --check` passed. Gameplay tests were not run.
 - Follow-up: Play through the 210-second Standard event and later Infinity twist rounds to tune the 1.6x HP multiplier.
 
+### 2026-12-12 - Add Bone Splitter enemy
+- Room/owner: Room 3 / Patrick Paton-og.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py` adds a capped Bone Splitter and non-natural-spawn Bone Fragment; `world.py` spawns up to two fragments on parent death while respecting the 150-enemy cap; `game/art.py` adds procedural sprites; the Room 3 brief documents the new enemy.
+- Validation: `git diff --check` passed. Gameplay tests were not run.
+- Follow-up: Playtest fragment behavior and confirm the enemy cap during dense scenes.
+

@@ -375,7 +375,8 @@ class WorldMixin:
         self._emit_hook("on_kill", enemy=e)
         self.audio.play("kill")
         col = {"bat": PURPLE, "skel": WHITE, "ooze": GREEN,
-               "shooter": ORANGE, "boss": PINK, "wraith": CYAN,
+               "shooter": ORANGE, "bone_splinter": BROWN, "bone_fragment": WHITE,
+               "boss": PINK, "wraith": CYAN,
                "crypt_hound": BROWN, "ember_adept": ORANGE}.get(e.kind, WHITE)
         self.burst(e.x, e.y, col, 14 if e.kind != "boss" else 70, 90 if e.kind != "boss" else 160, 0.5, 2 if e.kind == "boss" else 1)
         self.trauma = min(1.0, self.trauma + (0.05 if e.kind != "boss" else 1.0))
@@ -421,6 +422,20 @@ class WorldMixin:
                 old = self.gems.pop(0)
                 if old.kind == "xp":
                     self.gain_xp(old.val)
+
+        split = ENEMIES[e.kind].get("split_on_death")
+        if split:
+            live_count = sum(not enemy.dead for enemy in self.enemies)
+            room = max(0, MAX_ENEMIES - live_count)
+            child_count = min(split["count"], room)
+            for index in range(child_count):
+                angle = index * math.pi * 2 / max(1, child_count)
+                child = self.spawn_enemy(
+                    split["kind"], e.x + math.cos(angle) * 10,
+                    e.y + math.sin(angle) * 10,
+                )
+                child.hp *= split.get("child_hp_mul", 1.0)
+                child.maxhp *= split.get("child_hp_mul", 1.0)
 
         if e.kind == "boss":
             if self.mode == "infinity":

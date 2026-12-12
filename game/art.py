@@ -37,6 +37,17 @@ CRYPT_HOUND = [
     "kBBkBBBBBkk", "kBBkBBBBBBk", ".kkBBkBBk..", "...k.k.k...",
 ]
 
+BONE_SPLITTER = [
+    "....kkkk....", "..kkBBBBkk..", ".kBBwBBwBBk.",
+    "kBBBBBBBBBBk", "kBBkBBBBkBBk", ".kBBkwwkBBk.",
+    "..kkBBBBkk..", ".kBk....kBk.", "kkk......kkk",
+]
+
+BONE_FRAGMENT = [
+    "...kkk...", "..kBBBk..", ".kBwBBBk.",
+    "kBBBBBBBk", "kkBwwBkk.", "..kkBkk..", ".k.k.k.k.",
+]
+
 EMBER_ADEPT = [
     "...kkkk...", "..krrrkk..", ".krryrrrk.", ".krrryrrk.",
     "..krrrkk..", "..kkBkk...", ".kk.B.kk..", "...k...k..",
@@ -88,6 +99,8 @@ class Art:
             "boss_rift_stalker": [make_sprite(RIFT_STALKER, 2)] * 2,
             "wraith": [make_sprite(WRAITH), make_sprite(WRAITH)],
             "crypt_hound": [make_sprite(CRYPT_HOUND), make_sprite(CRYPT_HOUND)],
+            "bone_splinter": [make_sprite(BONE_SPLITTER), make_sprite(BONE_SPLITTER)],
+            "bone_fragment": [make_sprite(BONE_FRAGMENT), make_sprite(BONE_FRAGMENT)],
             "ember_adept": [make_sprite(EMBER_ADEPT), make_sprite(EMBER_ADEPT)],
         }
         ooze = make_sprite(OOZE)

@@ -162,33 +162,114 @@ def draw_bar(dst, x, y, w, h, frac, color, back=DGRAY):
 # ----------------------------------------------------------------------------
 # Save data (atomic writes, tolerant loading)
 # ----------------------------------------------------------------------------
-DEFAULT_SAVE = {"gold": 0, "best_time": 0.0, "best_kills": 0, "wins": 0, "runs": 0,
-                "fastest_win": 0.0, "meta": {}}
+DEFAULT_SAVE = {"version": 2, "gold": 0, "best_time": 0.0, "best_kills": 0, "wins": 0, "runs": 0,
+                "fastest_win": 0.0, "meta": {},
+                "unlocked": {"skills": ["dmg", "rate"], "supers": [], "modes": ["standard"], "characters": ["wizard"]},
+                "collection": {"skills_seen": [], "skills_maxed": [], "supers_discovered": [],
+                               "enemies_seen": [], "bosses_defeated": []},
+                "records": {"standard": {"best_time": 0.0, "best_kills": 0, "wins": 0, "fastest_win": 0.0},
+                            "infinity": {"best_time": 0.0, "best_kills": 0, "best_score": 0, "best_round": 0}},
+                "settings": {"music_volume": 0.34, "sfx_volume": 1.0, "screen_shake": True, "flash": True}}
+
+
+def migrate_save(raw):
+    """Merge old and partial saves into the current schema without losing fields."""
+    data = json.loads(json.dumps(DEFAULT_SAVE))
+    if not isinstance(raw, dict):
+        raw = {}
+    for key, default in DEFAULT_SAVE.items():
+        value = raw.get(key)
+        if key in ("collection", "records", "meta", "settings", "unlocked"):
+            continue
+        if isinstance(value, type(default)) or (isinstance(default, (int, float)) and isinstance(value, (int, float))):
+            data[key] = value
+    data.update({k: v for k, v in raw.items() if k not in DEFAULT_SAVE})
+    for key in ("meta", "settings"):
+        if isinstance(raw.get(key), dict):
+            data[key].update(raw[key])
+    if isinstance(raw.get("unlocked"), dict):
+        for key, values in raw["unlocked"].items():
+            if isinstance(values, list):
+                data["unlocked"][key] = list(dict.fromkeys(values))
+    for key in data["collection"]:
+        values = raw.get("collection", {}).get(key, []) if isinstance(raw.get("collection"), dict) else []
+        if isinstance(values, list):
+            data["collection"][key] = list(dict.fromkeys(v for v in values if isinstance(v, str)))
+    if isinstance(raw.get("unlocked"), list):
+        data["unlocked"] = list(dict.fromkeys(raw["unlocked"]))
+    if isinstance(raw.get("records"), dict):
+        for mode in ("standard", "infinity"):
+            if isinstance(raw["records"].get(mode), dict):
+                for key, default in data["records"][mode].items():
+                    value = raw["records"][mode].get(key)
+                    if isinstance(value, type(default)) or (isinstance(default, (int, float)) and isinstance(value, (int, float))):
+                        data["records"][mode][key] = value
+    standard = data["records"]["standard"]
+    for key, legacy in (("best_time", "best_time"), ("best_kills", "best_kills"),
+                        ("wins", "wins"), ("fastest_win", "fastest_win")):
+        standard[key] = max(standard.get(key, 0), data.get(legacy, 0)) if key != "fastest_win" else (min(v for v in (standard.get(key, 0), data.get(legacy, 0)) if v > 0) if standard.get(key, 0) or data.get(legacy, 0) else 0)
+        data[legacy] = standard[key]
+    data["version"] = 2
+    return data
 
 
 def load_save():
-    data = json.loads(json.dumps(DEFAULT_SAVE))
     try:
         with open(SAVE_PATH) as f:
-            raw = json.load(f)
-        for k, default in DEFAULT_SAVE.items():
-            if k in raw and isinstance(raw[k], type(default)):
-                data[k] = raw[k]
-            elif k in raw and isinstance(default, (int, float)) and isinstance(raw[k], (int, float)):
-                data[k] = raw[k]
+            return migrate_save(json.load(f))
     except (OSError, ValueError, TypeError, AttributeError):
         pass
-    return data
+    return migrate_save({})
 
 
 def write_save(data):
     try:
+        data = migrate_save(data)
         tmp = SAVE_PATH + ".tmp"
         with open(tmp, "w") as f:
             json.dump(data, f)
         os.replace(tmp, SAVE_PATH)
     except OSError:
         pass
+
+
+def record_run(data, mode, result):
+    normalized = migrate_save(data)
+    data.clear()
+    data.update(normalized)
+    data["runs"] += 1
+    record = data["records"].setdefault(mode, {})
+    for key in ("best_time", "best_kills", "wins", "fastest_win", "best_score", "best_round"):
+        if key in result:
+            value = result[key]
+            if key == "fastest_win":
+                record[key] = min((v for v in (record.get(key, 0), value) if v > 0), default=0)
+            else:
+                record[key] = max(record.get(key, 0), value)
+    if mode == "standard":
+        for key in ("best_time", "best_kills", "wins", "fastest_win"):
+            data[key] = record.get(key, 0)
+    return data
+
+
+def _mark_collection(data, category, item_id):
+    if not item_id:
+        return False
+    data.setdefault("collection", {}).setdefault(category, [])
+    values = data["collection"][category]
+    if item_id in values:
+        return False
+    values.append(item_id)
+    write_save(data)
+    return True
+
+
+def mark_enemy_seen(data, enemy_id):
+    return _mark_collection(data, "enemies_seen", enemy_id)
+
+
+def mark_boss_defeated(data, boss_id):
+    return _mark_collection(data, "bosses_defeated", boss_id)
 
 
 # ----------------------------------------------------------------------------

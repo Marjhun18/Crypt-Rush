@@ -303,3 +303,9 @@ questions, or planning-only replies when no files changed.
 - Validation: Pulled latest `origin/main`; confirmed Room 1 is OPEN and Room 4 remains CLAIMED by Marjhun. No tests run; no feature code changed in this entry.
 - Follow-up: Publish the assistance record before editing feature files.
 
+### 2026-12-12 - Fix Infinity records, discovery saves, and continuation
+- Room/owner: Room 1 / Onnillou and Room 4 / Marjhun; Patrick Paton-og assisting at Master's request.
+- Changed: `game/shared.py` adds the v2 save schema, tolerant migration, mode record updates, and persistent enemy/boss collections; Room 3 `world.py` saves discovery and mode records and carries all six Standard bosses into Infinity continuation; Room 4 `core.py` and `ui.py` expose keyboard and touch continuation after a Standard victory; `tests/test_infinity_persistence.py` covers migration, Infinity records, and collection persistence.
+- Validation: `python -m unittest discover -s tests -v` passed all 20 tests; `python -m compileall -q game tests` passed; `git diff --check` passed. Gameplay/device playtesting was not run.
+- Follow-up: Play a Standard victory and continue into Infinity; confirm records and discovered IDs survive a process restart.
+

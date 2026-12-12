@@ -1,6 +1,7 @@
 ﻿import random
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from game.rooms.role2_justin_skills.content import (
     HEAL_CARD,
@@ -194,7 +195,17 @@ class SkillDataTests(unittest.TestCase):
         offers = roll_offers(player, save, rng=random.Random(1))
         ids = {offer["id"] for offer in offers}
         self.assertNotIn("multi", ids)
-        self.assertTrue(ids <= {"dmg", "rate", "heal"})
+        self.assertTrue(ids <= (set(SKILLS) - {"multi"}) | {"heal"})
+
+    def test_default_skills_ignore_incomplete_legacy_unlocked_list(self):
+        player = make_player()
+        save = FakeSave(["dmg", "rate"])
+        offers = roll_offers(player, save, rng=random.Random(4))
+        self.assertTrue(any(offer["id"] not in {"dmg", "rate", "heal"} for offer in offers))
+
+        with patch.dict(SKILLS["multi"], {"unlock": "gold:100"}):
+            gated = roll_offers(player, save, rng=random.Random(4))
+        self.assertNotIn("multi", {offer["id"] for offer in gated})
 
     def test_roll_offers_applies_weapon_pity_rule(self):
         player = make_player()

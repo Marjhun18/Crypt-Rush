@@ -16,6 +16,8 @@ GROUP_CLEAR_SKILLS = ("multi", "pierce", "blades", "nova")
 
 
 def _save_unlocked(save, skill_id):
+    if SKILLS.get(skill_id, {}).get("unlock", "default") == "default":
+        return True
     if save is None:
         return True
     is_unlocked = getattr(save, "is_unlocked", None)

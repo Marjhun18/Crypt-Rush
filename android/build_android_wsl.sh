@@ -49,10 +49,42 @@ needle = "p4a.bootstrap = sdl2"
 if "p4a.source_dir =" not in s:
     s = s.replace(needle, needle + f"\np4a.source_dir = {root}")
 spec.write_text(s)
+
+# P4A's stock startup overlay displays its own "Loading..." artwork/text.
+# CRYPT RUSH has its own opening sequence, so keep that native overlay hidden.
+activity = root / "pythonforandroid/bootstraps/sdl2/build/src/main/java/org/kivy/android/PythonActivity.java"
+source = activity.read_text()
+source, create_count = re.subn(
+    r"(?m)^\s*this\.showLoadingScreen\(this\.getLoadingScreen\(\)\);\s*$",
+    "        // Native presplash overlay disabled; CRYPT RUSH owns its intro.",
+    source,
+    count=1,
+)
+source, resume_count = re.subn(
+    r"(?m)^\s*mActivity\.showLoadingScreen\(getLoadingScreen\(\)\);\s*$",
+    "            // Native presplash overlay disabled; CRYPT RUSH owns its intro.",
+    source,
+)
+source, delay_count = re.subn(
+    r"loadingScreenRemovalTimer\.schedule\(removalTask,\s*5000\);",
+    "loadingScreenRemovalTimer.schedule(removalTask, 0);",
+    source,
+    count=1,
+)
+if create_count != 1 or delay_count != 1:
+    raise SystemExit(f"Could not disable P4A loading overlay in {activity}")
+activity.write_text(source)
 PY
 buildozer android clean
 buildozer android debug
 mkdir -p "$SRC/bin"
-cp -f bin/*.apk "$SRC/bin/"
+latest_apk="$(find bin -maxdepth 1 -type f -name '*.apk' -printf '%T@ %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)"
+if [[ -z "$latest_apk" ]]; then
+    echo "Build succeeded but no APK was found in $BUILD/bin" >&2
+    exit 3
+fi
+cp -f "$latest_apk" "$SRC/bin/"
+latest_name="$(basename "$latest_apk")"
+find "$SRC/bin" -maxdepth 1 -type f -name '*.apk' ! -name "$latest_name" -delete
 echo "APK copied to $SRC/bin/"
 

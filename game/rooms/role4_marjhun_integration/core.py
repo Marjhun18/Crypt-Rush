@@ -15,15 +15,21 @@ class CoreMixin:
         # Detect mobile BEFORE pygame.init() so we can set proper flags
         self.is_mobile = (sys.platform == "android" or
                           bool(os.environ.get("ANDROID_APP_PATH") or os.environ.get("ANDROID_ARGUMENT")))
-        # Allow portrait and both landscape rotations on Android.
+        # Keep mobile runs landscape-first. Android's manifest uses
+        # sensorLandscape, while desktop continues to adapt to any aspect.
         if self.is_mobile:
-            os.environ.setdefault("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown")
+            os.environ.setdefault("SDL_ORIENTATIONS", "LandscapeLeft LandscapeRight")
         pygame.mixer.pre_init(22050, -16, 1, 512)
         pygame.init()
         pygame.display.set_caption("CRYPT RUSH")
         # Fullscreen on Android, resizable window on desktop
         flags = pygame.FULLSCREEN | pygame.SCALED if self.is_mobile else pygame.RESIZABLE | pygame.SCALED
-        self.window = pygame.display.set_mode((W * SCALE, H * SCALE), flags)
+        self.display_flags = flags
+        # SCALED maps this low-resolution logical surface to the device display.
+        # Starting at the game's 320x180 canvas avoids rendering Android at the
+        # doubled SCALE resolution and then scaling that full frame again.
+        initial_size = (W, H) if self.is_mobile else (W * SCALE, H * SCALE)
+        self.window = pygame.display.set_mode(initial_size, flags)
         self.canvas = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
         self.art = Art()
@@ -92,7 +98,7 @@ class CoreMixin:
             preview_sfx=lambda: self.audio.play("confirm"),
             click_sfx=lambda: self.audio.play("select"),
             transform=self._pointer_to_canvas,
-            use_finger_events=False
+            use_finger_events=True
         )
         self.kit.on_pause_request = self.open_pause
         self.new_run(start=False)
@@ -180,15 +186,32 @@ class CoreMixin:
             self.p.y += (new_h - old_h) / 2
 
     def present(self):
-        ww, wh = self.window.get_size()
+        # Android's SCALED surface reports its virtual size; use the physical
+        # window size only to choose a low-resolution canvas with the same
+        # aspect ratio. Recreate the logical display surface only on rotation
+        # or resize, not every frame.
+        if self.is_mobile:
+            ww, wh = pygame.display.get_window_size()
+        else:
+            ww, wh = self.window.get_size()
         self.resize_playfield(ww, wh)
-        frame = pygame.transform.scale(self.canvas, (ww, wh))
-        self.window.blit(frame, (0, 0))
+        if self.is_mobile and self.window.get_size() != self.canvas.get_size():
+            self.window = pygame.display.set_mode(self.canvas.get_size(), self.display_flags)
+        if self.canvas.get_size() == self.window.get_size():
+            self.window.blit(self.canvas, (0, 0))
+        else:
+            # Supply the display surface as the destination to avoid allocating
+            # a full-screen temporary Surface on every frame (notably costly on
+            # Android's software-rendered SDL path).
+            pygame.transform.scale(self.canvas, self.window.get_size(), self.window)
         pygame.display.flip()
 
     def set_state(self, name):
         self.state = name
         self.state_t = 0.0
+        self.kit.hud_enabled = name == "play"
+        self.kit._hud_down = False
+        self.kit._hud_hover = False
 
     def run(self):
         self.audio.music("calm")
@@ -277,11 +300,18 @@ class CoreMixin:
                         if index < len(entries):
                             self.grimoire_i = index
             elif ev.type == pygame.FINGERDOWN:
+                x, y = self.finger_coords(ev)
+                if (self.state == "play" and self.kit.hud_enabled
+                        and self.kit.hud_rect.collidepoint(x, y)):
+                    self.kit.click_sound()
+                    self.open_pause()
+                    continue
                 self.on_finger_down(ev)
             elif ev.type == pygame.FINGERMOTION and ev.finger_id == self.touch_id:
                 self.touch_pos = self.finger_coords(ev)
             elif ev.type == pygame.FINGERUP and ev.finger_id == self.touch_id:
                 self.touch_id = self.touch_origin = self.touch_pos = None
+                self.joystick_pos = None
             elif ev.type == pygame.WINDOWFOCUSLOST and self.state == "play":
                 self.open_pause()
 
@@ -349,7 +379,14 @@ class CoreMixin:
                                   min(self.grimoire_i, self.grimoire_scroll + 4))
             self.audio.play("select")
 
+    def menu_back_rect(self):
+        """Large-enough, consistent back target for browsable game menus."""
+        return pygame.Rect(4, 4, min(46, max(36, W // 5)), 18)
+
     def on_mouse_down(self, x, y):
+        if self.state in ("modes", "shop", "grimoire", "records") and self.menu_back_rect().collidepoint(x, y):
+            self.on_key(pygame.K_ESCAPE)
+            return
         if self.state == "grimoire":
             self.on_grimoire_mouse(x, y)
         elif self.state == "title":
@@ -435,15 +472,15 @@ class CoreMixin:
         """Mobile controls: drag on the left to move; tap UI to activate it."""
         x, y = self.finger_coords(ev)
         if self.state == "play":
-            # Let MenuKit handle the pause button
             if self.kit.hud_enabled and self.kit.hud_rect.collidepoint(x, y):
+                self.kit.click_sound()
+                self.open_pause()
                 return
             # Joystick area: left 60% of screen
             elif x < W * 0.6 and self.touch_id is None:
                 self.touch_id = ev.finger_id
-                # Fixed joystick position - set on first touch, stays there
-                if self.joystick_pos is None:
-                    self.joystick_pos = (x, y)
+                # Floating thumbstick: anchor at the current left-thumb press.
+                self.joystick_pos = (x, y)
                 self.touch_origin = self.joystick_pos
                 self.touch_pos = (x, y)
             return
@@ -459,6 +496,9 @@ class CoreMixin:
                 self._activate_result_at(x, y)
             return
         if self.state == "modes":
+            if self.menu_back_rect().collidepoint(x, y):
+                self.on_key(pygame.K_ESCAPE)
+                return
             top = H // 2 - 30
             button_x, button_w, button_h = (W - 200) // 2, 200, 28
             for i in range(2):
@@ -471,6 +511,9 @@ class CoreMixin:
                 self.on_key(pygame.K_ESCAPE)
             return
         if self.state == "shop":
+            if self.menu_back_rect().collidepoint(x, y):
+                self.on_key(pygame.K_ESCAPE)
+                return
             # Back button at bottom (proportional)
             if y > H - int(H * 0.16):  # ~28 of 180
                 self.on_key(pygame.K_ESCAPE)
@@ -482,9 +525,15 @@ class CoreMixin:
                 self.buy_meta(self.shop_i)
             return
         if self.state in ("records",):
+            if self.menu_back_rect().collidepoint(x, y):
+                self.on_key(pygame.K_ESCAPE)
+                return
             self.on_mouse_down(int(x), int(y))
             return
         if self.state == "grimoire":
+            if self.menu_back_rect().collidepoint(x, y):
+                self.on_key(pygame.K_ESCAPE)
+                return
             if x < 48 and y >= H - 24:
                 self.on_key(pygame.K_ESCAPE)
             elif 12 <= y < 42:

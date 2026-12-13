@@ -36,6 +36,9 @@ class UIMixin:
                 self.draw_result(s)
         # MenuKit draws on top of everything (pause, settings, confirm screens)
         self.kit.draw(s, solid=(st == "title"))
+        if st in ("modes", "shop", "grimoire", "records"):
+            Button(self.menu_back_rect(), "BACK", None, "normal", 1,
+                   90, subtle=True).draw(s, draw_text, False, False)
 
     def draw_floor(self, surf, camx, camy):
         art = self.art
@@ -269,7 +272,8 @@ class UIMixin:
         # FPS display (if enabled)
         if self.settings.get("show_fps", False):
             fps = int(self.clock.get_fps()) if hasattr(self, 'clock') and self.clock else 0
-            draw_text(surf, "FPS %d" % fps, W - 6, 5, YELLOW, 1, "r")
+            fps_right = W - self.kit.hud_rect.width - 10 if self.kit.hud_enabled else W - 6
+            draw_text(surf, "FPS %d" % fps, fps_right, 5, YELLOW, 1, "r")
         # Keep the run counter grouped with the top-right controls, below pause.
         # Pin the counter to the right screen margin, not the pause-button
         # hitbox: tying it to that rectangle left it visibly floating inward.
@@ -380,7 +384,10 @@ class UIMixin:
         iw, ih = self.splash_image.get_size()
         scale = min(W / iw, H / ih)
         size = (max(1, int(iw * scale)), max(1, int(ih * scale)))
-        image = pygame.transform.scale(self.splash_image, size)
+        if getattr(self, "_splash_scaled_size", None) != size:
+            self._splash_scaled = pygame.transform.scale(self.splash_image, size)
+            self._splash_scaled_size = size
+        image = self._splash_scaled
         surf.blit(image, ((W - size[0]) // 2, (H - size[1]) // 2))
         # Quick black fade-in, brief studio hold, then a short fade to black.
         t = self.intro_t
@@ -393,7 +400,9 @@ class UIMixin:
         else:
             alpha = 255
         if alpha:
-            veil = pygame.Surface((W, H))
-            veil.fill(BLACK)
-            veil.set_alpha(alpha)
-            surf.blit(veil, (0, 0))
+            if getattr(self, "_splash_veil_size", None) != (W, H):
+                self._splash_veil = pygame.Surface((W, H))
+                self._splash_veil.fill(BLACK)
+                self._splash_veil_size = (W, H)
+            self._splash_veil.set_alpha(alpha)
+            surf.blit(self._splash_veil, (0, 0))

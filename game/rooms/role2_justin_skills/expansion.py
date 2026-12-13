@@ -56,7 +56,7 @@ class ExpansionMixin:
         self.error404_active = 0.0
         self.error404_resolve = False
         self.error404_timer = 70.0
-        self.ambient_gem_cd = random.uniform(12.0, 18.0)
+        self.ambient_gem_cd = random.uniform(5.0, 8.0)
         self.ambient_pickup_cd = random.uniform(66.0, 88.0)
         self.world_pickups = []
         self.pickup_buffs = {}
@@ -390,15 +390,17 @@ class ExpansionMixin:
     def _update_ambient_drops(self, dt):
         self.ambient_gem_cd -= dt
         if self.ambient_gem_cd <= 0:
-            self.ambient_gem_cd = random.uniform(12.0, 18.0)
-            local_radius = max(W, H) * 2.5
+            self.ambient_gem_cd = random.uniform(6.0, 9.0)
+            # Keep a sparse rolling supply near the player's current route.
+            # Gems left far behind must not prevent replenishment here.
+            local_radius = max(W, H) * 0.9
             local_radius_sq = local_radius * local_radius
             local_gems = sum(g.kind == "field_xp" and
                              (g.x - self.p.x) ** 2 + (g.y - self.p.y) ** 2 < local_radius_sq
                              for g in self.gems)
-            # Refill the explored area as the player moves; don't stop after
-            # the opening handful of crystals have been left behind.
-            if local_gems < 10:
+            # Seed a handful at the start, then keep replenishing as the
+            # player explores rather than counting crystals left at spawn.
+            if local_gems < 5:
                 self._spawn_field_gem()
 
         self.ambient_pickup_cd -= dt
@@ -422,7 +424,7 @@ class ExpansionMixin:
         half_w, half_h = W * 0.5, H * 0.5
         exit_x = half_w / abs(dx) if abs(dx) > 1e-6 else float("inf")
         exit_y = half_h / abs(dy) if abs(dy) > 1e-6 else float("inf")
-        radius = min(exit_x, exit_y) + random.uniform(14.0, 90.0)
+        radius = min(exit_x, exit_y) + random.uniform(10.0, 30.0)
         x = self.p.x + dx * radius
         y = self.p.y + dy * radius
         self.gems.append(Gem(x, y, 1, "field_xp"))

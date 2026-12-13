@@ -67,6 +67,7 @@ class RecordsSettingsTests(unittest.TestCase):
         g.result = {"won": False, "mode": "standard"}
         g.set_state("gameover")
         g.state_t = 1.0
+        self.assertEqual(g.result_action_layout()[0][1], "START AGAIN")
         continue_rect = g.result_action_layout()[0][0]
         g.on_finger_down(pygame.event.Event(
             pygame.FINGERDOWN, x=continue_rect.centerx / shared.W,
@@ -80,6 +81,19 @@ class RecordsSettingsTests(unittest.TestCase):
         exit_rect = g.result_action_layout()[1][0]
         g.on_mouse_down(exit_rect.centerx, exit_rect.centery)
         self.assertEqual(g.state, "title")
+
+    def test_result_actions_support_keyboard_navigation_and_confirm(self):
+        g = self.make_game()
+        g.result = {"won": False, "mode": "standard"}
+        g.set_state("gameover")
+        g.state_t = 1.0
+
+        g.on_key(pygame.K_RIGHT)
+        self.assertEqual(g.result_focus, 1)
+        g.on_key(pygame.K_LEFT)
+        self.assertEqual(g.result_focus, 0)
+        g.on_key(pygame.K_RETURN)
+        self.assertEqual(g.state, "play")
 
     def test_records_and_settings_open_from_menu_and_back(self):
         g = self.make_game()

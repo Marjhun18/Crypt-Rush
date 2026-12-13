@@ -67,10 +67,12 @@ class Button:
         "danger": dict(fill=(116, 30, 42), edge=(236, 84, 96), hi=(152, 46, 60)),
     }
 
-    def __init__(self, rect, label, on_press, style="normal", scale=1, opacity=255):
+    def __init__(self, rect, label, on_press, style="normal", scale=1, opacity=255,
+                 subtle=False):
         self.rect = pygame.Rect(rect)
         self.label, self.on_press, self.style, self.scale = label, on_press, style, scale
         self.opacity = max(0, min(255, int(opacity)))
+        self.subtle = bool(subtle)
 
     def hit(self, x, y):
         return self.rect.collidepoint(x, y)
@@ -82,19 +84,22 @@ class Button:
     def draw(self, surf, text, focused, pressed):
         st = self.STYLES[self.style]
         r = self.rect
-        pad = 4 if focused else 1
+        pad = (2 if self.subtle else 4) if focused else 1
         layer = pygame.Surface((r.w + pad * 2, r.h + pad * 2), pygame.SRCALPHA)
         lr = r.move(pad - r.x, pad - r.y)
         pygame.draw.rect(layer, BLACK, lr.inflate(2, 2))
-        edge = tuple(min(255, c + 35) for c in st["edge"]) if focused else st["edge"]
-        base_fill = tuple(min(255, c + 18) for c in st["fill"]) if focused else st["fill"]
+        edge = tuple(min(255, c + (16 if self.subtle else 35)) for c in st["edge"]) if focused else st["edge"]
+        base_fill = tuple(min(255, c + (8 if self.subtle else 18)) for c in st["fill"]) if focused else st["fill"]
         fill = tuple(int(c * 0.7) for c in base_fill) if pressed else base_fill
         pygame.draw.rect(layer, edge, lr)
         pygame.draw.rect(layer, fill, lr.inflate(-2, -2))
         if not pressed:
             pygame.draw.line(layer, st["hi"], (lr.x + 1, lr.y + 1), (lr.right - 2, lr.y + 1))
-        if focused:
+        if focused and not self.subtle:
             pygame.draw.rect(layer, WHITE, lr.inflate(2, 2), 1)
+        elif focused:
+            pygame.draw.line(layer, YELLOW, (lr.x + 2, lr.y + 2),
+                             (lr.x + 2, lr.bottom - 3), 2)
         layer.set_alpha(self.opacity)
         surf.blit(layer, (r.x - pad, r.y - pad))
         # text is centred on the BUTTON rect (the font is 5 px tall; shadow adds 1 px, so use (h - 6) // 2)

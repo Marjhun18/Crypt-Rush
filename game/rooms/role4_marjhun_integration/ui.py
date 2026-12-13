@@ -339,8 +339,10 @@ class UIMixin:
         if self.state_t > 0.8:
             for index, (rect, label, action) in enumerate(self.result_action_layout()):
                 style = "primary" if action in ("again", "infinity") else "normal"
-                Button(rect, label, None, style, 1, 210).draw(
-                    surf, draw_text, index == self.result_hover, False)
+                hovered = index == self.result_hover
+                focused = hovered or index == self.result_focus
+                Button(rect, label, None, style, 1, 145, subtle=True).draw(
+                    surf, draw_text, focused, False)
 
     def draw_splash(self, surf):
         surf.fill(BLACK)

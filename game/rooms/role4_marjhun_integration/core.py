@@ -61,6 +61,7 @@ class CoreMixin:
             self.splash_image = None
         self.state_t = 0.0
         self.result_hover = -1
+        self.result_focus = 0
         self.menu_i = 0
         self.mode_i = 0
         self.shop_i = 0
@@ -243,7 +244,9 @@ class CoreMixin:
                 elif self.state in ("gameover", "victory"):
                     self.result_hover = next((i for i, (rect, _label, _action) in
                                               enumerate(self.result_action_layout())
-                                              if rect.collidepoint(mx, my)), -1)
+                                              if rect.inflate(10, 8).collidepoint(mx, my)), -1)
+                    if self.result_hover >= 0:
+                        self.result_focus = self.result_hover
             elif ev.type == pygame.FINGERDOWN:
                 self.on_finger_down(ev)
             elif ev.type == pygame.FINGERMOTION and ev.finger_id == self.touch_id:
@@ -442,22 +445,23 @@ class CoreMixin:
         )
 
     def result_action_layout(self):
-        """Return the mobile-friendly action buttons for a completed run."""
+        """Return compact, touch-friendly action buttons for a completed run."""
         if self.result.get("won") and self.result.get("mode") == "standard":
             actions = (("CONTINUE INFINITY", "infinity"), ("EXIT", "exit"))
         else:
-            actions = (("CONTINUE", "again"), ("EXIT", "exit"))
-        gap = 8
-        bw = min(136, (W - 32 - gap) // 2)
+            actions = (("START AGAIN", "again"), ("EXIT", "exit"))
+        gap = 12
+        bw = min(108, (W - 32 - gap) // 2)
         total = bw * 2 + gap
         x0 = (W - total) // 2
-        y = H - 27
-        return [(pygame.Rect(x0 + i * (bw + gap), y, bw, 20), label, action)
+        y = H - 21
+        return [(pygame.Rect(x0 + i * (bw + gap), y, bw, 14), label, action)
                 for i, (label, action) in enumerate(actions)]
 
     def _activate_result_at(self, x, y):
-        for rect, _label, action in self.result_action_layout():
-            if rect.collidepoint(x, y):
+        for index, (rect, _label, action) in enumerate(self.result_action_layout()):
+            if rect.inflate(10, 8).collidepoint(x, y):
+                self.result_focus = index
                 self.audio.play("confirm")
                 if action == "infinity":
                     self.continue_infinity()
@@ -590,9 +594,16 @@ class CoreMixin:
                 if key == pygame.K_c and st == "victory" and self.mode == "standard" and self.result.get("won"):
                     if self.continue_infinity():
                         self.audio.play("confirm")
+                elif left or right or up or down:
+                    count = len(self.result_action_layout())
+                    step = 1 if right or down else -1
+                    self.result_focus = (self.result_focus + step) % max(1, count)
+                    self.audio.play("select")
                 elif confirm:
-                    self.audio.play("confirm")
-                    self.new_run(start=True)
+                    actions = self.result_action_layout()
+                    if actions:
+                        rect, _label, action = actions[self.result_focus % len(actions)]
+                        self._activate_result_at(rect.centerx, rect.centery)
                 elif back:
                     self.audio.music("calm")
                     self.set_state("title")

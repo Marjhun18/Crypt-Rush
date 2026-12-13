@@ -492,3 +492,9 @@ questions, or planning-only replies when no files changed.
 - Changed: replaced the two combined creature/boss sheets in `docs/CRYPT_RUSH_GAME_DESIGN_DOCUMENT.md` with 17 individual pixel-sprite portraits. Each of the 11 regular enemies and six bosses now has its own named profile, sprite, and adjacent behavior/counterplay description. Removed the obsolete combined sheets and rebuilt `output/pdf/CRYPT_RUSH_GAME_DESIGN_DOCUMENT.pdf` with compact two-column profile rows so art and descriptions stay together.
 - Validation: final PDF is 14 A4 pages; extracted text contains all 17 creature/boss profiles; rendered and visually inspected the creature pages and boss page to confirm individual sprites remain beside their own descriptions and no sprite is stranded across a page break. `git diff --check` passed. No game code changed.
 - Follow-up: update individual profiles when creature/boss behavior or art changes.
+
+### 2026-12-13 - Record Room 2 eye-origin emergency assist
+- Room/owner: Room 4 / Marjhun; Master-assigned emergency assistance to Room 2; Room 2 owner benenor3nz unchanged.
+- Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` records the narrow Watcher Eyes projectile-origin fix. Work remains on `main` in keeping with Master's main-only instruction; no branch was created.
+- Validation: `git pull --rebase origin main` was already up to date before the assist record. This lock/log-only update received `git diff --check`; no feature tests run yet.
+- Follow-up: implement and test each visible eye firing from its own position.\n

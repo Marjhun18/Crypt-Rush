@@ -10,9 +10,9 @@ SUPERS = {
             "rate": 3,
         },
         "min_player_level": 8,
-        "replaces": [],
+        "replaces": ["multi", "rate"],
         "hooks": ["on_fire:hailstorm_ring"],
-        "desc": ["EVERY 4TH VOLLEY", "FIRES A FULL RING"],
+        "desc": ["CONSUMES MULTI + RATE", "16 BOLTS EVERY 4TH SHOT"],
         "unlock": "default",
     },
 }

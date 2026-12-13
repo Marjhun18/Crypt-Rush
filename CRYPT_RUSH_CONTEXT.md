@@ -136,14 +136,14 @@ Run the game headless with `SDL_VIDEODRIVER=dummy` and save `pygame.transform.sc
 Bats weave sinusoidally; the others wobble slightly to avoid perfect stacking. Enemies more than 330 px away are teleported back to a spawn ring (200 px). Cap is 150 enemies (boss summons may exceed it by up to 20).
 
 ### Director (`Game.director`)
-Standard spawn rate follows the 20-minute curve in `data/modes.py` (0.65/s base, gradually rising to about 4.3/s at 20 minutes, ×0.55 while a boss lives); non-boss HP grows as `1 + t/600` before stage multipliers. Kind weights: bat `max(0.25, 1−t/150)`, skel `min(1,t/40)×0.7`, ooze 0 until t=70, then up to 0.5.
-Standard scripted events include the 40 s bat line, 95 s skeleton ring, recurring twists and enemy waves about every 45–90 seconds through the late game, and six staged bosses at 3:00, 6:00, 9:00, 12:00, 15:00, and 19:00. Infinity schedules a boss every five minutes, and boss HP increases by 15% of base per Infinity round so recurring bosses keep scaling.
+Standard spawn rate follows the 20-minute curve in `data/modes.py` (0.65/s base, gradually rising to about 4.3/s at 20 minutes, 1.25x pressure after 15:00, ×0.55 while a boss lives); non-boss HP grows as `1 + t/600` before stage multipliers. Kind weights: bat `max(0.25, 1−t/150)`, skel `min(1,t/40)×0.7`, ooze 0 until t=70, then up to 0.5.
+Standard scripted events include the 40 s bat line, 95 s skeleton ring, recurring twists and enemy waves about every 45–90 seconds through the late game, denser Ashen Depths cinder/ember surges after 15:00, and six staged bosses at 3:00, 6:00, 9:00, 12:00, 15:00, and 19:00. Standard boss HP uses 24% of base HP times each boss's rising signature factor. Their attacks have individual telegraphs; spinning spiral barrages leave avoidable gaps. The final Rift Stalker ends the run directly without a skill reward. Infinity schedules a boss every five minutes, and boss HP increases by 15% of base per Infinity round so recurring bosses keep scaling.
 
 ### Boss AI (`boss_ai`)
-Approaches to ~70 px, then strafes. Cycles 3 bullet patterns (14-ring, 5-spread aimed, double ring), every 2.5 s (1.7 s under 50% HP). Summons 6 skeletons every 7.5 s (5 s in phase 2). Phase 2 under 50% HP gives ×1.5 speed. Bullets do 12 damage. Boss knockback is ×0.12.
+Each boss has its own pattern pool: Lich fire spiral/aimed volleys, Warden bone barrages, Matriarch silk fan/cross, Colossus cinder spiral/barrage, Mire Matron spray/bloom, and Rift Stalker cross/spiral. Warnings are 0.65–0.75 s; spiral barrages curve during flight and maintain gaps for dodging. Boss bullet caps remain 120; boss knockback is ×0.12.
 
 ### Upgrades (`UPGRADES`; each has key, name, desc, max, col, fn)
-dmg ×1.25 (max 8) · rate ×0.83 interval (8) · multi +1 bolt (4) · pierce +1 (4) · speed ×1.10 (5) · magnet ×1.45 (5) · vigor +25 max HP & heal (6) · blades +1 orbiting blade (5) · nova shockwave level (5) · regen +0.7 HP/s (4) · crit +10% (5).
+dmg ×1.25 (max 8) · rate ×0.83 interval (8) · multi +1 bolt (4) · pierce +1 (4) · speed ×1.10 (5) · magnet ×1.12 (5) · vigor +25 max HP & heal (6) · blades +1 orbiting blade (5) · nova shockwave level (5) · regen +0.7 HP/s (4) · crit +10% (5).
 Blades: radius 27, 0.3 s per-enemy cooldown, damage (7+1.5n)×dmg_mult. Nova: interval `max(2.2, 6.2−0.85·lvl)`, radius 48+14·lvl, damage (14+7·lvl)×dmg_mult. When the pool is exhausted, a "Second Wind" heal card appears.
 
 ### Meta shop (`META`; key, name, desc, max, cost(level))
@@ -323,6 +323,7 @@ Screenshot: `pygame.image.save(pygame.transform.scale(g.canvas,(960,540)), "/tmp
 
 - Title screen subtitle is now the in-world line **THE DEAD DO NOT REST**.
 - Field XP crystals seed more densely and replenish around the player while exploring; newly replenished crystals remain outside the visible camera area and appear as the player travels.
-- Boss encounters suppress ordinary enemy waves. After each boss is defeated, the run pauses for a SOUL SIGIL reward: choose one currently owned, upgradeable skill to improve. Nearby gems magnetize after the choice, then play resumes. The final Standard boss resumes its victory flow after the reward (and any queued level-up choices).
+- Boss encounters suppress ordinary enemy waves. After each non-final boss is defeated, the run pauses for a SOUL SIGIL reward: choose one currently owned, upgradeable skill to improve. Nearby gems magnetize after the choice, then play resumes. The final Standard boss proceeds directly to victory with no unusable post-finale skill reward.
+- Watcher Eye base shots are fast, spiky projectiles. Purple evolution performs rapid sword-like cuts from the eye. HAILSTORM consumes MULTI BOLT and RAPID FIRE and releases a visible, damaging 16-bolt ring every fourth base shot.
 - Mouse selection and clicks cover the new reward cards and page controls as well as existing title/result actions; keyboard navigation remains available.
 - Automated coverage is in `tests/test_expansion_field_and_eye.py`, `tests/test_role1_records_settings.py`, and `tests/test_role3_modes.py`. Device/phone verification remains outstanding.

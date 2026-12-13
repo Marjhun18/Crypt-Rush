@@ -85,7 +85,7 @@ class SkillDataTests(unittest.TestCase):
             "multi": ("count", 3),
             "pierce": ("pierce", 1),
             "speed": ("speed", 110.0),
-            "magnet": ("magnet", 34.0 * 1.45),
+            "magnet": ("magnet", 34.0 * 1.12),
             "vigor": ("maxhp", 125),
             "blades": ("blades", 1),
             "nova": ("nova_lvl", 1),
@@ -135,7 +135,7 @@ class SkillDataTests(unittest.TestCase):
         self.assertEqual(hailstorm["name"], "HAILSTORM")
         self.assertEqual(hailstorm["requires"], {"multi": 3, "rate": 3})
         self.assertEqual(hailstorm["min_player_level"], 8)
-        self.assertEqual(hailstorm["replaces"], [])
+        self.assertEqual(hailstorm["replaces"], ["multi", "rate"])
         self.assertEqual(hailstorm["hooks"], ["on_fire:hailstorm_ring"])
         self.assertIn("multi", SKILLS)
         self.assertIn("rate", SKILLS)
@@ -173,7 +173,8 @@ class SkillDataTests(unittest.TestCase):
 
     def test_describe_returns_skill_and_super_text(self):
         self.assertEqual(describe("multi", 0), ["LV 1: +2 EXTRA BOLTS", "NEXT: +1 EACH LEVEL"])
-        self.assertEqual(describe("hailstorm", 0), ["EVERY 4TH VOLLEY", "FIRES A FULL RING"])
+        self.assertEqual(describe("hailstorm", 0),
+                         ["CONSUMES MULTI + RATE", "16 BOLTS EVERY 4TH SHOT"])
 
     def test_roll_offers_guarantees_ready_super_in_first_slot(self):
         player = make_player()
@@ -302,10 +303,14 @@ class SkillDataTests(unittest.TestCase):
             for card in offers
         ))
 
-    def test_apply_offer_owns_super_without_consuming_ingredients(self):
+    def test_apply_offer_consumes_hailstorm_ingredients_and_restores_stats(self):
         player = make_player()
         player.level = 8
-        player.upg.update({"multi": 3, "rate": 3})
+        for skill_id in ("multi", "rate"):
+            for _ in range(3):
+                apply_skill_level(player, skill_id)
+                player.upg[skill_id] = player.upg.get(skill_id, 0) + 1
+        old_count, old_interval = player.count, player.interval
         save = FakeSave()
         game = SimpleNamespace(p=player, save=save)
         offer = {
@@ -316,11 +321,20 @@ class SkillDataTests(unittest.TestCase):
         }
         apply_offer(game, offer)
         self.assertEqual(player.upg["hailstorm"], 1)
-        self.assertEqual(player.upg["multi"], 3)
-        self.assertEqual(player.upg["rate"], 3)
+        self.assertEqual(player.upg["multi"], 0)
+        self.assertEqual(player.upg["rate"], 0)
+        self.assertEqual(player.count, 1)
+        self.assertAlmostEqual(player.interval, 1.0)
         self.assertEqual(save.discovered, ["hailstorm"])
         with self.assertRaises(ValueError):
             apply_offer(game, offer)
+
+    def test_consumed_hailstorm_ingredients_cannot_be_offered_again(self):
+        player = make_player()
+        player.upg.update({"hailstorm": 1, "multi": 0, "rate": 0})
+        offers = roll_offers(player, rng=random.Random(4), n=3)
+        self.assertNotIn("multi", [offer["id"] for offer in offers])
+        self.assertNotIn("rate", [offer["id"] for offer in offers])
 
 
 if __name__ == "__main__":

@@ -224,6 +224,14 @@ class CoreMixin:
                 # Do not pass this key to MenuKit again: ESC may just have
                 # opened the pause overlay, where the same ESC would resume it.
                 continue
+            elif ev.type == pygame.MOUSEWHEEL and self.state == "grimoire":
+                window_w, window_h = self.window.get_size()
+                mx, my = pygame.mouse.get_pos()
+                mx = mx * W // max(1, window_w)
+                my = my * H // max(1, window_h)
+                if 44 <= my < H - 16 and mx < 164:
+                    self.scroll_grimoire(-1 if ev.y > 0 else 1)
+                continue
             elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
                 window_w, window_h = self.window.get_size()
                 mx = ev.pos[0] * W // max(1, window_w)
@@ -310,7 +318,7 @@ class CoreMixin:
         return ev.x * W, ev.y * H
 
     def on_grimoire_mouse(self, x, y):
-        if x < 36 and y < 36:
+        if x < 48 and y >= H - 24:
             self.on_key(pygame.K_ESCAPE)
             return
         if 12 <= y < 42:
@@ -329,6 +337,17 @@ class CoreMixin:
             if 0 <= index < len(entries):
                 self.grimoire_i = index
                 self.audio.play("select")
+
+    def scroll_grimoire(self, direction):
+        kind = "skills" if self.grimoire_tab == 0 else "supers"
+        entries = grimoire_entries(self.save, kind)
+        max_scroll = max(0, len(entries) - 5)
+        next_scroll = max(0, min(max_scroll, self.grimoire_scroll + int(direction)))
+        if next_scroll != self.grimoire_scroll:
+            self.grimoire_scroll = next_scroll
+            self.grimoire_i = max(self.grimoire_scroll,
+                                  min(self.grimoire_i, self.grimoire_scroll + 4))
+            self.audio.play("select")
 
     def on_mouse_down(self, x, y):
         if self.state == "grimoire":
@@ -466,7 +485,7 @@ class CoreMixin:
             self.on_mouse_down(int(x), int(y))
             return
         if self.state == "grimoire":
-            if x < 36 and y < 36:
+            if x < 48 and y >= H - 24:
                 self.on_key(pygame.K_ESCAPE)
             elif 12 <= y < 42:
                 if x < W // 2:

@@ -88,9 +88,9 @@ SKILLS = {
         "kind": "passive",
         "tags": ["pickup"],
         "max_level": 5,
-        "desc": ["GEM PICKUP RANGE +45%"],
+        "desc": ["GEM PICKUP RANGE +12%"],
         "levels": _levels(5, [
-            {"stat": "magnet", "op": "mul", "value": 1.45},
+            {"stat": "magnet", "op": "mul", "value": 1.12},
         ]),
         "hooks": [],
         "unlock": "default",

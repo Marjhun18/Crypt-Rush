@@ -309,7 +309,6 @@ class MetaMixin:
         self.draw_floor(surf, int(self.anim * 4), 0)
         surf.blit(self.art.dim, (0, 0))
 
-        draw_text(surf, "<", 8, 8, YELLOW, 2)
         draw_text(surf, "GRIMOIRE", W // 2, 5, YELLOW, 2, "c")
 
         tab_names = ("SKILLS", "SUPERS")
@@ -328,6 +327,7 @@ class MetaMixin:
         entries = grimoire_entries(self.save, kind)
         if not entries:
             draw_text(surf, "NO ENTRIES", W // 2, 90, GRAY, 2, "c")
+            draw_text(surf, "BACK", 8, H - 12, GRAY, 1)
             draw_text(surf, "ESC BACK", W // 2, H - 12, GRAY, 1, "c")
             return
 
@@ -362,6 +362,16 @@ class MetaMixin:
             draw_text(surf, name, 14, y + 5, name_color, 1)
             draw_text(surf, entry["status"], 150, y + 5,
                       WHITE if selected else GRAY, 1, "r")
+
+        # A slim, always-visible position track makes long lists discoverable.
+        list_top, list_bottom = 44, 164
+        pygame.draw.line(surf, DGRAY, (159, list_top), (159, list_bottom), 2)
+        if len(entries) > visible_rows:
+            track_h = list_bottom - list_top
+            thumb_h = max(12, track_h * visible_rows // len(entries))
+            max_scroll = len(entries) - visible_rows
+            thumb_y = list_top + (track_h - thumb_h) * self.grimoire_scroll // max_scroll
+            pygame.draw.rect(surf, CYAN, (157, thumb_y, 5, thumb_h))
 
         entry = entries[self.grimoire_i]
         detail_x = 164
@@ -402,6 +412,7 @@ class MetaMixin:
             for line in entry["desc"][:2]:
                 draw_text(surf, str(line).upper()[:21], detail_x + 6, desc_y, WHITE, 1)
                 desc_y += 10
+        draw_text(surf, "BACK", 8, H - 12, GRAY, 1)
         draw_text(surf, "ESC BACK", W // 2, H - 12, GRAY, 1, "c")
 
     def draw_shop(self, surf):

@@ -91,8 +91,39 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         self.assertNotIn((game.p.x, game.p.y), shot_origins)
         for fx, (origin_x, origin_y) in zip(game.eye_fx, visible_eye_positions):
             angle = math.atan2(enemy.y - origin_y, enemy.x - origin_x)
-            self.assertAlmostEqual(fx["vx"], math.cos(angle) * 270)
-            self.assertAlmostEqual(fx["vy"], math.sin(angle) * 270)
+            self.assertAlmostEqual(fx["vx"], math.cos(angle) * 340)
+            self.assertAlmostEqual(fx["vy"], math.sin(angle) * 340)
+
+    def test_hailstorm_fires_sixteen_bolts_on_each_fourth_volley(self):
+        game = SimpleNamespace(
+            p=SimpleNamespace(upg={"hailstorm": 1}, x=100.0, y=90.0,
+                              bolt_dmg=12.0, dmg_mult=1.0),
+            bolts=[], hailstorm_volley=0, hailstorm_fx=0.0,
+            audio=SilentAudio(),
+        )
+        for _ in range(3):
+            ExpansionMixin._hailstorm_volley(game)
+            self.assertEqual(game.bolts, [])
+        ExpansionMixin._hailstorm_volley(game)
+        self.assertEqual(len(game.bolts), 16)
+        self.assertAlmostEqual(game.bolts[0].dmg, 8.4)
+        self.assertGreater(game.hailstorm_fx, 0)
+
+    def test_purple_eye_sweeps_three_fast_slashes_through_enemies(self):
+        enemy = SimpleNamespace(x=560.0, y=333.0, r=5, dead=False)
+        damages = []
+        game = SimpleNamespace(
+            p=SimpleNamespace(x=500.0, y=350.0, dmg_mult=1.0),
+            enemies=[enemy], eye_fx=[], skill_evolutions={"eye": "purple"},
+            expansion_clock={"eye": 0.0}, anim=0.0, audio=SilentAudio(),
+            _watcher_eye_positions=lambda count: ExpansionMixin._watcher_eye_positions(game, count),
+            nearest_enemy=lambda _range: enemy,
+            hurt_enemy=lambda target, damage, _kx, _ky: damages.append((target, damage)),
+        )
+        ExpansionMixin._cast_eye(game, 8)
+        self.assertEqual(len([fx for fx in game.eye_fx if fx["kind"] == "slash"]), 3)
+        self.assertEqual(damages, [(enemy, 64.0)])
+        self.assertAlmostEqual(game.expansion_clock["eye"], 1.15)
 
 
 if __name__ == "__main__":

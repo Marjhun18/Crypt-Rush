@@ -60,7 +60,7 @@ Current skills: POWER BOLT, RAPID FIRE, MULTI BOLT, PIERCING, SWIFT BOOTS, MAGNE
 ### 4.4 Starter set of super skills (design proposals; build ONE first, then add)
 | id | name | requires | effect |
 |---|---|---|---|
-| `hailstorm` | HAILSTORM | multi_bolt 3 + rapid_fire 3 | every 4th volley also fires a full ring of 16 bolts |
+| `hailstorm` | HAILSTORM | multi_bolt 3 + rapid_fire 3 | consumes both ingredients; every 4th base shot fires a damaging ring of 16 bolts |
 | `railgun` | RAILGUN | pierce 3 + dmg 3 | every shot pierces everything and deals 2.5x, drawn as a bright beam |
 | `blade_tempest` | BLADE TEMPEST | blades 3 + speed 2 | blades orbit on two rings and periodically fly outward and return |
 | `thunder_pulse` | THUNDER PULSE | nova 3 + crit 2 | shockwave chains lightning between enemies; crits trigger a mini shockwave |

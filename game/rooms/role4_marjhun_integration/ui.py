@@ -166,6 +166,21 @@ class UIMixin:
                 outline = (80, 20, 50)  # dark pink
                 pulse = int(self.anim * 12) % 2
                 r = 4 + pulse
+            elif kind == "ember":
+                core = ORANGE
+                outline = (90, 24, 10)
+                pulse = int(self.anim * 16) % 2
+                r = 4 + pulse
+            elif kind == "rift":
+                core = CYAN
+                outline = (18, 30, 90)
+                pulse = int(self.anim * 12) % 2
+                r = 4 + pulse
+            elif kind == "mire":
+                core = GREEN
+                outline = (18, 65, 35)
+                pulse = int(self.anim * 10) % 2
+                r = 4 + pulse
             else:
                 # Standard enemy bullet / boss: red/orange core with black outline
                 core = ORANGE
@@ -224,7 +239,19 @@ class UIMixin:
             end_x = int(x + math.cos(e.telegraph_angle) * e.telegraph_range)
             end_y = int(y + math.sin(e.telegraph_angle) * e.telegraph_range)
             if getattr(e, "telegraph_shape", "line") == "ring":
-                pygame.draw.circle(surf, WHITE, (x, y), e.telegraph_range, 1)
+                telegraph_color = (ORANGE if "cinder" in str(e.pending_attack) or "fire" in str(e.pending_attack)
+                                   else CYAN if "rift" in str(e.pending_attack)
+                                   else PINK if "silk" in str(e.pending_attack)
+                                   else GREEN if "mire" in str(e.pending_attack)
+                                   else WHITE)
+                pygame.draw.circle(surf, telegraph_color, (x, y), e.telegraph_range, 1)
+            elif getattr(e, "telegraph_shape", "line") == "cross":
+                telegraph_color = PINK if "silk" in str(e.pending_attack) else CYAN
+                for angle in (e.telegraph_angle, e.telegraph_angle + math.pi / 2):
+                    tx = int(math.cos(angle) * e.telegraph_range)
+                    ty = int(math.sin(angle) * e.telegraph_range)
+                    pygame.draw.line(surf, telegraph_color,
+                                     (x - tx, y - ty), (x + tx, y + ty), 1)
             else:
                 telegraph_color = PINK if getattr(e, "pending_attack", None) == "silk_fan" else YELLOW
                 pygame.draw.line(surf, telegraph_color, (x, y), (end_x, end_y), 1)

@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 os.environ["SDL_AUDIODRIVER"] = "dummy"
@@ -122,12 +123,26 @@ class GrimoireTests(unittest.TestCase):
         g.on_grimoire_mouse(80, 44)
         self.assertEqual(g.grimoire_i, 0)
 
-        g.on_grimoire_mouse(10, 10)
+        g.on_grimoire_mouse(10, 170)
         self.assertEqual(g.state, "title")
 
         g.set_state("grimoire")
         g.on_finger_down(type("Finger", (), {"x": 0.75, "y": 30 / 180, "finger_id": 1})())
         self.assertEqual(g.grimoire_tab, 1)
+
+    def test_grimoire_mouse_wheel_scrolls_and_back_button_is_in_footer(self):
+        g = game.Game()
+        g.set_state("grimoire")
+        ww, wh = g.window.get_size()
+        cw, ch = g.canvas.get_size()
+        pointer = (round(30 * ww / cw), round(80 * wh / ch))
+        event = pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1)
+        with patch("pygame.event.get", return_value=[event]), \
+                patch("pygame.mouse.get_pos", return_value=pointer):
+            g.step(0)
+        self.assertEqual(g.grimoire_scroll, 1)
+        g.on_grimoire_mouse(10, 170)
+        self.assertEqual(g.state, "title")
 
     def test_collection_progress_persists_after_save_reload(self):
         data = save_module.default_save()

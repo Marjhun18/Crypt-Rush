@@ -51,6 +51,8 @@ class ExpansionMixin:
                                 "echo": 1.0, "eye": 1.2}
         self.arc_fx = []
         self.eye_fx = []
+        self.hailstorm_volley = 0
+        self.hailstorm_fx = 0.0
         self.meteor_mark = None
         self.error404_cd = 0.0
         self.error404_active = 0.0
@@ -299,6 +301,7 @@ class ExpansionMixin:
             fx["t"] -= dt
         self.arc_fx = [fx for fx in self.arc_fx if fx["t"] > 0]
         self._advance_eye_fx(dt)
+        self.hailstorm_fx = max(0.0, self.hailstorm_fx - dt)
         if self.meteor_mark:
             self.meteor_mark["t"] -= dt
             if self.meteor_mark["t"] <= 0:
@@ -401,7 +404,7 @@ class ExpansionMixin:
         # wizard's body centre.
         eye_positions = self._watcher_eye_positions(1 if branch else min(level, 8))
         if not branch:
-            self.expansion_clock["eye"] = max(0.82, 2.0 - level * 0.14)
+            self.expansion_clock["eye"] = max(0.38, 1.08 - level * 0.085)
             targets = sorted((enemy for enemy in self.enemies if not enemy.dead),
                              key=lambda enemy: (enemy.x - self.p.x) ** 2 + (enemy.y - self.p.y) ** 2)
             targets = [enemy for enemy in targets
@@ -412,10 +415,11 @@ class ExpansionMixin:
                     target = targets[i % len(targets)]
                     origin_x, origin_y = eye_positions[i]
                     angle = math.atan2(target.y - origin_y, target.x - origin_x)
-                    vx, vy = math.cos(angle) * 270, math.sin(angle) * 270
+                    vx, vy = math.cos(angle) * 340, math.sin(angle) * 340
                     damage = (9 + level * 1.4) * self.p.dmg_mult
                     self.eye_fx.append({"kind": "shot", "x": origin_x, "y": origin_y,
-                                        "vx": vx, "vy": vy, "dmg": damage, "t": 0.78})
+                                        "vx": vx, "vy": vy, "angle": angle,
+                                        "dmg": damage, "t": 0.62})
                 self.audio.play("eye_shot")
             return
         if branch == "red":
@@ -438,18 +442,26 @@ class ExpansionMixin:
                         self.hurt_enemy(enemy, 72 * self.p.dmg_mult, ux * 80, uy * 80)
                 self.audio.play("eye_laser")
         elif branch == "purple":
-            self.expansion_clock["eye"] = 2.9
+            self.expansion_clock["eye"] = 1.15
             origin_x, origin_y = eye_positions[0]
-            target = self.nearest_enemy(105)
-            angle = math.atan2(target.y - origin_y, target.x - origin_x) if target else self.anim
-            self.eye_fx.append({"kind": "slash", "origin": (origin_x, origin_y),
-                                "angle": angle, "t": 0.24})
+            target = self.nearest_enemy(135)
+            base_angle = (math.atan2(target.y - origin_y, target.x - origin_x)
+                          if target else self.anim)
+            for angle in (base_angle - 0.16, base_angle, base_angle + 0.16):
+                self.eye_fx.append({"kind": "slash", "origin": (origin_x, origin_y),
+                                    "angle": angle, "t": 0.16, "life": 0.16})
+            hit = set()
             for enemy in self.enemies:
+                if enemy.dead:
+                    continue
                 dx, dy = enemy.x - origin_x, enemy.y - origin_y
-                distance = math.hypot(dx, dy)
-                enemy_angle = math.atan2(dy, dx)
-                if not enemy.dead and distance < 76 and abs(math.atan2(math.sin(enemy_angle - angle), math.cos(enemy_angle - angle))) < 1.15:
-                    self.hurt_enemy(enemy, 48 * self.p.dmg_mult, math.cos(angle) * 100, math.sin(angle) * 100)
+                along = max(0.0, dx * math.cos(base_angle) + dy * math.sin(base_angle))
+                across = abs(dx * math.sin(base_angle) - dy * math.cos(base_angle))
+                if along <= 118 and across <= 16 + enemy.r and id(enemy) not in hit:
+                    hit.add(id(enemy))
+                    self.hurt_enemy(enemy, 64 * self.p.dmg_mult,
+                                    math.cos(base_angle) * 135,
+                                    math.sin(base_angle) * 135)
             self.audio.play("eye_slash")
         else:
             self.expansion_clock["eye"] = 3.8
@@ -475,6 +487,21 @@ class ExpansionMixin:
             positions.append((self.p.x + math.cos(angle) * 17,
                               self.p.y + math.sin(angle) * 15 - 2))
         return positions
+
+    def _hailstorm_volley(self):
+        """Every fourth normal volley, release a visible 16-bolt ring."""
+        if not self.p.upg.get("hailstorm", 0):
+            return
+        self.hailstorm_volley = (self.hailstorm_volley + 1) % 4
+        if self.hailstorm_volley:
+            return
+        damage = self.p.bolt_dmg * self.p.dmg_mult * 0.7
+        for index in range(16):
+            angle = index * math.tau / 16
+            self.bolts.append(Bolt(self.p.x, self.p.y, math.cos(angle) * 220,
+                                   math.sin(angle) * 220, damage, 0, False))
+        self.hailstorm_fx = 0.24
+        self.audio.play("nova")
 
     def _advance_eye_fx(self, dt):
         """Move Eye shots with swept collision so fast bolts cannot skip targets."""
@@ -683,9 +710,16 @@ class ExpansionMixin:
         for fx in self.eye_fx:
             if fx["kind"] == "shot":
                 x, y = int(fx["x"] - cx), int(fx["y"] - cy)
-                pygame.draw.circle(surf, (90, 30, 150), (x, y), 4)
-                pygame.draw.circle(surf, (225, 160, 255), (x, y), 2)
-                pygame.draw.circle(surf, WHITE, (x, y), 1)
+                angle = fx.get("angle", 0.0)
+                tip = (int(x + math.cos(angle) * 5), int(y + math.sin(angle) * 5))
+                back = (int(x - math.cos(angle) * 3), int(y - math.sin(angle) * 3))
+                perp = (-math.sin(angle) * 3, math.cos(angle) * 3)
+                left = (int(x + perp[0]), int(y + perp[1]))
+                right = (int(x - perp[0]), int(y - perp[1]))
+                pygame.draw.polygon(surf, (72, 24, 132), (tip, left, back, right))
+                pygame.draw.line(surf, (235, 190, 255), tip, back, 1)
+                pygame.draw.circle(surf, WHITE, (int(x + math.cos(angle) * 2),
+                                                 int(y + math.sin(angle) * 2)), 1)
             elif fx["kind"] == "laser":
                 a = (int(fx["a"][0] - cx), int(fx["a"][1] - cy))
                 b = (int(fx["b"][0] - cx), int(fx["b"][1] - cy))
@@ -695,10 +729,16 @@ class ExpansionMixin:
             elif fx["kind"] == "slash":
                 angle = fx["angle"]
                 origin_x, origin_y = fx.get("origin", (self.p.x, self.p.y))
-                cxp, cyp = int(origin_x - cx), int(origin_y - cy)
-                for offset in (-0.36, -0.22, -0.08):
-                    pygame.draw.arc(surf, (225, 145, 255),
-                                    (cxp - 62, cyp - 62, 124, 124), angle + offset, angle + offset + 1.15, 2)
+                progress = 1.0 - fx["t"] / max(0.001, fx.get("life", 0.16))
+                reach = 42 + int(progress * 30)
+                mid_x = int(origin_x - cx + math.cos(angle) * reach)
+                mid_y = int(origin_y - cy + math.sin(angle) * reach)
+                perp_x, perp_y = -math.sin(angle), math.cos(angle)
+                start = (int(mid_x - perp_x * 25), int(mid_y - perp_y * 25))
+                end = (int(mid_x + perp_x * 25), int(mid_y + perp_y * 25))
+                pygame.draw.line(surf, (72, 28, 120), start, end, 5)
+                pygame.draw.line(surf, (190, 92, 255), start, end, 3)
+                pygame.draw.line(surf, (250, 228, 255), start, end, 1)
             else:
                 radius = int(84 * (1.0 - fx["t"] / 0.34))
                 origin_x, origin_y = fx.get("origin", (self.p.x, self.p.y))
@@ -706,6 +746,13 @@ class ExpansionMixin:
                                    (int(origin_x - cx), int(origin_y - cy)), radius, 2)
         if self.aegis_fx > 0 and self.aegis_charges:
             pygame.draw.circle(surf, (110, 205, 255), (int(self.p.x - cx), int(self.p.y - cy)), 15, 1)
+        if self.hailstorm_fx > 0:
+            px, py = int(self.p.x - cx), int(self.p.y - cy)
+            for index in range(16):
+                angle = index * math.tau / 16
+                a = (int(px + math.cos(angle) * 10), int(py + math.sin(angle) * 10))
+                b = (int(px + math.cos(angle) * 20), int(py + math.sin(angle) * 20))
+                pygame.draw.line(surf, (170, 230, 255), a, b, 2)
 
     def draw_expansion_hud(self, surf, x, y):
         if not self.p.upg.get("error404", 0):

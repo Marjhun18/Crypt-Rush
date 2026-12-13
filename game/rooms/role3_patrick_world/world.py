@@ -213,6 +213,8 @@ class WorldMixin:
             rate = 1.0 + 0.12 * self.infinity_round
         else:
             rate = standard_spawn_rate(t)
+            if t >= 900:
+                rate = min(MODES["standard"]["spawn_curve"]["cap"], rate * 1.25)
         if self.boss:
             # Let the boss fight breathe: no ordinary spawn waves while one
             # is alive. Waves whose timer expires during the encounter are
@@ -467,7 +469,13 @@ class WorldMixin:
                 next_index = self.standard_boss_index + 1
                 sequence = MODES["standard"]["boss_sequence"]
                 if next_index >= len(sequence):
-                    self.boss_reward_victory = True
+                    # The finale ends the run directly. A skill reward after
+                    # victory cannot be used and should not interrupt the win.
+                    self.boss = None
+                    self.boss_reward_pending = False
+                    self.boss_reward_victory = False
+                    self.win_sequence()
+                    return
                 else:
                     self.standard_boss_index = next_index
                     self.shift_standard_enemy_phase(next_index)
@@ -763,21 +771,32 @@ class WorldMixin:
                 pattern = phase["patterns"][e.pat % len(phase["patterns"])]
                 e.pat += 1
                 warned_attacks = {
-                    "bone_barrage": ("BONE BARRAGE!", WHITE, "ring", 32),
-                    "silk_fan": ("SILK FAN!", PINK, "line", 150),
-                    "cinder_wave": ("CINDER WAVE!", ORANGE, "ring", 40),
-                    "mire_spray": ("MIRE SPRAY!", GREEN, "line", 120),
-                    "rift_cross": ("RIFT CROSS!", CYAN, "ring", 40),
+                    "ring14": ("RING OF FIRE!", RED, "ring", 62, 0.65),
+                    "aimed5": ("AIMED VOLLEY!", ORANGE, "line", 150, 0.65),
+                    "double_ring": ("DOUBLE RING!", RED, "ring", 70, 0.7),
+                    "bone_barrage": ("BONE BARRAGE!", WHITE, "ring", 52, 0.7),
+                    "bone_spam": ("BONE VOLLEY!", WHITE, "line", 142, 0.7),
+                    "silk_fan": ("SILK FAN!", PINK, "line", 150, 0.7),
+                    "silk_cross": ("SILK CROSS!", PINK, "cross", 76, 0.7),
+                    "cinder_wave": ("CINDER WAVE!", ORANGE, "ring", 58, 0.75),
+                    "cinder_spiral": ("CINDER SPIRAL!", ORANGE, "ring", 64, 0.75),
+                    "cinder_spam": ("EMBER BARRAGE!", ORANGE, "line", 150, 0.7),
+                    "fire_spiral": ("FIRE SPIRAL!", RED, "ring", 64, 0.75),
+                    "mire_spray": ("MIRE SPRAY!", GREEN, "line", 120, 0.7),
+                    "mire_bloom": ("MIRE BLOOM!", GREEN, "ring", 66, 0.7),
+                    "rift_cross": ("RIFT CROSS!", CYAN, "cross", 62, 0.7),
+                    "rift_spiral": ("RIFT SPIRAL!", CYAN, "ring", 70, 0.75),
                 }
                 if pattern in warned_attacks:
                     e.pending_attack = pattern
-                    e.attack_warn_timer = 0.55
+                    _banner, _color, _shape, _reach, warning = warned_attacks[pattern]
+                    e.attack_warn_timer = warning
                     e.telegraph_timer = e.attack_warn_timer
                     e.telegraph_angle = math.atan2(uy, ux)
-                    banner, color, shape, reach = warned_attacks[pattern]
+                    banner, color, shape, reach, warning = warned_attacks[pattern]
                     e.telegraph_shape = shape
                     e.telegraph_range = reach
-                    self.show_banner(banner, color, 0.55)
+                    self.show_banner(banner, color, warning)
                 else:
                     self._boss_attack(pattern, e, ux, uy, sp)
                     self.audio.play("nova")
@@ -794,7 +813,45 @@ class WorldMixin:
                 self.burst(e.x, e.y, PURPLE, 24, 100, 0.5)
 
     def _boss_attack(self, pattern, e, ux, uy, speed):
-        if pattern == "bone_barrage":
+        if pattern in ("fire_spiral", "cinder_spiral", "rift_spiral"):
+            color_kind = {"fire_spiral": "ember", "cinder_spiral": "ember",
+                          "rift_spiral": "rift"}[pattern]
+            arms, steps = {"fire_spiral": (2, 7), "cinder_spiral": (3, 5),
+                           "rift_spiral": (4, 5)}[pattern]
+            base = random.uniform(0, math.tau)
+            turn = {"fire_spiral": 0.72, "cinder_spiral": 1.0,
+                    "rift_spiral": 1.2}[pattern]
+            for arm in range(arms):
+                for step in range(steps):
+                    angle = base + arm * math.tau / arms + step * (0.20 if arms == 2 else 0.28)
+                    spin = turn if (arm + step) % 2 == 0 else -turn
+                    base_speed = 54 if pattern == "fire_spiral" else 45 if pattern == "cinder_spiral" else 60
+                    self.boss_bullet(e, angle, base_speed + step * 5, 9, color_kind, spin)
+        elif pattern == "bone_spam":
+            base = math.atan2(uy, ux)
+            for burst in (-0.2, 0.0, 0.2):
+                for i in range(-2, 3):
+                    self.boss_bullet(e, base + burst + i * 0.12,
+                                     76 + abs(i) * 9, 9, "bone")
+        elif pattern == "silk_cross":
+            base = math.atan2(uy, ux)
+            for axis in (base, base + math.pi / 2):
+                for i in range(-2, 3):
+                    self.boss_bullet(e, axis + i * 0.17, 64 + abs(i) * 5,
+                                     8, "silk")
+        elif pattern == "cinder_spam":
+            base = math.atan2(uy, ux)
+            for burst in (-0.17, 0.0, 0.17):
+                for i in range(-2, 3):
+                    self.boss_bullet(e, base + burst + i * 0.115,
+                                     66 + abs(i) * 8, 9, "ember")
+        elif pattern == "mire_bloom":
+            offset = random.uniform(0, math.tau)
+            for petal in range(3):
+                for i in range(8):
+                    self.boss_bullet(e, offset + petal * 0.16 + i * math.tau / 8,
+                                     48 + petal * 12, 8, "mire")
+        elif pattern == "bone_barrage":
             offset = random.uniform(0, 6.2832)
             for i in range(8):
                 self.boss_bullet(e, offset + i * 6.2832 / 8,
@@ -842,18 +899,24 @@ class WorldMixin:
         else:
             raise ValueError("unknown boss attack pattern: %s" % pattern)
 
-    def enemy_bullet(self, x, y, angle, speed, life, damage, kind):
+    def enemy_bullet(self, x, y, angle, speed, life, damage, kind, spin=0.0):
         if len(self.ebul) >= 120:
             return
         self.ebul.append([x, y, math.cos(angle) * speed, math.sin(angle) * speed,
-                          life, damage, kind])
+                          life, damage, kind, spin])
 
-    def boss_bullet(self, e, a, speed, damage=12, kind="boss"):
-        self.enemy_bullet(e.x, e.y, a, speed, 6.0, damage, kind)
+    def boss_bullet(self, e, a, speed, damage=12, kind="boss", spin=0.0):
+        self.enemy_bullet(e.x, e.y, a, speed, 6.0, damage, kind, spin)
 
     def update_bullets(self, dt):
         p = self.p
         for b in self.ebul:
+            spin = b[7] if len(b) > 7 else 0.0
+            if spin:
+                angle = spin * dt
+                vx, vy = b[2], b[3]
+                b[2] = vx * math.cos(angle) - vy * math.sin(angle)
+                b[3] = vx * math.sin(angle) + vy * math.cos(angle)
             b[0] += b[2] * dt
             b[1] += b[3] * dt
             b[4] -= dt

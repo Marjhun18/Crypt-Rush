@@ -6,6 +6,7 @@ from .content import (
     SUPER_CARDS,
     UPGRADES,
     UP_BY_KEY,
+    SUPERS,
     almost_ready,
     apply_skill_level,
     describe,
@@ -74,6 +75,9 @@ def roll_offers(player, save=None, rng=random, n=3, force_weapon=False,
         skill
         for skill in UPGRADES
         if player.upg.get(skill["key"], 0) < skill["max"]
+        and not any(player.upg.get(super_id, 0) > 0 and
+                    skill["key"] in super_skill.get("replaces", ())
+                    for super_id, super_skill in SUPERS.items())
         and _save_unlocked(save, skill["key"])
     ]
 
@@ -153,6 +157,24 @@ def apply_offer(game, offer):
             raise ValueError("Super skill is not ready: " + offer_id)
         if player.upg.get(offer_id, 0) > 0:
             raise ValueError("Super skill is already owned: " + offer_id)
+        # Evolutions consume their listed ingredients. Reverse the exact
+        # additive/multiplicative stat changes before removing their badges.
+        for skill_id in SUPERS[offer_id].get("replaces", ()):
+            level = player.upg.get(skill_id, 0)
+            skill = SKILLS.get(skill_id)
+            if not skill or not level:
+                continue
+            for effects in reversed(skill["levels"][:level]):
+                for effect in reversed(effects):
+                    stat, op, value = effect["stat"], effect["op"], effect["value"]
+                    current = getattr(player, stat)
+                    if op == "add":
+                        setattr(player, stat, current - value)
+                    elif op == "mul" and value:
+                        setattr(player, stat, current / value)
+                    else:
+                        raise ValueError("Cannot consume non-reversible skill: " + skill_id)
+            player.upg[skill_id] = 0
         player.upg[offer_id] = 1
         _call_save(game.save, "discover_super", offer_id)
         return
@@ -272,6 +294,9 @@ class SkillsMixin:
                         crit = random.random() < p.crit
                         dmg = p.bolt_dmg * p.dmg_mult * (2 if crit else 1)
                         self.bolts.append(Bolt(p.x, p.y, math.cos(a) * 235, math.sin(a) * 235, dmg, p.pierce, crit))
+                    hailstorm = getattr(self, "_hailstorm_volley", None)
+                    if callable(hailstorm):
+                        hailstorm()
                     self.audio.play("shoot")
                 else:
                     p.fire_cd = 0.05

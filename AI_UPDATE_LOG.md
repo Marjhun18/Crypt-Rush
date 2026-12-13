@@ -497,4 +497,10 @@ questions, or planning-only replies when no files changed.
 - Room/owner: Room 4 / Marjhun; Master-assigned emergency assistance to Room 2; Room 2 owner benenor3nz unchanged.
 - Changed: `game/rooms/role2_justin_skills/CLAIM_STATUS.md` records the narrow Watcher Eyes projectile-origin fix. Work remains on `main` in keeping with Master's main-only instruction; no branch was created.
 - Validation: `git pull --rebase origin main` was already up to date before the assist record. This lock/log-only update received `git diff --check`; no feature tests run yet.
-- Follow-up: implement and test each visible eye firing from its own position.\n
+- Follow-up: implement and test each visible eye firing from its own position.
+
+### 2026-12-13 - Fix Watcher Eyes attack origins
+- Room/owner: Room 4 / Marjhun; Master-assigned emergency assistance to Room 2; Room 2 owner benenor3nz unchanged.
+- Changed: `game/rooms/role2_justin_skills/expansion.py` now shares visible-eye position calculation between rendering and attack creation. Each base eye bolt originates at its corresponding eye; red laser, purple slash, and amber pulse evolution attacks also use the visible eye position as their source/center.
+- Tests: `tests/test_expansion_field_and_eye.py` verifies two eyes fire from their respective rendered coordinates. `py -3.14 -m unittest tests.test_expansion_field_and_eye -v` passed (5 tests); `py -3.14 -m unittest discover -s tests -q` passed (79 tests); `py -3.14 -m compileall -q game tests` and `git diff --check` passed.
+- Follow-up: Master should visually playtest the eye attack origins in-game, including mobile sizing; no device playtest was performed here.

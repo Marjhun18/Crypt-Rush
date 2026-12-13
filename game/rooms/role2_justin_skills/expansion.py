@@ -396,6 +396,10 @@ class ExpansionMixin:
 
     def _cast_eye(self, level):
         branch = self.skill_evolutions.get("eye")
+        # Keep attack origins identical to the visible eye positions drawn
+        # above the wizard. A shot from each eye should never start at the
+        # wizard's body centre.
+        eye_positions = self._watcher_eye_positions(1 if branch else min(level, 8))
         if not branch:
             self.expansion_clock["eye"] = max(0.82, 2.0 - level * 0.14)
             targets = sorted((enemy for enemy in self.enemies if not enemy.dead),
@@ -403,15 +407,14 @@ class ExpansionMixin:
             targets = [enemy for enemy in targets
                        if (enemy.x - self.p.x) ** 2 + (enemy.y - self.p.y) ** 2 <= 270 ** 2]
             if targets:
-                shot_count = min(level, 8)
+                shot_count = len(eye_positions)
                 for i in range(shot_count):
                     target = targets[i % len(targets)]
-                    angle = math.atan2(target.y - self.p.y, target.x - self.p.x)
-                    if len(targets) == 1 and shot_count > 1:
-                        angle += (i - (shot_count - 1) / 2.0) * 0.035
+                    origin_x, origin_y = eye_positions[i]
+                    angle = math.atan2(target.y - origin_y, target.x - origin_x)
                     vx, vy = math.cos(angle) * 270, math.sin(angle) * 270
                     damage = (9 + level * 1.4) * self.p.dmg_mult
-                    self.eye_fx.append({"kind": "shot", "x": self.p.x, "y": self.p.y,
+                    self.eye_fx.append({"kind": "shot", "x": origin_x, "y": origin_y,
                                         "vx": vx, "vy": vy, "dmg": damage, "t": 0.78})
                 self.audio.play("eye_shot")
             return
@@ -419,15 +422,16 @@ class ExpansionMixin:
             self.expansion_clock["eye"] = 4.6
             target = self.nearest_enemy(240)
             if target:
-                dx, dy = target.x - self.p.x, target.y - self.p.y
+                origin_x, origin_y = eye_positions[0]
+                dx, dy = target.x - origin_x, target.y - origin_y
                 length = math.hypot(dx, dy) or 1
                 ux, uy = dx / length, dy / length
-                end = (self.p.x + ux * 260, self.p.y + uy * 260)
-                self.eye_fx.append({"kind": "laser", "a": (self.p.x, self.p.y), "b": end, "t": 0.2})
+                end = (origin_x + ux * 260, origin_y + uy * 260)
+                self.eye_fx.append({"kind": "laser", "a": (origin_x, origin_y), "b": end, "t": 0.2})
                 for enemy in self.enemies:
                     if enemy.dead:
                         continue
-                    ex, ey = enemy.x - self.p.x, enemy.y - self.p.y
+                    ex, ey = enemy.x - origin_x, enemy.y - origin_y
                     along = ex * ux + ey * uy
                     side = abs(ex * uy - ey * ux)
                     if 0 <= along <= 260 and side < enemy.r + 5:
@@ -435,11 +439,13 @@ class ExpansionMixin:
                 self.audio.play("eye_laser")
         elif branch == "purple":
             self.expansion_clock["eye"] = 2.9
+            origin_x, origin_y = eye_positions[0]
             target = self.nearest_enemy(105)
-            angle = math.atan2(target.y - self.p.y, target.x - self.p.x) if target else self.anim
-            self.eye_fx.append({"kind": "slash", "angle": angle, "t": 0.24})
+            angle = math.atan2(target.y - origin_y, target.x - origin_x) if target else self.anim
+            self.eye_fx.append({"kind": "slash", "origin": (origin_x, origin_y),
+                                "angle": angle, "t": 0.24})
             for enemy in self.enemies:
-                dx, dy = enemy.x - self.p.x, enemy.y - self.p.y
+                dx, dy = enemy.x - origin_x, enemy.y - origin_y
                 distance = math.hypot(dx, dy)
                 enemy_angle = math.atan2(dy, dx)
                 if not enemy.dead and distance < 76 and abs(math.atan2(math.sin(enemy_angle - angle), math.cos(enemy_angle - angle))) < 1.15:
@@ -447,15 +453,28 @@ class ExpansionMixin:
             self.audio.play("eye_slash")
         else:
             self.expansion_clock["eye"] = 3.8
+            origin_x, origin_y = eye_positions[0]
             radius = 84
-            self.eye_fx.append({"kind": "pulse", "t": 0.34})
+            self.eye_fx.append({"kind": "pulse", "origin": (origin_x, origin_y), "t": 0.34})
             for enemy in self.enemies:
-                dx, dy = enemy.x - self.p.x, enemy.y - self.p.y
+                dx, dy = enemy.x - origin_x, enemy.y - origin_y
                 distance = math.hypot(dx, dy) or 1
                 if not enemy.dead and distance < radius:
                     self.hurt_enemy(enemy, 38 * self.p.dmg_mult,
                                     dx / distance * 150, dy / distance * 150)
             self.audio.play("eye_pulse")
+
+    def _watcher_eye_positions(self, count):
+        """Return the world-space centers used for both eyes and their shots."""
+        count = max(1, min(8, int(count)))
+        if count == 1:
+            return [(self.p.x, self.p.y - 17)]
+        positions = []
+        for index in range(count):
+            angle = math.pi + math.pi * index / (count - 1)
+            positions.append((self.p.x + math.cos(angle) * 17,
+                              self.p.y + math.sin(angle) * 15 - 2))
+        return positions
 
     def _advance_eye_fx(self, dt):
         """Move Eye shots with swept collision so fast bolts cannot skip targets."""
@@ -601,14 +620,8 @@ class ExpansionMixin:
             branch_color = {"red": (255, 72, 72), "purple": (195, 100, 255),
                             "amber": (255, 195, 62)}.get(branch, (190, 120, 255))
             eye_size = 3 if branch else 2
-            px, py = int(self.p.x - cx), int(self.p.y - cy)
-            for i in range(eye_count):
-                if eye_count == 1:
-                    ex, ey = px, py - 17
-                else:
-                    angle = math.pi + math.pi * i / (eye_count - 1)
-                    ex = int(px + math.cos(angle) * 17)
-                    ey = int(py + math.sin(angle) * 15 - 2)
+            for world_x, world_y in self._watcher_eye_positions(eye_count):
+                ex, ey = int(world_x - cx), int(world_y - cy)
                 # A compact pixel eye (not a floating orb): dark outline,
                 # narrow colored shell, and a bright pupil/highlight.
                 pygame.draw.polygon(surf, BLACK, ((ex - eye_size - 1, ey),
@@ -681,13 +694,16 @@ class ExpansionMixin:
                 pygame.draw.line(surf, WHITE, a, b, 1)
             elif fx["kind"] == "slash":
                 angle = fx["angle"]
-                cxp, cyp = int(self.p.x - cx), int(self.p.y - cy)
+                origin_x, origin_y = fx.get("origin", (self.p.x, self.p.y))
+                cxp, cyp = int(origin_x - cx), int(origin_y - cy)
                 for offset in (-0.36, -0.22, -0.08):
                     pygame.draw.arc(surf, (225, 145, 255),
                                     (cxp - 62, cyp - 62, 124, 124), angle + offset, angle + offset + 1.15, 2)
             else:
                 radius = int(84 * (1.0 - fx["t"] / 0.34))
-                pygame.draw.circle(surf, (255, 195, 70), (int(self.p.x - cx), int(self.p.y - cy)), radius, 2)
+                origin_x, origin_y = fx.get("origin", (self.p.x, self.p.y))
+                pygame.draw.circle(surf, (255, 195, 70),
+                                   (int(origin_x - cx), int(origin_y - cy)), radius, 2)
         if self.aegis_fx > 0 and self.aegis_charges:
             pygame.draw.circle(surf, (110, 205, 255), (int(self.p.x - cx), int(self.p.y - cy)), 15, 1)
 

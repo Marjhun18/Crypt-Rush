@@ -1,4 +1,5 @@
 import unittest
+import math
 from types import SimpleNamespace
 
 from game.rooms.role2_justin_skills.expansion import ExpansionMixin
@@ -58,6 +59,7 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
             p=SimpleNamespace(x=500.0, y=350.0, dmg_mult=1.0),
             enemies=[enemy], eye_fx=[], skill_evolutions={},
             expansion_clock={"eye": 0.0}, audio=SilentAudio(),
+            _watcher_eye_positions=lambda count: ExpansionMixin._watcher_eye_positions(game, count),
             hurt_enemy=lambda target, damage, _kx, _ky: damages.append((target, damage)),
         )
 
@@ -69,6 +71,28 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         ExpansionMixin._advance_eye_fx(game, 0.04)
         self.assertEqual(damages, [(enemy, 10.4)])
         self.assertFalse(game.eye_fx)
+
+    def test_each_watcher_eye_fires_from_its_own_visible_position(self):
+        enemy = SimpleNamespace(x=590.0, y=350.0, r=4, dead=False)
+        game = SimpleNamespace(
+            p=SimpleNamespace(x=500.0, y=350.0, dmg_mult=1.0),
+            enemies=[enemy], eye_fx=[], skill_evolutions={},
+            expansion_clock={"eye": 0.0}, audio=SilentAudio(),
+            _watcher_eye_positions=lambda count: ExpansionMixin._watcher_eye_positions(game, count),
+            hurt_enemy=lambda *_args: None,
+        )
+
+        visible_eye_positions = ExpansionMixin._watcher_eye_positions(game, 2)
+        ExpansionMixin._cast_eye(game, 2)
+
+        shot_origins = [(fx["x"], fx["y"]) for fx in game.eye_fx]
+        self.assertEqual(len(shot_origins), 2)
+        self.assertEqual(shot_origins, visible_eye_positions)
+        self.assertNotIn((game.p.x, game.p.y), shot_origins)
+        for fx, (origin_x, origin_y) in zip(game.eye_fx, visible_eye_positions):
+            angle = math.atan2(enemy.y - origin_y, enemy.x - origin_x)
+            self.assertAlmostEqual(fx["vx"], math.cos(angle) * 270)
+            self.assertAlmostEqual(fx["vy"], math.sin(angle) * 270)
 
 
 if __name__ == "__main__":

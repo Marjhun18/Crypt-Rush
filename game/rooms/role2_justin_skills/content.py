@@ -227,9 +227,9 @@ SKILLS = {
     },
     "eye": {
         "id": "eye", "name": "WATCHER EYES", "kind": "weapon",
-        "tags": ["orbit", "projectile", "evolution"], "max_level": 8,
-        "desc": ["ADD AN ORBITING EYE", "EVOLVE AT LEVEL 8"],
-        "levels": _levels(8, []), "hooks": ["on_update:watcher_eyes"],
+        "tags": ["orbit", "projectile", "evolution"], "max_level": 9,
+        "desc": ["ADD AN EYE UP TO EIGHT", "LEVEL 9: CHOOSE AN EVOLUTION"],
+        "levels": _levels(9, []), "hooks": ["on_update:watcher_eyes"],
         "unlock": "default", "col": (190, 120, 255),
     },
     "error404": {

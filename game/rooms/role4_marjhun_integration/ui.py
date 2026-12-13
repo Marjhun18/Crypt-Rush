@@ -13,10 +13,8 @@ class UIMixin:
         elif st == "title":
             self.draw_title(s)
             if self.title_fade > 0:
-                veil = pygame.Surface((W, H))
-                veil.fill(BLACK)
-                veil.set_alpha(int(255 * self.title_fade / 0.5))
-                s.blit(veil, (0, 0))
+                self._title_veil.set_alpha(int(255 * self.title_fade / 0.5))
+                s.blit(self._title_veil, (0, 0))
         elif st == "modes":
             self.draw_mode_select(s)
         elif st == "shop":
@@ -184,6 +182,11 @@ class UIMixin:
                 outline = (18, 65, 35)
                 pulse = int(self.anim * 10) % 2
                 r = 4 + pulse
+            elif kind == "large":
+                core = ORANGE
+                outline = RED
+                pulse = int(self.anim * 8) % 2
+                r = 7 + pulse
             else:
                 # Standard enemy bullet / boss: red/orange core with black outline
                 core = ORANGE
@@ -380,9 +383,12 @@ class UIMixin:
                     surf, draw_text, focused, False)
 
     def draw_splash(self, surf):
-        surf.fill(BLACK)
+        # The source art is 16:9 while some phones are ultra-wide. Cover and
+        # center-crop it so the image's pure-black background reaches every
+        # edge instead of exposing the game's blue-black canvas as side bars.
+        surf.fill((0, 0, 0))
         iw, ih = self.splash_image.get_size()
-        scale = min(W / iw, H / ih)
+        scale = max(W / iw, H / ih)
         size = (max(1, int(iw * scale)), max(1, int(ih * scale)))
         if getattr(self, "_splash_scaled_size", None) != size:
             self._splash_scaled = pygame.transform.scale(self.splash_image, size)

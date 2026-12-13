@@ -123,8 +123,9 @@ class ExpansionMixin:
             self.win_sequence()
 
     def roll_choices(self):
-        # A forced level-8 Eye evolution replaces the regular random offers.
-        if (getattr(self, "p", None) and self.p.upg.get("eye", 0) >= 8
+        # Level 8 grants the eighth eye. Only the next Eye upgrade (level 9)
+        # opens the three-form evolution choice.
+        if (getattr(self, "p", None) and self.p.upg.get("eye", 0) >= 9
                 and "eye" not in self.skill_evolutions):
             return self._eye_evolution_cards()
         return super().roll_choices()
@@ -156,7 +157,7 @@ class ExpansionMixin:
         super().pick_upgrade()
         if boss_reward:
             self._complete_boss_reward()
-        if old_eye < 8 <= self.p.upg.get("eye", 0) and "eye" not in self.skill_evolutions:
+        if old_eye < 9 <= self.p.upg.get("eye", 0) and "eye" not in self.skill_evolutions:
             self.choices = self._eye_evolution_cards()
             self.sel = 0
             self.set_state("levelup")
@@ -208,8 +209,10 @@ class ExpansionMixin:
                 label = "NEW!" if level == 0 and card["key"] in ("blades", "nova") else "LV %d > %d" % (level, level + 1)
                 color = YELLOW if level == 0 else CYAN
             draw_text(surf, label, x + cw // 2, y + ch - 9, color, 1, "c")
-        draw_text(surf, "A/D SELECT   ENTER PICK   R REROLL (%d)" % self.p.rerolls,
-                  W // 2, H - 14, GRAY, 1, "c")
+        pygame.draw.rect(surf, DGRAY, (W // 2 - 43, H - 20, 86, 13), 1)
+        draw_text(surf, "REROLL %d+%d [R/TAP]" %
+                  (getattr(self, "levelup_free_rerolls", 0), self.p.rerolls),
+                  W // 2, H - 16, WHITE, 1, "c")
 
     def draw_boss_reward(self, surf):
         """A compact paged choice shows every owned skill, not random offers."""
@@ -442,26 +445,42 @@ class ExpansionMixin:
                         self.hurt_enemy(enemy, 72 * self.p.dmg_mult, ux * 80, uy * 80)
                 self.audio.play("eye_laser")
         elif branch == "purple":
-            self.expansion_clock["eye"] = 1.15
-            origin_x, origin_y = eye_positions[0]
-            target = self.nearest_enemy(135)
-            base_angle = (math.atan2(target.y - origin_y, target.x - origin_x)
-                          if target else self.anim)
-            for angle in (base_angle - 0.16, base_angle, base_angle + 0.16):
-                self.eye_fx.append({"kind": "slash", "origin": (origin_x, origin_y),
-                                    "angle": angle, "t": 0.16, "life": 0.16})
-            hit = set()
-            for enemy in self.enemies:
-                if enemy.dead:
+            self.expansion_clock["eye"] = 0.82
+            # Every evolved eye cuts its own target lane. Each lane is a short
+            # fan of repeated crescents, and the swept ray can hit a crowd
+            # instead of stopping at the first enemy.
+            for eye_index, (origin_x, origin_y) in enumerate(eye_positions):
+                target = min((enemy for enemy in self.enemies if not enemy.dead and
+                              (enemy.x - origin_x) ** 2 + (enemy.y - origin_y) ** 2 <= 185 ** 2),
+                             key=lambda enemy: (enemy.x - origin_x) ** 2 +
+                             (enemy.y - origin_y) ** 2, default=None)
+                if target is None:
                     continue
-                dx, dy = enemy.x - origin_x, enemy.y - origin_y
-                along = max(0.0, dx * math.cos(base_angle) + dy * math.sin(base_angle))
-                across = abs(dx * math.sin(base_angle) - dy * math.cos(base_angle))
-                if along <= 118 and across <= 16 + enemy.r and id(enemy) not in hit:
-                    hit.add(id(enemy))
-                    self.hurt_enemy(enemy, 64 * self.p.dmg_mult,
-                                    math.cos(base_angle) * 135,
-                                    math.sin(base_angle) * 135)
+                base_angle = math.atan2(target.y - origin_y, target.x - origin_x)
+                for cut in range(4):
+                    angle = base_angle + (cut - 1.5) * 0.10
+                    self.eye_fx.append({"kind": "slash", "origin": (origin_x, origin_y),
+                                        "angle": angle, "t": 0.22 + cut * 0.025,
+                                        "life": 0.22 + cut * 0.025,
+                                        "reach": 150, "wide": 20, "eye": eye_index})
+                    ux, uy = math.cos(angle), math.sin(angle)
+                    hit_count = 0
+                    for enemy in self.enemies:
+                        if enemy.dead:
+                            continue
+                        dx, dy = enemy.x - origin_x, enemy.y - origin_y
+                        along = dx * ux + dy * uy
+                        across = abs(dx * uy - dy * ux)
+                        if 0 <= along <= 150 and across <= 20 + enemy.r:
+                            if len(self.eye_fx) < 90:
+                                self.eye_fx.append({"kind": "cut", "origin": (enemy.x, enemy.y),
+                                                    "angle": angle + math.pi / 2,
+                                                    "t": 0.20, "life": 0.20})
+                            self.hurt_enemy(enemy, 42 * self.p.dmg_mult,
+                                            ux * 110, uy * 110)
+                            hit_count += 1
+                            if hit_count >= 6:
+                                break
             self.audio.play("eye_slash")
         else:
             self.expansion_clock["eye"] = 3.8
@@ -730,15 +749,31 @@ class ExpansionMixin:
                 angle = fx["angle"]
                 origin_x, origin_y = fx.get("origin", (self.p.x, self.p.y))
                 progress = 1.0 - fx["t"] / max(0.001, fx.get("life", 0.16))
-                reach = 42 + int(progress * 30)
+                reach = fx.get("reach", 42) + int(progress * (fx.get("reach", 72) * 0.3))
                 mid_x = int(origin_x - cx + math.cos(angle) * reach)
                 mid_y = int(origin_y - cy + math.sin(angle) * reach)
                 perp_x, perp_y = -math.sin(angle), math.cos(angle)
-                start = (int(mid_x - perp_x * 25), int(mid_y - perp_y * 25))
-                end = (int(mid_x + perp_x * 25), int(mid_y + perp_y * 25))
+                half_width = fx.get("wide", 25)
+                start = (int(mid_x - perp_x * half_width), int(mid_y - perp_y * half_width))
+                end = (int(mid_x + perp_x * half_width), int(mid_y + perp_y * half_width))
                 pygame.draw.line(surf, (72, 28, 120), start, end, 5)
                 pygame.draw.line(surf, (190, 92, 255), start, end, 3)
                 pygame.draw.line(surf, (250, 228, 255), start, end, 1)
+            elif fx["kind"] == "cut":
+                # Each struck monster gets a separate crossed, tapered cut
+                # mark, so the effect reads as impacts rather than a lone beam.
+                progress = 1.0 - fx["t"] / max(0.001, fx.get("life", 0.20))
+                ox, oy = fx["origin"]
+                x, y = int(ox - cx), int(oy - cy)
+                angle = fx["angle"] + progress * 0.30
+                half = max(2, int(3 + progress * 5))
+                for offset in (-2, 1):
+                    a = angle + offset * 0.17
+                    dx, dy = math.cos(a) * half, math.sin(a) * half
+                    start = (int(x - dx), int(y - dy))
+                    end = (int(x + dx), int(y + dy))
+                    pygame.draw.line(surf, (112, 42, 176), start, end, 3)
+                    pygame.draw.line(surf, (236, 207, 255), start, end, 1)
             else:
                 radius = int(84 * (1.0 - fx["t"] / 0.34))
                 origin_x, origin_y = fx.get("origin", (self.p.x, self.p.y))

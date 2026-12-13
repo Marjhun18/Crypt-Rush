@@ -31,6 +31,8 @@ class CoreMixin:
         initial_size = (W, H) if self.is_mobile else (W * SCALE, H * SCALE)
         self.window = pygame.display.set_mode(initial_size, flags)
         self.canvas = pygame.Surface((W, H))
+        self._title_veil = pygame.Surface((W, H))
+        self._title_veil.fill(BLACK)
         self.clock = pygame.time.Clock()
         self.art = Art()
         try:
@@ -81,6 +83,9 @@ class CoreMixin:
         self.touch_id = None
         self.touch_origin = None
         self.touch_pos = None
+        self.menu_touch_id = None
+        self.menu_touch_origin = None
+        self.menu_touch_pos = None
         self.joystick_pos = None  # Fixed joystick position (set on first drag)
         self.joystick_radius = 28  # Larger joystick
         self.title_bats = [[random.uniform(0, W), random.uniform(20, H - 20), random.uniform(20, 50),
@@ -88,6 +93,7 @@ class CoreMixin:
         self.p = None
         self.result = {}
         self.choices, self.sel = [], 0
+        self.levelup_free_rerolls = 0
         # --- MenuKit integration ---
         self.kit = MenuKit(
             W, H, draw_text,
@@ -159,6 +165,8 @@ class CoreMixin:
         else:
             self.max_parts = 200
             self.max_texts = 80
+        # Keep a dense but bounded mobile crowd; desktop retains the full cap.
+        self.max_enemies = 110 if self.is_mobile and self.settings.get("low_fx", True) else MAX_ENEMIES
 
     def resize_playfield(self, ww, wh):
         old_w, old_h = W, H
@@ -177,6 +185,8 @@ class CoreMixin:
             if namespace.get("W") == old_w and namespace.get("H") == old_h and mod.__name__.startswith("game"):
                 namespace["W"], namespace["H"] = new_w, new_h
         self.canvas = pygame.Surface((new_w, new_h))
+        self._title_veil = pygame.Surface((new_w, new_h))
+        self._title_veil.fill(BLACK)
         if hasattr(self, "kit"):
             self.kit.resize(new_w, new_h)
         if hasattr(self, "art"):
@@ -234,6 +244,13 @@ class CoreMixin:
         for ev in pygame.event.get():
             if ev.type == pygame.QUIT:
                 self.quit()
+            # Android's SDL may synthesize mouse events alongside raw finger
+            # input. Prefer one input path there to prevent duplicate menu
+            # activations and hover/swipe crashes; PC mouse remains unchanged.
+            if self.is_mobile and ev.type in (
+                    pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP,
+                    pygame.MOUSEMOTION, pygame.MOUSEWHEEL):
+                continue
             # Modal overlays own all menu input, including keys they do not
             # recognize, so controls beneath them can never activate.
             if self.kit.active and ev.type in (
@@ -306,12 +323,32 @@ class CoreMixin:
                     self.kit.click_sound()
                     self.open_pause()
                     continue
-                self.on_finger_down(ev)
-            elif ev.type == pygame.FINGERMOTION and ev.finger_id == self.touch_id:
-                self.touch_pos = self.finger_coords(ev)
-            elif ev.type == pygame.FINGERUP and ev.finger_id == self.touch_id:
-                self.touch_id = self.touch_origin = self.touch_pos = None
-                self.joystick_pos = None
+                if self.state == "play":
+                    self.on_finger_down(ev)
+                else:
+                    # Do not activate a menu on touch-down: a swipe that starts
+                    # across a menu row is a gesture, not a tap. This also avoids
+                    # click-through when SDL emits both finger and mouse events.
+                    self.menu_touch_id = ev.finger_id
+                    self.menu_touch_origin = self.menu_touch_pos = (x, y)
+                continue
+            elif ev.type == pygame.FINGERMOTION:
+                if ev.finger_id == self.touch_id:
+                    self.touch_pos = self.finger_coords(ev)
+                elif ev.finger_id == self.menu_touch_id:
+                    self.menu_touch_pos = self.finger_coords(ev)
+                continue
+            elif ev.type == pygame.FINGERUP:
+                if ev.finger_id == self.touch_id:
+                    self.touch_id = self.touch_origin = self.touch_pos = None
+                    self.joystick_pos = None
+                elif ev.finger_id == self.menu_touch_id:
+                    end = self.finger_coords(ev)
+                    start = self.menu_touch_origin
+                    self.menu_touch_id = self.menu_touch_origin = self.menu_touch_pos = None
+                    if start and math.hypot(end[0] - start[0], end[1] - start[1]) <= 8:
+                        self.on_finger_tap(*end)
+                continue
             elif ev.type == pygame.WINDOWFOCUSLOST and self.state == "play":
                 self.open_pause()
 
@@ -426,6 +463,8 @@ class CoreMixin:
             if choice is not None:
                 self.sel = choice
                 self.pick_upgrade()
+            elif self.state == "levelup" and y >= H - 20:
+                self.reroll_levelup()
 
     def _upgrade_card_at(self, x, y):
         if not self.choices:
@@ -561,8 +600,20 @@ class CoreMixin:
                 self.sel = choice
                 self.pick_upgrade()
             elif self.state == "levelup" and y > H - int(H * 0.11):
-                self.on_key(pygame.K_r)
+                self.reroll_levelup()
             return
+
+    def on_finger_tap(self, x, y):
+        """Dispatch a confirmed, low-motion touch as one logical click."""
+        if self.state == "title":
+            if 70 <= y < 138:
+                self.menu_i = min(5, int((y - 70) * 6 // 68))
+                self.on_key(pygame.K_RETURN)
+        elif self.state in ("modes", "shop", "grimoire", "records",
+                            "levelup", "boss_reward", "gameover", "victory"):
+            self.on_finger_down(type("Tap", (), {"x": x / max(1, W),
+                                                   "y": y / max(1, H),
+                                                   "finger_id": -1})())
 
     def open_pause(self):
         if self.state != "play":
@@ -574,6 +625,24 @@ class CoreMixin:
             on_continue=self.resume_play,
             on_give_up=self.give_up
         )
+
+    def reroll_levelup(self):
+        """Reroll normal XP cards; evolution and boss rewards are deliberate."""
+        if (self.state != "levelup" or not self.choices or
+                self.choices[0].get("kind") == "evolution"):
+            self.audio.play("deny")
+            return False
+        if self.levelup_free_rerolls > 0:
+            self.levelup_free_rerolls -= 1
+        elif self.p.rerolls > 0:
+            self.p.rerolls -= 1
+        else:
+            self.audio.play("deny")
+            return False
+        self.choices = self.roll_choices()
+        self.sel = 0
+        self.audio.play("confirm")
+        return True
 
     def result_action_layout(self):
         """Return compact, touch-friendly action buttons for a completed run."""
@@ -715,13 +784,7 @@ class CoreMixin:
             elif confirm:
                 self.pick_upgrade()
             elif key == pygame.K_r and st == "levelup":
-                if self.p.rerolls > 0:
-                    self.p.rerolls -= 1
-                    self.choices = self.roll_choices()
-                    self.sel = 0
-                    self.audio.play("confirm")
-                else:
-                    self.audio.play("deny")
+                self.reroll_levelup()
         elif st in ("gameover", "victory"):
             if self.state_t > 0.8:
                 if key == pygame.K_c and st == "victory" and self.mode == "standard" and self.result.get("won"):

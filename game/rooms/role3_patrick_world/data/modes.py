@@ -48,10 +48,10 @@ MODES = {
         "spawn_curve": {
             "base": 0.65, "linear_per_second": 0.001,
             "power_seconds": 180, "power": 1.2,
-            "power_coefficient": 0.25, "cap": 4.5,
+            "power_coefficient": 0.25, "cap": 6.3,
         },
         "hp_scale_seconds": 600,
-        "boss_hp_scale": 0.24,
+        "boss_hp_scale": 0.40,
         "enemy_phases": [
             {
                 "hp_mul": 1.2,
@@ -195,11 +195,14 @@ def infinity_boss_hp_multiplier(round_number):
 
 
 def standard_spawn_rate(elapsed_seconds):
-    """Gentle 20-minute spawn curve; scripted waves add readable pressure spikes."""
+    """Rising 20-minute pressure curve; waves add readable local spikes."""
     t = max(0.0, float(elapsed_seconds))
     curve = MODES["standard"]["spawn_curve"]
     rate = (curve["base"] + curve["linear_per_second"] * t +
             curve["power_coefficient"] * (t / curve["power_seconds"]) ** curve["power"])
+    if t >= 420.0:
+        progress = min(1.0, (t - 420.0) / 780.0)
+        rate *= 1.35 + 0.60 * progress
     return min(curve["cap"], rate)
 
 

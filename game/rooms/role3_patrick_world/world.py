@@ -124,10 +124,16 @@ class WorldMixin:
         return self.p.x + math.cos(a) * radius, self.p.y + math.sin(a) * radius
 
     def spawn_enemy(self, kind, x, y, boss_id=None):
+        live_count = sum(not enemy.dead for enemy in self.enemies)
+        cap = getattr(self, "max_enemies", MAX_ENEMIES)
+        if kind != "boss" and live_count >= cap:
+            return None
         if self.mode == "infinity":
             if kind == "boss":
                 # Endless scaling keeps recurring bosses tougher at every return.
                 hpm = infinity_boss_hp_multiplier(self.infinity_round)
+                if boss_id in BOSSES:
+                    hpm *= BOSSES[boss_id].get("hp_mul", 1.0)
             else:
                 round_count = self.infinity_round
                 if round_count <= 15:
@@ -213,8 +219,6 @@ class WorldMixin:
             rate = 1.0 + 0.12 * self.infinity_round
         else:
             rate = standard_spawn_rate(t)
-            if t >= 900:
-                rate = min(MODES["standard"]["spawn_curve"]["cap"], rate * 1.25)
         if self.boss:
             # Let the boss fight breathe: no ordinary spawn waves while one
             # is alive. Waves whose timer expires during the encounter are
@@ -233,7 +237,7 @@ class WorldMixin:
         self.spawn_acc += rate * dt
         while self.spawn_acc >= 1.0:
             self.spawn_acc -= 1.0
-            if len(self.enemies) < MAX_ENEMIES:
+            if sum(not enemy.dead for enemy in self.enemies) < getattr(self, "max_enemies", MAX_ENEMIES):
                 kind = self.pick_kind()
                 if kind is not None:
                     self.spawn_enemy(kind, *self.ring_pos(200))
@@ -276,7 +280,8 @@ class WorldMixin:
         if self.boss or not self.boss_queue or self.boss_reward_pending:
             return
         live_count = sum(not enemy.dead for enemy in self.enemies)
-        if live_count >= MAX_ENEMIES + 20:
+        cap = getattr(self, "max_enemies", MAX_ENEMIES)
+        if live_count >= cap + 20:
             regulars = [enemy for enemy in self.enemies
                         if not enemy.dead and enemy.kind != "boss"]
             if not regulars:
@@ -447,7 +452,7 @@ class WorldMixin:
         split = ENEMIES[e.kind].get("split_on_death")
         if split:
             live_count = sum(not enemy.dead for enemy in self.enemies)
-            room = max(0, MAX_ENEMIES - live_count)
+            room = max(0, getattr(self, "max_enemies", MAX_ENEMIES) - live_count)
             child_count = min(split["count"], room)
             for index in range(child_count):
                 angle = index * math.pi * 2 / max(1, child_count)
@@ -785,7 +790,9 @@ class WorldMixin:
                     "mire_spray": ("MIRE SPRAY!", GREEN, "line", 120, 0.7),
                     "mire_bloom": ("MIRE BLOOM!", GREEN, "ring", 66, 0.7),
                     "rift_cross": ("RIFT CROSS!", CYAN, "cross", 62, 0.7),
-                    "rift_spiral": ("RIFT SPIRAL!", CYAN, "ring", 70, 0.75),
+                    "rift_spiral": ("RIFT SPIRAL!", CYAN, "ring", 70, 0.7),
+                    "fire_orbs": ("INFERNO ORBS!", ORANGE, "ring", 80, 0.8),
+                    "bone_orbs": ("GRAVE ORBS!", WHITE, "ring", 78, 0.75),
                 }
                 if pattern in warned_attacks:
                     e.pending_attack = pattern
@@ -807,7 +814,7 @@ class WorldMixin:
                 e.atk2 = summon["every"]
                 for i in range(summon["count"]):
                     a = i / summon["count"] * 6.2832
-                    if len(self.enemies) < MAX_ENEMIES + 20:
+                    if sum(not enemy.dead for enemy in self.enemies) < getattr(self, "max_enemies", MAX_ENEMIES) + 20:
                         self.spawn_enemy(summon["kind"], e.x + math.cos(a) * 24,
                                          e.y + math.sin(a) * 24)
                 self.burst(e.x, e.y, PURPLE, 24, 100, 0.5)
@@ -816,8 +823,8 @@ class WorldMixin:
         if pattern in ("fire_spiral", "cinder_spiral", "rift_spiral"):
             color_kind = {"fire_spiral": "ember", "cinder_spiral": "ember",
                           "rift_spiral": "rift"}[pattern]
-            arms, steps = {"fire_spiral": (2, 7), "cinder_spiral": (3, 5),
-                           "rift_spiral": (4, 5)}[pattern]
+            arms, steps = {"fire_spiral": (3, 8), "cinder_spiral": (3, 7),
+                           "rift_spiral": (4, 7)}[pattern]
             base = random.uniform(0, math.tau)
             turn = {"fire_spiral": 0.72, "cinder_spiral": 1.0,
                     "rift_spiral": 1.2}[pattern]
@@ -833,6 +840,18 @@ class WorldMixin:
                 for i in range(-2, 3):
                     self.boss_bullet(e, base + burst + i * 0.12,
                                      76 + abs(i) * 9, 9, "bone")
+        elif pattern == "fire_orbs":
+            base = math.atan2(uy, ux)
+            # Slow, oversized fireballs force a route change but leave room
+            # between lanes; faster cinder shots fill the gaps in phase two.
+            for i in range(-2, 3):
+                self.boss_bullet(e, base + i * 0.32, 42 + abs(i) * 5,
+                                 18, "large")
+        elif pattern == "bone_orbs":
+            offset = random.uniform(0, math.tau)
+            for i in range(7):
+                self.boss_bullet(e, offset + i * math.tau / 7, 48 + (i % 2) * 8,
+                                 17, "large")
         elif pattern == "silk_cross":
             base = math.atan2(uy, ux)
             for axis in (base, base + math.pi / 2):
@@ -920,7 +939,8 @@ class WorldMixin:
             b[0] += b[2] * dt
             b[1] += b[3] * dt
             b[4] -= dt
-            if (b[0] - p.x) ** 2 + (b[1] - p.y) ** 2 < 36:
+            radius = 10 if len(b) > 6 and b[6] == "large" else 6
+            if (b[0] - p.x) ** 2 + (b[1] - p.y) ** 2 < radius * radius:
                 b[4] = 0
                 self.hurt_player(b[5])
         self.ebul = [b for b in self.ebul if b[4] > 0]

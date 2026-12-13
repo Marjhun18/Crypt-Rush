@@ -209,6 +209,9 @@ class SkillsMixin:
 
     def begin_levelup(self):
         self.pending -= 1
+        # Each XP level-up gets one visible free reroll. Meta rerolls remain
+        # an extra reserve rather than making the on-screen control inert at 0.
+        self.levelup_free_rerolls = 1
         self.choices = self.roll_choices()
         self.sel = 0
         self.set_state("levelup")
@@ -426,4 +429,7 @@ class SkillsMixin:
             if u["key"] != "heal":
                 lab = "NEW!" if lv == 0 and u["key"] in ("blades", "nova") else "LV %d > %d" % (lv, lv + 1)
                 draw_text(surf, lab, x + cw // 2, y + ch - 9, YELLOW if lv == 0 else CYAN, 1, "c")
-        draw_text(surf, "A/D SELECT   ENTER PICK   R REROLL (%d)" % self.p.rerolls, W // 2, H - 14, GRAY, 1, "c")
+        free_rerolls = getattr(self, "levelup_free_rerolls", 0)
+        pygame.draw.rect(surf, DGRAY, (W // 2 - 43, H - 20, 86, 13), 1)
+        draw_text(surf, "REROLL %d+%d [R/TAP]" %
+                  (free_rerolls, self.p.rerolls), W // 2, H - 16, WHITE, 1, "c")

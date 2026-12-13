@@ -34,6 +34,11 @@ You do not own the skills collection UI or save data (Role 1) or enemies/bosses 
 
 Current skills: POWER BOLT, RAPID FIRE, MULTI BOLT, PIERCING, SWIFT BOOTS, MAGNETISM, VITALITY, ORBIT BLADES, SHOCKWAVE, REGEN, LUCKY STAR.
 
+### Current expansion tuning (2026-12-13)
+- WATCHER EYES grants up to eight visible, top-anchored eyes at levels 1–8. Level 9 is a separate awakening offer: selecting that upgrade opens the three-form evolution choice. It must not evolve automatically on level 8.
+- PURPLE/RIFT EYE fires repeated multi-target cuts with individual impact marks; RED and AMBER retain their own evolved attacks. Keep projectile/effect counts bounded and retain per-eye origins where multiple eyes are visible.
+- Every XP level-up has one free reroll; purchased meta rerolls are additional. Reroll is available by keyboard and tap, and a ready super remains in the rerolled offer.
+
 ## 4. Deliverables (in build order)
 
 ### 4.1 Data-driven skills (FIRST)

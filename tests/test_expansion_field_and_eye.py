@@ -11,6 +11,24 @@ class SilentAudio:
 
 
 class ExpansionFieldAndEyeTests(unittest.TestCase):
+    def test_eight_eyes_are_the_base_cap_and_level_nine_offers_three_forms(self):
+        import os
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+        os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+        import game
+        from game.rooms.role2_justin_skills.content import SKILLS
+        from game.rooms.role2_justin_skills.expansion import EYE_EVOLUTIONS
+
+        g = game.Game()
+        g.new_run(start=False)
+        g.p.upg["eye"] = 8
+        g.skill_evolutions = {}
+        self.assertEqual(SKILLS["eye"]["max_level"], 9)
+        self.assertEqual(len(ExpansionMixin._watcher_eye_positions(g, min(8, g.p.upg["eye"]))), 8)
+        self.assertNotEqual({card["key"] for card in g.roll_choices()}, set(EYE_EVOLUTIONS))
+        g.p.upg["eye"] = 9
+        self.assertEqual({card["key"] for card in g.roll_choices()}, set(EYE_EVOLUTIONS))
+
     def test_field_xp_gem_spawns_outside_camera_view(self):
         game = SimpleNamespace(
             p=SimpleNamespace(x=500.0, y=350.0),
@@ -109,21 +127,23 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         self.assertAlmostEqual(game.bolts[0].dmg, 8.4)
         self.assertGreater(game.hailstorm_fx, 0)
 
-    def test_purple_eye_sweeps_three_fast_slashes_through_enemies(self):
+    def test_purple_eye_repeats_multitarget_cuts(self):
         enemy = SimpleNamespace(x=560.0, y=333.0, r=5, dead=False)
+        second = SimpleNamespace(x=590.0, y=328.0, r=5, dead=False)
         damages = []
         game = SimpleNamespace(
             p=SimpleNamespace(x=500.0, y=350.0, dmg_mult=1.0),
-            enemies=[enemy], eye_fx=[], skill_evolutions={"eye": "purple"},
+            enemies=[enemy, second], eye_fx=[], skill_evolutions={"eye": "purple"},
             expansion_clock={"eye": 0.0}, anim=0.0, audio=SilentAudio(),
             _watcher_eye_positions=lambda count: ExpansionMixin._watcher_eye_positions(game, count),
             nearest_enemy=lambda _range: enemy,
             hurt_enemy=lambda target, damage, _kx, _ky: damages.append((target, damage)),
         )
         ExpansionMixin._cast_eye(game, 8)
-        self.assertEqual(len([fx for fx in game.eye_fx if fx["kind"] == "slash"]), 3)
-        self.assertEqual(damages, [(enemy, 64.0)])
-        self.assertAlmostEqual(game.expansion_clock["eye"], 1.15)
+        self.assertEqual(len([fx for fx in game.eye_fx if fx["kind"] == "slash"]), 4)
+        self.assertEqual(sum(target is enemy for target, _ in damages), 4)
+        self.assertEqual(sum(target is second for target, _ in damages), 4)
+        self.assertAlmostEqual(game.expansion_clock["eye"], 0.82)
 
 
 if __name__ == "__main__":

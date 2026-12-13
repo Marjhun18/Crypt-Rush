@@ -8,3 +8,5 @@
 - Emergency assistant: Codex AI (Room 4 / Marjhun)
 - Assistance scope: implement Standard's approximately 20-minute progression with recurring late-game waves and spaced six-boss milestones; preserve and verify Infinity's recurring, progressively harder bosses. Room 3 ownership unchanged.
 - Assistance branch: main (Master requested no new branch)
+- Additional emergency assistant scope (Master-assigned): suppress new enemy spawning during boss encounters and pause progression for the post-boss skill reward; Room 3 owner unchanged; implementation on `main` only.
+- Additional assistance recorded: 2026-12-13 (local date).

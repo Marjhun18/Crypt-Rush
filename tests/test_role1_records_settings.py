@@ -14,6 +14,8 @@ import game.shared as shared
 import game.rooms.role4_marjhun_integration.ui as ui_module
 from game.pause_menu import Button, SettingsScreen, Slider, Toggle
 from game.rooms.role1_onnillou_meta import save as save_module
+from game.rooms.role2_justin_skills.content import UP_BY_KEY
+from game.entities import Gem
 
 
 class RecordsSettingsTests(unittest.TestCase):
@@ -108,6 +110,76 @@ class RecordsSettingsTests(unittest.TestCase):
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=px))
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=px))
         self.assertEqual(bool(toggle.get()), not old_value)
+
+    def test_boss_reward_mouse_choice_upgrades_owned_skill_and_pulls_nearby_gems(self):
+        g = self.make_game()
+        g.new_run(start=True)
+        g.p.upg["dmg"] = 1
+        g.boss_reward_pending = True
+        nearby = Gem(g.p.x + 60, g.p.y, 1, "xp")
+        far = Gem(g.p.x + 320, g.p.y, 1, "xp")
+        g.gems.extend((nearby, far))
+        g.begin_boss_reward()
+        self.assertEqual([card["key"] for card in g.choices], ["dmg"])
+        card = g.choices[0]
+        x = (g.canvas.get_width() - min(82, (g.canvas.get_width() - 48) // 3)) // 2
+        y = max(48, (g.canvas.get_height() - 72) // 2 - 2)
+        pos = self.window_pos(g, (x + 10, y + 10))
+        with patch("pygame.event.get", return_value=[pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN, button=1, pos=pos)]):
+            g.step(1 / 60)
+        self.assertEqual(g.p.upg[card["key"]], 2)
+        self.assertFalse(g.boss_reward_pending)
+        self.assertEqual(g.state, "play")
+        self.assertGreater(nearby.pull, 0)
+        self.assertEqual(far.pull, 0)
+
+    def test_mouse_can_activate_start_again_and_exit_result_actions(self):
+        g = self.make_game()
+        g.result = {"won": False, "mode": "infinity"}
+        g.set_state("gameover")
+        g.state_t = 1.0
+        rect = g.result_action_layout()[0][0]
+        pos = self.window_pos(g, (rect.centerx, rect.centery))
+        with patch("pygame.event.get", return_value=[pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN, button=1, pos=pos)]):
+            g.step(1 / 60)
+        self.assertEqual(g.state, "play")
+
+        g.result = {"won": False, "mode": "infinity"}
+        g.set_state("gameover")
+        g.state_t = 1.0
+        rect = g.result_action_layout()[1][0]
+        pos = self.window_pos(g, (rect.centerx, rect.centery))
+        with patch("pygame.event.get", return_value=[pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN, button=1, pos=pos)]):
+            g.step(1 / 60)
+        self.assertEqual(g.state, "title")
+
+    def test_boss_encounter_and_reward_gate_new_enemy_spawns(self):
+        g = self.make_game()
+        g.new_run(start=True)
+        g.boss = object()
+        g.spawn_acc = 1.0
+        before = len(g.enemies)
+        g.director(1.0)
+        self.assertEqual(len(g.enemies), before)
+        g.boss = None
+        g.boss_reward_pending = True
+        g.director(1.0)
+        self.assertEqual(len(g.enemies), before)
+
+    def test_boss_death_opens_owned_skill_reward_before_resuming(self):
+        g = self.make_game()
+        g.new_run(start=True, mode="infinity")
+        g.p.upg["dmg"] = 1
+        boss = g.spawn_enemy("boss", g.p.x + 100, g.p.y, boss_id="lich")
+        g.boss = boss
+        g.kill_enemy(boss)
+        self.assertTrue(g.boss_reward_pending)
+        g.update_play(1 / 60)
+        self.assertEqual(g.state, "boss_reward")
+        self.assertIn("dmg", [card["key"] for card in g.choices])
 
     def test_settings_mouse_can_adjust_every_control_and_action(self):
         g = self.make_game()

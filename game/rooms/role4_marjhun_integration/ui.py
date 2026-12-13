@@ -30,7 +30,7 @@ class UIMixin:
             self.draw_expansion_world(s)
             if st != "pause":  # don't draw HUD behind pause menu (stats panel shows time/kills/level/gold)
                 self.draw_hud(s)
-            if st == "levelup":
+            if st in ("levelup", "boss_reward"):
                 self.draw_levelup(s)
             elif st in ("gameover", "victory"):
                 self.draw_result(s)

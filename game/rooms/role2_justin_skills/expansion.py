@@ -56,7 +56,7 @@ class ExpansionMixin:
         self.error404_active = 0.0
         self.error404_resolve = False
         self.error404_timer = 70.0
-        self.ambient_gem_cd = random.uniform(5.0, 8.0)
+        self.ambient_gem_cd = random.uniform(3.5, 5.0)
         self.ambient_pickup_cd = random.uniform(66.0, 88.0)
         self.world_pickups = []
         self.pickup_buffs = {}
@@ -68,9 +68,57 @@ class ExpansionMixin:
         self.siphon_cd = 0.0
         # Seed a small, visible field of XP crystals immediately; further
         # crystals replenish slowly around the player's changing route.
-        for _ in range(6):
+        for _ in range(8):
             self._spawn_field_gem()
         return result
+
+    def begin_levelup(self):
+        if getattr(self, "boss_reward_pending", False):
+            return self.begin_boss_reward()
+        return super().begin_levelup()
+
+    def begin_boss_reward(self):
+        """Offer one upgrade from every currently owned, non-maxed skill."""
+        from .content import UP_BY_KEY
+        self.choices = []
+        for key, level in self.p.upg.items():
+            definition = UP_BY_KEY.get(key)
+            if not definition or level <= 0 or level >= definition["max"]:
+                continue
+            card = dict(definition)
+            card.update(kind="skill", level_from=level, level_to=level + 1)
+            self.choices.append(card)
+        self.choices.sort(key=lambda card: (card["name"], card["key"]))
+        self.sel = 0
+        if not self.choices:
+            self._complete_boss_reward()
+            if self.pending > 0:
+                super().begin_levelup()
+            elif self.boss_reward_victory:
+                self.boss_reward_victory = False
+                self.win_sequence()
+            else:
+                self.set_state("play")
+            return
+        self.boss_reward_active = True
+        self.set_state("boss_reward")
+        self.audio.play("levelup")
+
+    def _complete_boss_reward(self):
+        self.boss_reward_pending = False
+        self.boss_reward_active = False
+        # Pull nearby crystals in after the reward, so the player gets a clear
+        # moment to choose before the field sweeps back toward them.
+        radius_sq = 250 ** 2
+        for gem in self.gems:
+            dx, dy = self.p.x - gem.x, self.p.y - gem.y
+            if dx * dx + dy * dy <= radius_sq:
+                gem.pull = max(gem.pull, 220.0)
+
+    def _finish_boss_victory_if_ready(self):
+        if self.boss_reward_victory and self.state == "play":
+            self.boss_reward_victory = False
+            self.win_sequence()
 
     def roll_choices(self):
         # A forced level-8 Eye evolution replaces the regular random offers.
@@ -84,6 +132,7 @@ class ExpansionMixin:
                 for item in EYE_EVOLUTIONS.values()]
 
     def pick_upgrade(self):
+        boss_reward = getattr(self, "boss_reward_active", False)
         card = self.choices[self.sel]
         if card.get("kind") == "evolution":
             evolution = EYE_EVOLUTIONS[card["key"]]["branch"]
@@ -94,16 +143,27 @@ class ExpansionMixin:
                 self.begin_levelup()
             else:
                 self.set_state("play")
+            self._finish_boss_victory_if_ready()
             return
         old_eye = self.p.upg.get("eye", 0)
+        if boss_reward:
+            # Clear the director gate before the base picker asks for any
+            # queued XP level-ups, otherwise it would reopen this reward.
+            self.boss_reward_pending = False
+            self.boss_reward_active = False
         super().pick_upgrade()
+        if boss_reward:
+            self._complete_boss_reward()
         if old_eye < 8 <= self.p.upg.get("eye", 0) and "eye" not in self.skill_evolutions:
             self.choices = self._eye_evolution_cards()
             self.sel = 0
             self.set_state("levelup")
+        self._finish_boss_victory_if_ready()
 
     def draw_levelup(self, surf):
         """Same card layout, with a distinct evolution-choice treatment."""
+        if getattr(self, "boss_reward_active", False):
+            return self.draw_boss_reward(surf)
         surf.blit(self.art.dim, (0, 0))
         draw_text(surf, "EVOLVE THE WATCHER!" if self.choices and
                   self.choices[0].get("kind") == "evolution" else "LEVEL UP!",
@@ -149,9 +209,48 @@ class ExpansionMixin:
         draw_text(surf, "A/D SELECT   ENTER PICK   R REROLL (%d)" % self.p.rerolls,
                   W // 2, H - 14, GRAY, 1, "c")
 
+    def draw_boss_reward(self, surf):
+        """A compact paged choice shows every owned skill, not random offers."""
+        surf.blit(self.art.dim, (0, 0))
+        draw_text(surf, "SOUL SIGIL", W // 2, 10, CYAN, 3, "c")
+        draw_text(surf, "CHOOSE ONE SKILL TO IMPROVE", W // 2, 31, WHITE, 1, "c")
+        page_size = 3
+        page = self.sel // page_size
+        start = page * page_size
+        visible = self.choices[start:start + page_size]
+        cw, ch, gap = min(82, (W - 48) // 3), 72, 5
+        total = len(visible) * cw + max(0, len(visible) - 1) * gap
+        x0 = (W - total) // 2
+        y = max(48, (H - ch) // 2 - 2)
+        for local_i, card in enumerate(visible):
+            i = start + local_i
+            x = x0 + local_i * (cw + gap)
+            selected = i == self.sel
+            pygame.draw.rect(surf, WHITE if selected else DGRAY,
+                             (x - 2, y - 2, cw + 4, ch + 4))
+            pygame.draw.rect(surf, (36, 30, 62), (x, y, cw, ch))
+            pygame.draw.rect(surf, card["col"], (x, y, cw, 3))
+            icon = self.art.icons2.get(card["key"])
+            if icon:
+                surf.blit(icon, (x + cw // 2 - 12, y + 8))
+            draw_text(surf, card["name"], x + cw // 2, y + 35, WHITE, 1, "c")
+            draw_text(surf, "LV %d > %d" % (card["level_from"], card["level_to"]),
+                      x + cw // 2, y + 49, YELLOW if selected else GRAY, 1, "c")
+        pages = (len(self.choices) + page_size - 1) // page_size
+        draw_text(surf, "SKILLS %d / %d" % (self.sel + 1, len(self.choices)),
+                  W // 2, y + ch + 8, GRAY, 1, "c")
+        if page > 0:
+            draw_text(surf, "<", 10, y + ch // 2 - 3, WHITE, 2, "c")
+        if page + 1 < pages:
+            draw_text(surf, ">", W - 10, y + ch // 2 - 3, WHITE, 2, "c")
+        draw_text(surf, "ARROWS / TAP   ENTER PICK", W // 2, H - 12, GRAY, 1, "c")
+
     def update_play(self, real_dt):
         self._advance_error404(real_dt)
         super().update_play(real_dt)
+        if (self.state == "play" and not self.dying and self.end_timer is None and
+                getattr(self, "boss_reward_pending", False)):
+            self.begin_boss_reward()
         if self.state != "play":
             return
         dt = max(0.0, real_dt)
@@ -390,7 +489,7 @@ class ExpansionMixin:
     def _update_ambient_drops(self, dt):
         self.ambient_gem_cd -= dt
         if self.ambient_gem_cd <= 0:
-            self.ambient_gem_cd = random.uniform(6.0, 9.0)
+            self.ambient_gem_cd = random.uniform(3.5, 5.5)
             # Keep a sparse rolling supply near the player's current route.
             # Gems left far behind must not prevent replenishment here.
             local_radius = max(W, H) * 0.9
@@ -400,7 +499,7 @@ class ExpansionMixin:
                              for g in self.gems)
             # Seed a handful at the start, then keep replenishing as the
             # player explores rather than counting crystals left at spawn.
-            if local_gems < 5:
+            if local_gems < 9:
                 self._spawn_field_gem()
 
         self.ambient_pickup_cd -= dt

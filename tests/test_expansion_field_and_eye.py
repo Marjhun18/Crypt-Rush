@@ -38,6 +38,19 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         self.assertTrue(abs(gem.x - game.p.x) > 320 / 2 or
                         abs(gem.y - game.p.y) > 180 / 2)
 
+    def test_field_gem_density_replenishes_toward_nine_nearby_crystals(self):
+        game = SimpleNamespace(
+            p=SimpleNamespace(x=0.0, y=0.0),
+            gems=[SimpleNamespace(kind="field_xp", x=i * 2.0, y=0.0)
+                  for i in range(8)],
+            ambient_gem_cd=0.1, ambient_pickup_cd=100.0, world_pickups=[],
+        )
+        game._spawn_field_gem = lambda: ExpansionMixin._spawn_field_gem(game)
+
+        ExpansionMixin._update_ambient_drops(game, 0.2)
+
+        self.assertEqual(sum(g.kind == "field_xp" for g in game.gems), 9)
+
     def test_base_eye_shot_visibly_hits_and_damages_nearby_enemy(self):
         enemy = SimpleNamespace(x=590.0, y=350.0, r=4, dead=False)
         damages = []

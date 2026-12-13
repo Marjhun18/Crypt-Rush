@@ -174,7 +174,7 @@ class MetaMixin:
         for i, ch in enumerate(title):
             y = 22 + int(math.sin(t * 3 + i * 0.6) * 3)
             draw_text(surf, ch, x0 + i * 20, y, cols[i], 5)
-        draw_text(surf, "A 16-BIT SURVIVAL ROGUELITE", W // 2, 56, CYAN, 1, "c")
+        draw_text(surf, "THE DEAD DO NOT REST", W // 2, 56, CYAN, 1, "c")
         img = self.art.frames["player"][int(t * 4) % 2][0]
         surf.blit(pygame.transform.scale(img, (img.get_width() * 2, img.get_height() * 2)), (W // 2 - 125, 98))
         items = ("START", "UPGRADES", "GRIMOIRE", "RECORDS", "SETTINGS", "QUIT")

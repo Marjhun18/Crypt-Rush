@@ -318,3 +318,11 @@ Screenshot: `pygame.image.save(pygame.transform.scale(g.canvas,(960,540)), "/tmp
 - `CRYPT_RUSH_CONTEXT.md`: this file (delivered).
 - `crypt_rush_save.json`: created at runtime next to the script. Delete it to reset progress.
 - Helper scripts used during development (`bot.py`, `sweep.py`, `shots.py`, `edge.py`, `edge2.py`, `trace.py`) lived only in the build sandbox and were **not delivered**. Recreate from §9 if needed.
+
+## 15. Recent gameplay additions (2026-12-13)
+
+- Title screen subtitle is now the in-world line **THE DEAD DO NOT REST**.
+- Field XP crystals seed more densely and replenish around the player while exploring; newly replenished crystals remain outside the visible camera area and appear as the player travels.
+- Boss encounters suppress ordinary enemy waves. After each boss is defeated, the run pauses for a SOUL SIGIL reward: choose one currently owned, upgradeable skill to improve. Nearby gems magnetize after the choice, then play resumes. The final Standard boss resumes its victory flow after the reward (and any queued level-up choices).
+- Mouse selection and clicks cover the new reward cards and page controls as well as existing title/result actions; keyboard navigation remains available.
+- Automated coverage is in `tests/test_expansion_field_and_eye.py`, `tests/test_role1_records_settings.py`, and `tests/test_role3_modes.py`. Device/phone verification remains outstanding.

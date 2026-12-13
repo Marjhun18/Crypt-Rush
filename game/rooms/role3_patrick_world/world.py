@@ -70,6 +70,9 @@ class WorldMixin:
         self.twist_timer = 0.0
         self.boss = None
         self.boss_queue = []
+        self.boss_reward_pending = False
+        self.boss_reward_active = False
+        self.boss_reward_victory = False
         self.end_timer = None
         self.dying = False
         self.won = False
@@ -194,6 +197,8 @@ class WorldMixin:
         self.banner = [text, dur, col]
 
     def director(self, dt):
+        if self.boss_reward_pending:
+            return
         t = self.time
         if self.twist_timer > 0:
             self.twist_timer = max(0.0, self.twist_timer - dt)
@@ -209,7 +214,16 @@ class WorldMixin:
         else:
             rate = standard_spawn_rate(t)
         if self.boss:
-            rate *= 0.55
+            # Let the boss fight breathe: no ordinary spawn waves while one
+            # is alive. Waves whose timer expires during the encounter are
+            # intentionally skipped so they cannot burst in after the reward.
+            if self.mode == "standard":
+                for event in MODES["standard"]["events"]:
+                    if (event.get("type") != "boss" and
+                            event.get("world", self.world_index) == self.world_index and
+                            standard_event_due_time(event, self.standard_world_started_at) <= t):
+                        self.done_events.add(event["id"])
+            return
         if self.active_twist:
             rate *= self.active_twist.get("spawn_rate_mul", 1.0)
         if self.mode == "infinity":
@@ -257,7 +271,7 @@ class WorldMixin:
             self.show_banner(" ".join(banner_parts), YELLOW)
 
     def spawn_queued_boss(self):
-        if not self.boss_queue:
+        if self.boss or not self.boss_queue or self.boss_reward_pending:
             return
         live_count = sum(not enemy.dead for enemy in self.enemies)
         if live_count >= MAX_ENEMIES + 20:
@@ -453,7 +467,7 @@ class WorldMixin:
                 next_index = self.standard_boss_index + 1
                 sequence = MODES["standard"]["boss_sequence"]
                 if next_index >= len(sequence):
-                    self.win_sequence()
+                    self.boss_reward_victory = True
                 else:
                     self.standard_boss_index = next_index
                     self.shift_standard_enemy_phase(next_index)
@@ -462,6 +476,8 @@ class WorldMixin:
                     if not any(world.get("starts_at_boss_index") == next_index
                                for world in MODES["standard"]["worlds"]):
                         self.show_banner("THE CRYPT SHIFTS!", PURPLE, 3.0)
+            self.boss = None
+            self.boss_reward_pending = True
 
     def win_sequence(self):
         self.won = True

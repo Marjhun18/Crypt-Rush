@@ -249,6 +249,25 @@ class CoreMixin:
                                               if rect.inflate(10, 8).collidepoint(mx, my)), -1)
                     if self.result_hover >= 0:
                         self.result_focus = self.result_hover
+                elif self.state in ("levelup", "boss_reward"):
+                    choice = self._upgrade_card_at(mx, my)
+                    if choice is not None:
+                        self.sel = choice
+                elif self.state == "shop" and my >= int(H * 0.22):
+                    item_h = max(1, int(H * 0.094))
+                    start_y = int(H * 0.233)
+                    index = (my - start_y) // item_h
+                    if 0 <= index < len(META):
+                        self.shop_i = index
+                elif self.state == "grimoire":
+                    if 12 <= my < 42:
+                        self.grimoire_tab = 0 if mx < W // 2 else 1
+                    elif my >= 44 and mx < 160:
+                        entries = grimoire_entries(
+                            self.save, "skills" if self.grimoire_tab == 0 else "supers")
+                        index = self.grimoire_scroll + (my - 44) // 24
+                        if index < len(entries):
+                            self.grimoire_i = index
             elif ev.type == pygame.FINGERDOWN:
                 self.on_finger_down(ev)
             elif ev.type == pygame.FINGERMOTION and ev.finger_id == self.touch_id:
@@ -344,6 +363,54 @@ class CoreMixin:
                 start_y = int(H * 0.233)
                 self.shop_i = max(0, min(len(META) - 1, (y - start_y) // item_h))
                 self.buy_meta(self.shop_i)
+        elif self.state in ("levelup", "boss_reward"):
+            if self.state == "boss_reward" and self._boss_reward_page_click(x, y):
+                return
+            choice = self._upgrade_card_at(x, y)
+            if choice is not None:
+                self.sel = choice
+                self.pick_upgrade()
+
+    def _upgrade_card_at(self, x, y):
+        if not self.choices:
+            return None
+        if self.state == "boss_reward":
+            page_size = 3
+            page = self.sel // page_size
+            start = page * page_size
+            visible = self.choices[start:start + page_size]
+            cw, ch, gap = min(82, (W - 48) // 3), 72, 5
+            total = len(visible) * cw + max(0, len(visible) - 1) * gap
+            x0 = (W - total) // 2
+            top = max(48, (H - ch) // 2 - 2)
+            for local_i in range(len(visible)):
+                rect = pygame.Rect(x0 + local_i * (cw + gap), top, cw, ch)
+                if rect.collidepoint(x, y):
+                    return start + local_i
+            return None
+        n = len(self.choices)
+        cw, ch, gap = 92, 88, 8
+        x0 = (W - (n * cw + (n - 1) * gap)) // 2
+        for i in range(n):
+            if pygame.Rect(x0 + i * (cw + gap), 40, cw, ch).collidepoint(x, y):
+                return i
+        return None
+
+    def _boss_reward_page_click(self, x, y):
+        if self.state != "boss_reward" or not self.choices:
+            return False
+        card_y = max(48, (H - 72) // 2 - 2)
+        if y < card_y or y >= card_y + 72:
+            return False
+        current = self.sel // 3
+        pages = (len(self.choices) + 2) // 3
+        if x < 24 and current > 0:
+            self.sel = (current - 1) * 3
+            return True
+        if x >= W - 24 and current + 1 < pages:
+            self.sel = (current + 1) * 3
+            return True
+        return False
 
     def on_finger_down(self, ev):
         """Mobile controls: drag on the left to move; tap UI to activate it."""
@@ -418,20 +485,14 @@ class CoreMixin:
                     self.grimoire_i = index
                     self.audio.play("select")
             return
-        if self.state == "levelup":
-            # Card area: proportional to current logical height
-            card_top = int(H * 0.22)   # ~40 of 180
-            card_bottom = int(H * 0.81)  # ~145 of 180
-            if card_top <= y <= card_bottom and self.choices:
-                n = len(self.choices)
-                cw, gap = 92, 8
-                x0 = (W - (n * cw + (n - 1) * gap)) // 2
-                i = int((x - x0) // (cw + gap))
-                if 0 <= i < n and x <= x0 + i * (cw + gap) + cw:
-                    self.sel = i
-                    self.pick_upgrade()
-            # Reroll button at bottom
-            elif y > H - int(H * 0.11):  # ~20 of 180
+        if self.state in ("levelup", "boss_reward"):
+            if self.state == "boss_reward" and self._boss_reward_page_click(x, y):
+                return
+            choice = self._upgrade_card_at(int(x), int(y))
+            if choice is not None:
+                self.sel = choice
+                self.pick_upgrade()
+            elif self.state == "levelup" and y > H - int(H * 0.11):
                 self.on_key(pygame.K_r)
             return
 
@@ -569,7 +630,7 @@ class CoreMixin:
         elif st == "play":
             if back or key == pygame.K_p:
                 self.open_pause()
-        elif st == "levelup":
+        elif st in ("levelup", "boss_reward"):
             if left or key == pygame.K_UP:
                 self.sel = (self.sel - 1) % len(self.choices)
                 self.audio.play("select")
@@ -578,12 +639,14 @@ class CoreMixin:
                 self.audio.play("select")
             elif key in (pygame.K_1, pygame.K_2, pygame.K_3):
                 idx = key - pygame.K_1
+                if st == "boss_reward":
+                    idx += (self.sel // 3) * 3
                 if idx < len(self.choices):
                     self.sel = idx
                     self.pick_upgrade()
             elif confirm:
                 self.pick_upgrade()
-            elif key == pygame.K_r:
+            elif key == pygame.K_r and st == "levelup":
                 if self.p.rerolls > 0:
                     self.p.rerolls -= 1
                     self.choices = self.roll_choices()

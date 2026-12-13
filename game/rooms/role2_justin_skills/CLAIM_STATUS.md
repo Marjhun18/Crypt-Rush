@@ -20,3 +20,5 @@
 - Additional emergency assistant recorded at (UTC): 2026-12-13 06:25:35 UTC.
 - Additional emergency assistant: Codex AI / Room 4 (Master-assigned)
 
+- Additional emergency assistant: Codex AI / Room 4 (Master-authorized on 2026-12-13).
+- Additional assistance scope: per-eye rapid spiky Watcher projectiles, faster firing, purple Fruit-Ninja-style enemy slicing, and reduced Magnetism range; Room 2 owner unchanged; implementation on `main` only.

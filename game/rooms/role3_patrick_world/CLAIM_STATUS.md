@@ -10,3 +10,5 @@
 - Assistance branch: main (Master requested no new branch)
 - Additional emergency assistant scope (Master-assigned): suppress new enemy spawning during boss encounters and pause progression for the post-boss skill reward; Room 3 owner unchanged; implementation on `main` only.
 - Additional assistance recorded: 2026-12-13 (local date).
+- Additional emergency assistant: Codex AI / Room 4 (Master-authorized on 2026-12-13).
+- Additional assistance scope: tune Standard boss durability and distinct readable/avoidable attack patterns, increase late-game Ashen Depths enemy pressure, and prevent a post-finale skill reward; Room 3 owner unchanged; implementation on `main` only.

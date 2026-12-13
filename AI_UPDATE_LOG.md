@@ -504,3 +504,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role2_justin_skills/expansion.py` now shares visible-eye position calculation between rendering and attack creation. Each base eye bolt originates at its corresponding eye; red laser, purple slash, and amber pulse evolution attacks also use the visible eye position as their source/center.
 - Tests: `tests/test_expansion_field_and_eye.py` verifies two eyes fire from their respective rendered coordinates. `py -3.14 -m unittest tests.test_expansion_field_and_eye -v` passed (5 tests); `py -3.14 -m unittest discover -s tests -q` passed (79 tests); `py -3.14 -m compileall -q game tests` and `git diff --check` passed.
 - Follow-up: Master should visually playtest the eye attack origins in-game, including mobile sizing; no device playtest was performed here.
+
+### 2026-12-13 - Record Rooms 1, 2, and 3 emergency assist scopes
+- Room/owner: Room 4 / Marjhun; Master authorized assistance to claimed Rooms 1, 2, and 3; all original owners unchanged. Main-only requested; no branches created.
+- Changed: the three room `CLAIM_STATUS.md` files record narrow scopes: Grimoire layout/scroll, Watcher Eye and Magnetism combat feel, and boss/late-run balance.
+- Validation: latest `origin/main` was fetched and was already up to date before recording scopes. `git diff --check` pending; no feature tests run.
+- Follow-up: implement the listed fixes, run relevant regression/full suite, and update this entry with results.

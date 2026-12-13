@@ -5,7 +5,7 @@ package.domain = com.cryptrush.game
 source.dir = .
 source.include_exts = py,png,jpg,jpeg
 source.exclude_dirs = .git,.buildozer,bin,__pycache__
-version = 0.1.2
+version = 0.1.7
 requirements = python3,pygame
 orientation = all
 fullscreen = 1
@@ -17,8 +17,8 @@ android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
 android.allow_backup = False
 p4a.bootstrap = sdl2
-# Force landscape orientation in manifest
-android.manifest.orientation = all
+# Permit sensor-driven portrait and landscape orientation.
+android.manifest.orientation = sensor
 
 [buildozer]
 log_level = 2

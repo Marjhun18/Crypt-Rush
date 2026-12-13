@@ -298,7 +298,7 @@ class ExpansionMixin:
     def _cast_eye(self, level):
         branch = self.skill_evolutions.get("eye")
         if not branch:
-            self.expansion_clock["eye"] = max(0.82, 2.0 - level * 0.14)
+            self.expansion_clock["eye"] = max(0.70, (2.0 - level * 0.14) * (1.0 - 0.02 * level))
             targets = sorted((enemy for enemy in self.enemies if not enemy.dead),
                              key=lambda enemy: (enemy.x - self.p.x) ** 2 + (enemy.y - self.p.y) ** 2)
             targets = [enemy for enemy in targets
@@ -311,13 +311,14 @@ class ExpansionMixin:
                     if len(targets) == 1 and shot_count > 1:
                         angle += (i - (shot_count - 1) / 2.0) * 0.035
                     vx, vy = math.cos(angle) * 270, math.sin(angle) * 270
-                    damage = (9 + level * 1.4) * self.p.dmg_mult
+                    # One-shot a base 20-HP skeleton at level one; later levels scale modestly.
+                    damage = (20 + (level - 1) * 2) * self.p.dmg_mult
                     self.eye_fx.append({"kind": "shot", "x": self.p.x, "y": self.p.y,
                                         "vx": vx, "vy": vy, "dmg": damage, "t": 0.78})
                 self.audio.play("eye_shot")
             return
         if branch == "red":
-            self.expansion_clock["eye"] = 4.6
+            self.expansion_clock["eye"] = 4.6 * (1.0 - 0.02 * level)
             target = self.nearest_enemy(240)
             if target:
                 dx, dy = target.x - self.p.x, target.y - self.p.y
@@ -335,7 +336,7 @@ class ExpansionMixin:
                         self.hurt_enemy(enemy, 72 * self.p.dmg_mult, ux * 80, uy * 80)
                 self.audio.play("eye_laser")
         elif branch == "purple":
-            self.expansion_clock["eye"] = 2.9
+            self.expansion_clock["eye"] = 2.9 * (1.0 - 0.02 * level)
             target = self.nearest_enemy(105)
             angle = math.atan2(target.y - self.p.y, target.x - self.p.x) if target else self.anim
             self.eye_fx.append({"kind": "slash", "angle": angle, "t": 0.24})
@@ -347,7 +348,7 @@ class ExpansionMixin:
                     self.hurt_enemy(enemy, 48 * self.p.dmg_mult, math.cos(angle) * 100, math.sin(angle) * 100)
             self.audio.play("eye_slash")
         else:
-            self.expansion_clock["eye"] = 3.8
+            self.expansion_clock["eye"] = 3.8 * (1.0 - 0.02 * level)
             radius = 84
             self.eye_fx.append({"kind": "pulse", "t": 0.34})
             for enemy in self.enemies:
@@ -393,14 +394,16 @@ class ExpansionMixin:
             self.ambient_gem_cd = random.uniform(6.0, 9.0)
             # Keep a sparse rolling supply near the player's current route.
             # Gems left far behind must not prevent replenishment here.
-            local_radius = max(W, H) * 0.9
+            # Count only nearby route gems: distant crystals left behind
+            # must not suppress replenishment as the player explores.
+            local_radius = max(W, H) * 0.72
             local_radius_sq = local_radius * local_radius
             local_gems = sum(g.kind == "field_xp" and
                              (g.x - self.p.x) ** 2 + (g.y - self.p.y) ** 2 < local_radius_sq
                              for g in self.gems)
             # Seed a handful at the start, then keep replenishing as the
             # player explores rather than counting crystals left at spawn.
-            if local_gems < 5:
+            if local_gems < 4:
                 self._spawn_field_gem()
 
         self.ambient_pickup_cd -= dt
@@ -420,11 +423,19 @@ class ExpansionMixin:
         # Their positions are world-space, so they enter naturally as the
         # player explores in any direction.
         angle = random.uniform(0, math.tau)
+        # Bias later spawns ahead of travel so exploration encounters a
+        # continuing trail, while preserving occasional side/back spawns.
+        previous = getattr(self, "_ambient_gem_player_pos", None)
+        if previous is not None:
+            move_x, move_y = self.p.x - previous[0], self.p.y - previous[1]
+            if move_x * move_x + move_y * move_y > 18 * 18 and random.random() < 0.72:
+                angle = math.atan2(move_y, move_x) + random.uniform(-1.25, 1.25)
+        self._ambient_gem_player_pos = (self.p.x, self.p.y)
         dx, dy = math.cos(angle), math.sin(angle)
         half_w, half_h = W * 0.5, H * 0.5
         exit_x = half_w / abs(dx) if abs(dx) > 1e-6 else float("inf")
         exit_y = half_h / abs(dy) if abs(dy) > 1e-6 else float("inf")
-        radius = min(exit_x, exit_y) + random.uniform(10.0, 30.0)
+        radius = min(exit_x, exit_y) + random.uniform(28.0, 68.0)
         x = self.p.x + dx * radius
         y = self.p.y + dy * radius
         self.gems.append(Gem(x, y, 1, "field_xp"))

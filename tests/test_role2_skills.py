@@ -85,7 +85,7 @@ class SkillDataTests(unittest.TestCase):
             "multi": ("count", 3),
             "pierce": ("pierce", 1),
             "speed": ("speed", 110.0),
-            "magnet": ("magnet", 34.0 * 1.45),
+            "magnet": ("magnet", 34.0 * 1.10),
             "vigor": ("maxhp", 125),
             "blades": ("blades", 1),
             "nova": ("nova_lvl", 1),

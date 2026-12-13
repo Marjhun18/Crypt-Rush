@@ -452,3 +452,10 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/pause_menu.py` adopts the archive's two-column Audio/Touch + Options layout for landscape, uses a readable single-column stack in portrait, adds live-style switches and confirmation before resetting defaults, and keeps mouse hit targets aligned with every slider, switch, and action. Master/SFX sliders play the configured preview on release. `tests/test_role1_records_settings.py` exercises mouse interaction with all settings controls, reset/back actions, and portrait geometry.
 - Validation: full cross-room suite `py -3.14 -m unittest discover -s tests -q` passed 66/66; rendered landscape and portrait settings screens were visually inspected; compile and diff checks passed. No Android/device test was performed.
 - Follow-up: confirm interaction and scale on the installed phone build.
+
+
+### 2026-12-13 - Room 4 assists Room 2: exploration gems and balance tuning
+- Room/owner: Room 4 integration, assisting Room 2; Room 2 owner unchanged.
+- Changed: `game/rooms/role2_justin_skills/expansion.py` now replenishes ambient gems around the explored route, biases new offscreen gems ahead of player movement, and prevents distant spawn-area gems suppressing replenishment; Eye cooldown decreases 2% per level and base Eye damage one-shots a 20-HP skeleton at level 1. `game/rooms/role2_justin_skills/content.py` reduces Magnetism from +45% to +10% per level. Updated `tests/test_expansion_field_and_eye.py` and `tests/test_role2_skills.py` for these changes.
+- Validation: `python -m unittest discover -s tests -v` using Python 3.13.14; 69 tests passed. One initial full-suite run exposed the old Magnetism expectation; updated it and reran the full suite successfully.
+- Follow-up: 1% Bat speed change belongs to claimed Room 3; requires explicit `assist room 3` before editing that room. No device playtest performed.

@@ -1,7 +1,9 @@
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from game.rooms.role2_justin_skills.expansion import ExpansionMixin
+from game.rooms.role2_justin_skills.content import SKILLS
 
 
 class SilentAudio:
@@ -23,6 +25,25 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         self.assertTrue(abs(gem.x - game.p.x) > 320 / 2 or
                         abs(gem.y - game.p.y) > 180 / 2)
 
+    def test_field_gem_spawns_ahead_of_exploration_path_offscreen(self):
+        game = SimpleNamespace(
+            p=SimpleNamespace(x=500.0, y=350.0),
+            gems=[],
+            _ambient_gem_player_pos=(250.0, 350.0),
+        )
+        with patch("game.rooms.role2_justin_skills.expansion.random.uniform",
+                   side_effect=[2.0, 0.0, 40.0]), \
+             patch("game.rooms.role2_justin_skills.expansion.random.random", return_value=0.0):
+            ExpansionMixin._spawn_field_gem(game)
+        gem = game.gems[0]
+        self.assertGreater(gem.x, game.p.x + 160)
+        self.assertAlmostEqual(gem.y, game.p.y)
+
+    def test_magnetism_range_bonus_is_small_per_level(self):
+        magnet = SKILLS["magnet"]
+        self.assertEqual(magnet["levels"][0][0]["value"], 1.10)
+        self.assertIn("+10%", magnet["desc"][0])
+
     def test_field_gems_replenish_near_exploration_route(self):
         game = SimpleNamespace(
             p=SimpleNamespace(x=2400.0, y=-900.0),
@@ -37,6 +58,15 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         gem = game.gems[-1]
         self.assertTrue(abs(gem.x - game.p.x) > 320 / 2 or
                         abs(gem.y - game.p.y) > 180 / 2)
+
+    def test_eye_cooldown_is_reduced_two_percent_per_level(self):
+        game = SimpleNamespace(
+            p=SimpleNamespace(x=0.0, y=0.0, dmg_mult=1.0),
+            enemies=[], eye_fx=[], skill_evolutions={},
+            expansion_clock={"eye": 0.0}, audio=SilentAudio(),
+        )
+        ExpansionMixin._cast_eye(game, 1)
+        self.assertAlmostEqual(game.expansion_clock["eye"], 1.86 * 0.98)
 
     def test_base_eye_shot_visibly_hits_and_damages_nearby_enemy(self):
         enemy = SimpleNamespace(x=590.0, y=350.0, r=4, dead=False)
@@ -54,7 +84,7 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
         self.assertGreater(game.eye_fx[0]["t"], 0)
         ExpansionMixin._advance_eye_fx(game, 0.3)
         ExpansionMixin._advance_eye_fx(game, 0.04)
-        self.assertEqual(damages, [(enemy, 10.4)])
+        self.assertEqual(damages, [(enemy, 20.0)])
         self.assertFalse(game.eye_fx)
 
 

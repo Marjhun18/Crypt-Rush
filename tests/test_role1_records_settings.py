@@ -17,6 +17,12 @@ from game.rooms.role1_onnillou_meta import save as save_module
 
 
 class RecordsSettingsTests(unittest.TestCase):
+    @staticmethod
+    def window_pos(g, logical_pos):
+        ww, wh = g.window.get_size()
+        cw, ch = g.canvas.get_size()
+        return (round(logical_pos[0] * ww / cw), round(logical_pos[1] * wh / ch))
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.path = os.path.join(self.temp_dir.name, "save.json")
@@ -76,7 +82,32 @@ class RecordsSettingsTests(unittest.TestCase):
         revive = next(item for item in labels if item[0] == "REVIVE READY")
         kills = next(item for item in labels if item[0].startswith("KILLS "))
         self.assertEqual(revive[1:], (6, 30))
-        self.assertGreater(kills[1], revive[1])
+        self.assertEqual(kills[1:], (shared.W - 6, 30))
+
+    def test_modal_mouse_coordinates_are_scaled_to_canvas_and_pause_buttons_click(self):
+        g = self.make_game()
+        g.set_state("play")
+        g.open_pause()
+        continue_button = g.kit.stack[-1].widgets[0]
+        # Window coordinates are SCALE times the canvas coordinates.
+        px = self.window_pos(g, (continue_button.rect.centerx, continue_button.rect.centery))
+        self.assertEqual(g._pointer_to_canvas(px),
+                         (continue_button.rect.centerx, continue_button.rect.centery))
+        g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=px))
+        g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=px))
+        self.assertFalse(g.kit.active)
+        self.assertEqual(g.state, "play")
+
+    def test_settings_controls_use_same_scaled_mouse_transform(self):
+        g = self.make_game()
+        g.kit.open_settings()
+        screen = g.kit.stack[-1]
+        toggle = next(widget for widget in screen.widgets if isinstance(widget, Toggle))
+        old_value = bool(toggle.get())
+        px = self.window_pos(g, (toggle.rect.centerx, toggle.rect.centery))
+        g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=px))
+        g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=px))
+        self.assertEqual(bool(toggle.get()), not old_value)
 
     def test_settings_mouse_can_adjust_every_control_and_action(self):
         g = self.make_game()
@@ -84,7 +115,7 @@ class RecordsSettingsTests(unittest.TestCase):
         screen = g.kit.stack[-1]
 
         def click(widget):
-            pos = (widget.rect.centerx, widget.rect.centery)
+            pos = self.window_pos(g, (widget.rect.centerx, widget.rect.centery))
             g.kit.handle_event(pygame.event.Event(
                 pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
             g.kit.handle_event(pygame.event.Event(
@@ -94,7 +125,7 @@ class RecordsSettingsTests(unittest.TestCase):
         toggles = [widget for widget in screen.widgets if isinstance(widget, Toggle)]
         for widget in sliders:
             x = widget.track.x + widget.track.w * 3 // 4
-            pos = (x, widget.track.centery)
+            pos = self.window_pos(g, (x, widget.track.centery))
             g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
             g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
         self.assertAlmostEqual(g.settings["master_volume"], 0.75)
@@ -124,7 +155,7 @@ class RecordsSettingsTests(unittest.TestCase):
         screen.draw(pygame.Surface((180, 320)))
         reset = next(widget for widget in screen.widgets
                      if type(widget) is Button and widget.label == "RESET DEFAULTS")
-        pos = (reset.rect.centerx, reset.rect.centery)
+        pos = self.window_pos(g, (reset.rect.centerx, reset.rect.centery))
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
         confirmation = g.kit.stack[-1]
@@ -305,10 +336,11 @@ class RecordsSettingsTests(unittest.TestCase):
         track = music_slider.track
         px = track.x + int(track.w * 0.45)
         py = track.centery
+        pos = self.window_pos(g, (px, py))
         g.kit.handle_event(pygame.event.Event(
-            pygame.MOUSEBUTTONDOWN, pos=(px, py), button=1))
+            pygame.MOUSEBUTTONDOWN, pos=pos, button=1))
         g.kit.handle_event(pygame.event.Event(
-            pygame.MOUSEBUTTONUP, pos=(px, py), button=1))
+            pygame.MOUSEBUTTONUP, pos=pos, button=1))
         self.assertAlmostEqual(g.save["settings"]["music_volume"], 0.45)
 
         screen.widgets[6].activate()

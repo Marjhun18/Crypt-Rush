@@ -244,7 +244,9 @@ class UIMixin:
             fps = int(self.clock.get_fps()) if hasattr(self, 'clock') and self.clock else 0
             draw_text(surf, "FPS %d" % fps, W - 6, 5, YELLOW, 1, "r")
         # Keep the run counter grouped with the top-right controls, below pause.
-        draw_text(surf, "KILLS %d" % self.kills, self.kit.hud_rect.x - 4, 30, WHITE, 1, "r")
+        # Pin the counter to the right screen margin, not the pause-button
+        # hitbox: tying it to that rectangle left it visibly floating inward.
+        draw_text(surf, "KILLS %d" % self.kills, W - 6, 30, WHITE, 1, "r")
         if self.p.revive:
             # Pair it across the screen from KILLS; stacking both labels near
             # the pause control caused them to collide at the default scale.

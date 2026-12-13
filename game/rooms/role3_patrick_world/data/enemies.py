@@ -3,7 +3,7 @@
 ENEMIES = {
     "bat": {
         "id": "bat", "name": "BAT", "sprite": "bat",
-        "hp": 6, "speed": 70, "contact_dmg": 8, "xp": 1, "radius": 5,
+        "hp": 6, "speed": 69.3, "contact_dmg": 8, "xp": 1, "radius": 5,
         "ai": "weave",
         "ai_params": {"weave_amplitude": 28, "weave_frequency": 5},
         "tags": ["flying"],

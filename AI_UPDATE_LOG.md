@@ -464,3 +464,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` records the narrow approved scope: reduce base BAT speed by 1% (70 to 69.3), on separate branch `assist/room4-bat-speed`.
 - Validation: pulled latest `origin/main` before work; confirmed Room 3 remains CLAIMED by Patrick. No feature code/test changes in this lock-record step.
 - Follow-up: implement the data change, test, then publish this assistance branch for the Room 3 owner to review.
+
+### 2026-12-13 - Reduce base Bat movement speed by 1%
+- Room/owner: Room 3 / Patrick Paton-og; emergency assistant Codex AI (Room 4 / Marjhun), Room 3 owner unchanged.
+- Changed: `game/rooms/role3_patrick_world/data/enemies.py` lowers base Bat speed from 70 to 69.3; `tests/test_role3_bat_balance.py` asserts the exact 1% reduction.
+- Validation: `py -3.14 -m unittest discover -s tests -q` passed 67/67; `py -3.14 -m compileall -q game tests` passed; `git diff --check` passed. No device playtest performed.
+- Follow-up: Room 3 owner can assess feel/balance in a live run; other enemy stats and wave pacing were left unchanged.

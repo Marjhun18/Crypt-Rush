@@ -78,23 +78,93 @@ Damage should be legible. Enemy attacks and boss patterns need a visible wind-up
 
 The first world teaches the player to read bodies and motion. The second adds ranged pressure, support, and telegraphed attacks. Each creature should keep a distinct outline, palette, and movement rhythm—even at a small pixel scale.
 
-![The regular creatures of the crypt and Ashen Depths](assets/enemy-gallery.png)
+### Bat
 
-*Field bestiary: the familiar threats of THE CRYPT and the more dangerous inhabitants of ASHEN DEPTHS.*
+![Bat](assets/creatures/bat.png)
 
-| Creature | How it hunts | What the player must notice |
-|---|---|---|
-| **Bat** | Weaves quickly through the field. | Its speed and erratic approach can break a safe path. |
-| **Skeleton** | Pursues the wizard directly. | A steady pressure that becomes dangerous in a crowd. |
-| **Ooze** | Advances more slowly, with a tougher body. | Its bulk can close a route and trap the player against faster enemies. |
-| **Bone Splitter** | Breaks into two Bone Fragments when defeated. | The apparent kill briefly becomes more bodies to avoid. |
-| **Bone Fragment** | A smaller, direct pursuer born from the Splitter. | Watch the space around a Splitter before finishing it. |
-| **Spitter** | Keeps its distance and fires aimed shots. | Change direction before the projectile reaches the player's path. |
-| **Wraith** | Weaves through the field with a ghostly approach. | Its drifting movement makes a straight escape less reliable. |
-| **Crypt Hound** | Signals, then launches into a charge. | The warning is the moment to leave its line. |
-| **Ember Adept** | Holds range and sends a spread of fire. | Read the fan and move through its gaps. |
-| **Mire Wisp** | Restores health to nearby wounded common enemies. | Its support can prolong a fight; remove it when a safe opening appears. |
-| **Cinder Husk** | Telegraphed blast followed by an area explosion. | Do not mistake the pause before detonation for safety. |
+**Hunting style:** Weaves quickly through the field. **Read it:** Its speed and erratic approach can break a safe path; keep moving and avoid letting several close in at once.
+
+<div class="entry-clear"></div>
+
+### Skeleton
+
+![Skeleton](assets/creatures/skeleton.png)
+
+**Hunting style:** Pursues the wizard directly. **Read it:** One skeleton is easy to track; a crowd becomes a moving wall that can close escape routes.
+
+<div class="entry-clear"></div>
+
+### Ooze
+
+![Ooze](assets/creatures/ooze.png)
+
+**Hunting style:** Advances slowly and endures more punishment. **Read it:** Its bulk occupies ground and can trap the wizard against faster enemies.
+
+<div class="entry-clear"></div>
+
+### Bone Splitter
+
+![Bone Splitter](assets/creatures/bone-splitter.png)
+
+**Hunting style:** Breaks into two Bone Fragments when defeated. **Read it:** The apparent kill briefly becomes more bodies to avoid; leave room before landing the final blow.
+
+<div class="entry-clear"></div>
+
+### Bone Fragment
+
+![Bone Fragment](assets/creatures/bone-fragment.png)
+
+**Hunting style:** A smaller, direct pursuer born from the Splitter. **Read it:** Watch the space around a Splitter before finishing it, then keep the fragments from boxing the wizard in.
+
+<div class="entry-clear"></div>
+
+### Spitter
+
+![Spitter](assets/creatures/spitter.png)
+
+**Hunting style:** Keeps its distance and fires aimed shots. **Read it:** Change direction before the projectile reaches the wizard's path; do not run in a predictable line.
+
+<div class="entry-clear"></div>
+
+### Wraith
+
+![Wraith](assets/creatures/wraith.png)
+
+**Hunting style:** Weaves through the field with a ghostly approach. **Read it:** Its drifting movement makes a straight escape less reliable; keep an open route on more than one side.
+
+<div class="entry-clear"></div>
+
+### Crypt Hound
+
+![Crypt Hound](assets/creatures/crypt-hound.png)
+
+**Hunting style:** Signals, then launches into a charge. **Read it:** The warning is the moment to leave its line. Sidestep rather than retreat straight ahead.
+
+<div class="entry-clear"></div>
+
+### Ember Adept
+
+![Ember Adept](assets/creatures/ember-adept.png)
+
+**Hunting style:** Holds range and sends a spread of fire. **Read it:** Watch the fan open, then move through a gap instead of crossing the whole volley.
+
+<div class="entry-clear"></div>
+
+### Mire Wisp
+
+![Mire Wisp](assets/creatures/mire-wisp.png)
+
+**Hunting style:** Restores health to nearby wounded common enemies. **Read it:** Its support can prolong a fight; remove it when a safe opening appears, or the frontline may take much longer to clear.
+
+<div class="entry-clear"></div>
+
+### Cinder Husk
+
+![Cinder Husk](assets/creatures/cinder-husk.png)
+
+**Hunting style:** Gives a telegraph before an area blast. **Read it:** Do not mistake the pause before detonation for safety; move out of the threatened area before the burst.
+
+<div class="entry-clear"></div>
 
 The enemies are not merely a ladder of health values. Their roles combine: a hound can force a dodge into a spitter's shot; a wisp can keep a tough body alive; fragments can fill the gap left by a defeated splitter. Composition creates the pressure.
 
@@ -102,33 +172,53 @@ The enemies are not merely a ladder of health values. Their roles combine: a hou
 
 Bosses are milestones, not oversized regular enemies. Each has its own name, sprite, signature attack, and supporting creatures. The battle should announce itself clearly, stop the ordinary wave flow, and let the player learn the pattern while still under pressure.
 
-![The six bosses](assets/boss-gallery.png)
+### The Lich
 
-*The Lich, Bone Warden, Crypt Matriarch, Ash Colossus, Mire Matron, and Rift Stalker.*
+![The Lich](assets/creatures/the-lich.png)
 
-## The Lich
+The first great test of the crypt. The Lich fills space with rings of magic and aimed shots, then changes the pattern as the fight advances. Skeletons gather around it. Read the gaps rather than retreating in a straight line; below half strength, the attacks quicken and a charge can cross the arena.
 
-The first great test of the crypt. The Lich fills space with rings of magic and aimed shots, then changes the pattern as the fight advances. Skeletons gather around it. The player must read the gaps rather than retreat in a straight line. At half strength, its attacks become more urgent and it can send a charge across the arena.
+<div class="entry-clear"></div>
 
-## Bone Warden
+### Bone Warden
+
+![Bone Warden](assets/creatures/bone-warden.png)
 
 A skeletal commander whose bone barrages punish careless movement. It alternates the spread with a forward charge and calls skeletons into the fight. The safe path is temporary: the player must keep moving as the pattern changes.
 
-## Crypt Matriarch
+<div class="entry-clear"></div>
+
+### Crypt Matriarch
+
+![Crypt Matriarch](assets/creatures/crypt-matriarch.png)
 
 The Matriarch casts a fan of silk-like projectiles before pressing forward. Oozes and spitters can reinforce the encounter, creating a contest between close and distant danger. Its second phase tightens the rhythm and adds a charge; the player must not let the arena become a corner.
 
-## Ash Colossus
+<div class="entry-clear"></div>
+
+### Ash Colossus
+
+![Ash Colossus](assets/creatures/ash-colossus.png)
 
 A heavy presence from the depths. Its cinder wave sweeps danger across the field, followed by a charge that punishes players who wait too long to move. Ember Adepts join the fight. The contrast between the Colossus's mass and the Adepts' ranged fire makes positioning the central problem.
 
-## Mire Matron
+<div class="entry-clear"></div>
+
+### Mire Matron
+
+![Mire Matron](assets/creatures/mire-matron.png)
 
 The Mire Matron fills lanes with sprays of mire, then shifts to a silk-fan pattern. Crypt Hounds can enter the encounter and threaten sudden charges through the occupied space. The player must find a moving route through overlapping lines of attack.
 
-## Rift Stalker
+<div class="entry-clear"></div>
+
+### Rift Stalker
+
+![Rift Stalker](assets/creatures/rift-stalker.png)
 
 The final Standard boss breaks the field with crossing rift patterns, then drives forward in a charge. Wraiths lend the arena a restless edge. As the fight enters its stronger phase, the player must read where the crossing lines meet and keep an exit open.
+
+<div class="entry-clear"></div>
 
 Each boss has two phases, with the change coming as its health falls below half. The shift should feel like escalation, not surprise punishment: the tell remains readable, but the pattern demands a quicker answer. After the battle, the SOUL SIGIL reward gives the player one deliberate improvement before the next stretch.
 

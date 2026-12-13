@@ -14,6 +14,7 @@ import game.shared as shared
 import game.rooms.role4_marjhun_integration.ui as ui_module
 from game.pause_menu import Button, SettingsScreen, Slider, Toggle
 from game.rooms.role1_onnillou_meta import save as save_module
+from game.rooms.role1_onnillou_meta.menu import grimoire_entries
 from game.rooms.role2_justin_skills.content import UP_BY_KEY
 from game.entities import Gem
 
@@ -110,6 +111,39 @@ class RecordsSettingsTests(unittest.TestCase):
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=px))
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=px))
         self.assertEqual(bool(toggle.get()), not old_value)
+
+    def test_grimoire_back_button_clears_tab_header_and_text_is_not_duplicated(self):
+        g = self.make_game()
+        g.set_state("grimoire")
+        self.assertLessEqual(g.menu_back_rect().bottom, 18)
+        labels = []
+        with patch("game.rooms.role1_onnillou_meta.menu.draw_text",
+                   side_effect=lambda _surf, text, *_args: labels.append(text)):
+            g.draw_grimoire(g.canvas)
+        self.assertEqual(labels.count("BACK"), 0)
+
+    def test_grimoire_scrolls_on_mobile_finger_drag_without_selecting_a_row(self):
+        g = self.make_game()
+        g.set_state("grimoire")
+        kind = "skills"
+        self.assertGreater(len(grimoire_entries(g.save, kind)), 5)
+        start_x, start_y, end_y = 36, 110, 55
+        events = [
+            pygame.event.Event(pygame.FINGERDOWN, finger_id=7,
+                               x=start_x / g.canvas.get_width(),
+                               y=start_y / g.canvas.get_height()),
+            pygame.event.Event(pygame.FINGERMOTION, finger_id=7,
+                               x=start_x / g.canvas.get_width(),
+                               y=end_y / g.canvas.get_height()),
+            pygame.event.Event(pygame.FINGERUP, finger_id=7,
+                               x=start_x / g.canvas.get_width(),
+                               y=end_y / g.canvas.get_height()),
+        ]
+        with patch("pygame.event.get", return_value=events):
+            g.step(1 / 60)
+        self.assertEqual(g.state, "grimoire")
+        self.assertEqual(g.grimoire_scroll, 2)
+        self.assertGreaterEqual(g.grimoire_i, g.grimoire_scroll)
 
     def test_boss_reward_mouse_choice_upgrades_owned_skill_and_pulls_nearby_gems(self):
         g = self.make_game()

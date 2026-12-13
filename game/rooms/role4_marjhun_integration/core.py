@@ -86,6 +86,8 @@ class CoreMixin:
         self.menu_touch_id = None
         self.menu_touch_origin = None
         self.menu_touch_pos = None
+        self.menu_touch_scroll_y = None
+        self.menu_touch_scroll_accum = 0
         self.joystick_pos = None  # Fixed joystick position (set on first drag)
         self.joystick_radius = 28  # Larger joystick
         self.title_bats = [[random.uniform(0, W), random.uniform(20, H - 20), random.uniform(20, 50),
@@ -331,12 +333,29 @@ class CoreMixin:
                     # click-through when SDL emits both finger and mouse events.
                     self.menu_touch_id = ev.finger_id
                     self.menu_touch_origin = self.menu_touch_pos = (x, y)
+                    self.menu_touch_scroll_y = y if (
+                        self.state == "grimoire" and 44 <= y < H - 16 and x < 164
+                    ) else None
+                    self.menu_touch_scroll_accum = 0
                 continue
             elif ev.type == pygame.FINGERMOTION:
                 if ev.finger_id == self.touch_id:
                     self.touch_pos = self.finger_coords(ev)
                 elif ev.finger_id == self.menu_touch_id:
                     self.menu_touch_pos = self.finger_coords(ev)
+                    x, y = self.menu_touch_pos
+                    if self.menu_touch_scroll_y is not None:
+                        if 44 <= y < H - 16 and x < 164:
+                            self.menu_touch_scroll_accum += self.menu_touch_scroll_y - y
+                            self.menu_touch_scroll_y = y
+                            rows = int(self.menu_touch_scroll_accum / 24)
+                            if rows:
+                                self.scroll_grimoire(rows)
+                                self.menu_touch_scroll_accum -= rows * 24
+                        else:
+                            # Keep the gesture a scroll if the finger briefly
+                            # crosses the list edge; re-entering won't tap a row.
+                            self.menu_touch_scroll_y = y
                 continue
             elif ev.type == pygame.FINGERUP:
                 if ev.finger_id == self.touch_id:
@@ -345,8 +364,15 @@ class CoreMixin:
                 elif ev.finger_id == self.menu_touch_id:
                     end = self.finger_coords(ev)
                     start = self.menu_touch_origin
+                    was_scroll = self.menu_touch_scroll_y is not None and (
+                        self.menu_touch_pos is not None and start is not None and
+                        abs(self.menu_touch_pos[1] - start[1]) > 8
+                    )
                     self.menu_touch_id = self.menu_touch_origin = self.menu_touch_pos = None
-                    if start and math.hypot(end[0] - start[0], end[1] - start[1]) <= 8:
+                    self.menu_touch_scroll_y = None
+                    self.menu_touch_scroll_accum = 0
+                    if (not was_scroll and start and
+                            math.hypot(end[0] - start[0], end[1] - start[1]) <= 8):
                         self.on_finger_tap(*end)
                 continue
             elif ev.type == pygame.WINDOWFOCUSLOST and self.state == "play":
@@ -418,7 +444,8 @@ class CoreMixin:
 
     def menu_back_rect(self):
         """Large-enough, consistent back target for browsable game menus."""
-        return pygame.Rect(4, 4, min(46, max(36, W // 5)), 18)
+        # Keep its lower edge clear of the Grimoire's tab row at y=18.
+        return pygame.Rect(4, 1, min(46, max(36, W // 5)), 16)
 
     def on_mouse_down(self, x, y):
         if self.state in ("modes", "shop", "grimoire", "records") and self.menu_back_rect().collidepoint(x, y):

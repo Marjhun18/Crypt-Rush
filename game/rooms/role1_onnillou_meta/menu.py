@@ -327,7 +327,6 @@ class MetaMixin:
         entries = grimoire_entries(self.save, kind)
         if not entries:
             draw_text(surf, "NO ENTRIES", W // 2, 90, GRAY, 2, "c")
-            draw_text(surf, "BACK", 8, H - 12, GRAY, 1)
             draw_text(surf, "ESC BACK", W // 2, H - 12, GRAY, 1, "c")
             return
 
@@ -412,7 +411,6 @@ class MetaMixin:
             for line in entry["desc"][:2]:
                 draw_text(surf, str(line).upper()[:21], detail_x + 6, desc_y, WHITE, 1)
                 desc_y += 10
-        draw_text(surf, "BACK", 8, H - 12, GRAY, 1)
         draw_text(surf, "ESC BACK", W // 2, H - 12, GRAY, 1, "c")
 
     def draw_shop(self, surf):

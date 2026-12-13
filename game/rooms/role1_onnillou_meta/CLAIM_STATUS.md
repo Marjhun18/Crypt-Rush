@@ -12,3 +12,4 @@
 - Additional assistance recorded: 2026-12-13 (local date).
 - Additional emergency assistant: Codex AI / Room 4 (Master-authorized on 2026-12-13).
 - Additional assistance scope: fix Grimoire back-button/layout collision and add mouse-wheel scrolling; Room 1 owner unchanged; implementation on `main` only.
+- Additional assistance scope (2026-12-13): align the Grimoire header/back target and add finger drag scrolling to its mobile list; Room 1 owner unchanged; implementation on `main` only.

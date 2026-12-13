@@ -133,7 +133,7 @@ class Slider:
 
     @property
     def track(self):
-        return pygame.Rect(self.rect.x, self.rect.y + 11, self.rect.w, 6)
+        return pygame.Rect(self.rect.x, self.rect.y + 8, self.rect.w, 6)
 
     def hit(self, x, y):
         return self.rect.inflate(12, 4).collidepoint(x, y)
@@ -344,7 +344,9 @@ class SettingsScreen(Screen):
         self.top = max(8, (H - self.panel_h) // 2)
         margin = min(max(12, W // 7), 72)
         x, w = margin, max(120, W - margin * 2)
-        gap = min(23, max(15, (self.panel_h - 68) // 5))
+        # A slider row needs room for its label, track, and a clear gap before
+        # the next label; 15px rows made each track strike through that text.
+        gap = min(23, max(17, (self.panel_h - 68) // 5))
         first = self.top + 30
         slider_fields = (
             ("MASTER VOLUME", "master_volume"),

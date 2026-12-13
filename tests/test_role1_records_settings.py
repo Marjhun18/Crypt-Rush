@@ -11,6 +11,7 @@ import pygame
 
 import game
 import game.shared as shared
+import game.rooms.role4_marjhun_integration.ui as ui_module
 from game.pause_menu import Button, SettingsScreen, Slider, Toggle
 from game.rooms.role1_onnillou_meta import save as save_module
 
@@ -60,7 +61,22 @@ class RecordsSettingsTests(unittest.TestCase):
         self.assertLess(screen.top + 12, screen.top + 22)  # heading ends before panel border
         self.assertLess(max(widget.rect.bottom for widget in toggles),
                         min(widget.rect.top for widget in buttons))
+        sliders = [widget for widget in screen.widgets if isinstance(widget, Slider)]
+        self.assertTrue(all(previous.track.bottom <= following.rect.y
+                            for previous, following in zip(sliders, sliders[1:])))
         screen.draw(g.canvas)
+
+    def test_hud_revive_and_kill_labels_are_separated(self):
+        g = self.make_game()
+        g.p.revive = True
+        labels = []
+        with patch.object(ui_module, "draw_text",
+                          side_effect=lambda _surf, text, x, y, *_args: labels.append((text, x, y))):
+            g.draw_hud(g.canvas)
+        revive = next(item for item in labels if item[0] == "REVIVE READY")
+        kills = next(item for item in labels if item[0].startswith("KILLS "))
+        self.assertEqual(revive[1:], (6, 30))
+        self.assertGreater(kills[1], revive[1])
 
     def test_result_screen_continue_and_exit_are_mobile_tappable(self):
         g = self.make_game()

@@ -246,7 +246,9 @@ class UIMixin:
         # Keep the run counter grouped with the top-right controls, below pause.
         draw_text(surf, "KILLS %d" % self.kills, self.kit.hud_rect.x - 4, 30, WHITE, 1, "r")
         if self.p.revive:
-            draw_text(surf, "REVIVE READY", W - 6, 24, CYAN, 1, "r")
+            # Pair it across the screen from KILLS; stacking both labels near
+            # the pause control caused them to collide at the default scale.
+            draw_text(surf, "REVIVE READY", 6, 30, CYAN, 1)
         if self.active_twist and self.twist_timer > 0:
             draw_text(surf, "%s %02dS" % (self.active_twist["name"], math.ceil(self.twist_timer)),
                       W // 2, 17, YELLOW, 1, "c")

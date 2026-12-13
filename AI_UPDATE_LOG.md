@@ -440,3 +440,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role4_marjhun_integration/core.py` and `ui.py` make result actions compact and translucent, rename the retry action to START AGAIN, and support arrow/WASD focus navigation plus Enter/Space activation. `game/pause_menu.py` adds a subtler focus treatment for these buttons. `game/rooms/role2_justin_skills/expansion.py` increases the sparse ambient XP replenishment cadence, narrows its local count to the player's current route so spawn leftovers do not suppress new gems, and places gems closer beyond the viewport edge. Tests cover keyboard result control and route-based gem replenishment.
 - Validation: `py -3.14 -m unittest discover -s tests -q` passed 62/62; `py -3.14 -m compileall -q game tests` and `git diff --check` passed. No Android/device playtest was performed.
 - Follow-up: confirm result-button scale and gems encountered while exploring on the installed phone build.
+
+### 2026-12-13 - Align settings and in-run HUD text
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/pause_menu.py` adjusts slider track placement and row spacing so each volume label is clear of the previous track. `game/rooms/role4_marjhun_integration/ui.py` moves REVIVE READY to the left side of the status row, separated from KILLS on the right. `tests/test_role1_records_settings.py` adds geometry and HUD-label alignment regressions.
+- Validation: full cross-room suite `py -3.14 -m unittest discover -s tests -q` passed 64/64; 90-second headless gameplay smoke completed (88.7 seconds, 73 kills, level 2, 122 enemies) without an exception; settings and gameplay HUD screenshots were rendered and visually inspected; compile and diff checks passed. No Android/device playtest was performed.
+- Follow-up: none for desktop layout; verify the same alignment on a phone aspect ratio.

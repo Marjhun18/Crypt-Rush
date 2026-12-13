@@ -78,6 +78,58 @@ class RecordsSettingsTests(unittest.TestCase):
         self.assertEqual(revive[1:], (6, 30))
         self.assertGreater(kills[1], revive[1])
 
+    def test_settings_mouse_can_adjust_every_control_and_action(self):
+        g = self.make_game()
+        g.kit.open_settings()
+        screen = g.kit.stack[-1]
+
+        def click(widget):
+            pos = (widget.rect.centerx, widget.rect.centery)
+            g.kit.handle_event(pygame.event.Event(
+                pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+            g.kit.handle_event(pygame.event.Event(
+                pygame.MOUSEBUTTONUP, button=1, pos=pos))
+
+        sliders = [widget for widget in screen.widgets if isinstance(widget, Slider)]
+        toggles = [widget for widget in screen.widgets if isinstance(widget, Toggle)]
+        for widget in sliders:
+            x = widget.track.x + widget.track.w * 3 // 4
+            pos = (x, widget.track.centery)
+            g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+            g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
+        self.assertAlmostEqual(g.settings["master_volume"], 0.75)
+        self.assertGreater(g.settings["music_volume"], 0.34)
+        self.assertGreaterEqual(g.settings["sfx_volume"], 0.75)
+        self.assertGreater(g.settings["joystick_size"], 28)
+        for widget in toggles:
+            before = bool(widget.get())
+            click(widget)
+            self.assertEqual(bool(widget.get()), not before)
+
+        buttons = [widget for widget in screen.widgets if type(widget) is Button]
+        click(buttons[0])  # reset opens a confirmation rather than resetting on one tap
+        self.assertEqual(type(g.kit.stack[-1]).__name__, "ConfirmScreen")
+        click(g.kit.stack[-1].widgets[1])
+        self.assertEqual(g.settings["master_volume"], 0.7)
+        click(buttons[1])
+        self.assertFalse(g.kit.active)
+
+    def test_settings_layout_adapts_to_portrait_and_keeps_mouse_targets_visible(self):
+        g = self.make_game()
+        g.kit.resize(180, 320)
+        g.kit.open_settings()
+        screen = g.kit.stack[-1]
+        bounds = pygame.Rect(0, 0, 180, 320)
+        self.assertTrue(all(bounds.contains(widget.rect) for widget in screen.widgets))
+        screen.draw(pygame.Surface((180, 320)))
+        reset = next(widget for widget in screen.widgets
+                     if type(widget) is Button and widget.label == "RESET DEFAULTS")
+        pos = (reset.rect.centerx, reset.rect.centery)
+        g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+        g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
+        confirmation = g.kit.stack[-1]
+        self.assertTrue(all(bounds.contains(widget.rect) for widget in confirmation.widgets))
+
     def test_result_screen_continue_and_exit_are_mobile_tappable(self):
         g = self.make_game()
         g.result = {"won": False, "mode": "standard"}
@@ -232,6 +284,8 @@ class RecordsSettingsTests(unittest.TestCase):
         screen = g.kit.stack[-1]
         reset = next(w for w in screen.widgets if getattr(w, "label", "") == "RESET DEFAULTS")
         reset.activate()
+        self.assertEqual(type(g.kit.stack[-1]).__name__, "ConfirmScreen")
+        g.kit.stack[-1].widgets[1].activate()
 
         loaded = save_module.load(self.path)
         self.assertEqual(loaded["settings"]["music_volume"], 0.34)

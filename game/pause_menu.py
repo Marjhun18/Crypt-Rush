@@ -119,8 +119,27 @@ class Toggle(Button):
             self.on_commit()
 
     def draw(self, surf, text, focused, pressed):
-        self.label = "%s %s" % (self.base_label, "ON" if self.get() else "OFF")
-        super().draw(surf, text, focused, pressed)
+        r = self.rect
+        on = bool(self.get())
+        layer = pygame.Surface(r.size, pygame.SRCALPHA)
+        fill = (34, 31, 56, 205)
+        edge = (YELLOW if focused else PANEL_EDGE) + (255,)
+        pygame.draw.rect(layer, (8, 7, 18, 210), layer.get_rect())
+        pygame.draw.rect(layer, edge, layer.get_rect(), 1)
+        pygame.draw.rect(layer, fill, layer.get_rect().inflate(-2, -2))
+        if pressed:
+            pygame.draw.line(layer, WHITE, (2, r.h - 2), (r.w - 3, r.h - 2), 1)
+        surf.blit(layer, r.topleft)
+        text(surf, self.base_label, r.x + 7, r.y + (r.h - 5) // 2, WHITE if focused else GRAY, 1)
+        switch_w, switch_h = min(34, max(28, r.w // 4)), min(16, r.h - 6)
+        sx, sy = r.right - switch_w - 5, r.centery - switch_h // 2
+        switch = pygame.Rect(sx, sy, switch_w, switch_h)
+        pygame.draw.rect(surf, (16, 15, 28), switch.inflate(2, 2))
+        pygame.draw.rect(surf, (35, 145, 86) if on else (68, 66, 88), switch)
+        text(surf, "ON" if on else "OFF", sx + 3, sy + (switch_h - 5) // 2,
+             WHITE, 1)
+        knob_x = switch.right - 5
+        pygame.draw.rect(surf, (235, 240, 230), (knob_x, sy + 3, 3, switch_h - 6))
 
 
 class Slider:
@@ -133,7 +152,7 @@ class Slider:
 
     @property
     def track(self):
-        return pygame.Rect(self.rect.x, self.rect.y + 8, self.rect.w, 6)
+        return pygame.Rect(self.rect.x, self.rect.y + 8, max(20, self.rect.w - 22), 6)
 
     def hit(self, x, y):
         return self.rect.inflate(12, 4).collidepoint(x, y)
@@ -166,7 +185,7 @@ class Slider:
 
     def draw(self, surf, text, focused):
         r, t, v = self.rect, self.track, self.get()
-        accent = (58, 156, 174) if focused else GRAY
+        accent = CYAN
         text(surf, self.label, r.x, r.y, WHITE if focused else GRAY, 1)
         text(surf, "%d%%" % int(round(v * 100)), r.right, r.y, YELLOW, 1, "r")
         pygame.draw.rect(surf, BLACK, t.inflate(2, 2))
@@ -182,7 +201,7 @@ class Slider:
         pygame.draw.rect(surf, (194, 195, 211) if (focused or self.dragging)
                          else (164, 164, 182), knob)
         if focused or self.dragging:
-            pygame.draw.rect(surf, accent, knob.inflate(4, 4), 1)
+            pygame.draw.rect(surf, YELLOW, knob.inflate(4, 4), 1)
 
 
 # ----------------------------------------------------------------------------
@@ -332,7 +351,7 @@ class PauseScreen(Screen):
 
 
 class SettingsScreen(Screen):
-    """Responsive settings panel with a compact control grid."""
+    """Settings layout based on the two-column reference, with a portrait stack."""
 
     def __init__(self, kit):
         super().__init__(kit)
@@ -340,48 +359,85 @@ class SettingsScreen(Screen):
 
     def resize(self):
         W, H = self.kit.W, self.kit.H
-        self.panel_h = min(210, max(148, H - 28))
-        self.top = max(8, (H - self.panel_h) // 2)
-        margin = min(max(12, W // 7), 72)
-        x, w = margin, max(120, W - margin * 2)
-        # A slider row needs room for its label, track, and a clear gap before
-        # the next label; 15px rows made each track strike through that text.
-        gap = min(23, max(17, (self.panel_h - 68) // 5))
-        first = self.top + 30
-        slider_fields = (
-            ("MASTER VOLUME", "master_volume"),
-            ("MUSIC VOLUME", "music_volume"),
-            ("SOUND FX VOLUME", "sfx_volume"),
-            ("JOYSTICK SIZE", "joystick_size"),
-        )
-        self.widgets = [
-            Slider((x, first + i * gap, w, 18), label,
-                   lambda key=key: self.kit.get_setting(key),
-                   lambda value, key=key: self.kit.set_setting(key, value),
-                   self.kit.commit)
-            for i, (label, key) in enumerate(slider_fields)
-        ]
-        toggle_y = first + 4 * gap + 7
-        spacing = 4
-        toggle_w = max(48, (W - 24 - spacing * 3) // 4)
-        toggle_fields = (("FPS", "show_fps"), ("LOW FX", "low_fx"),
-                         ("SHAKE", "screen_shake"), ("FLASH", "flash"))
-        for i, (label, key) in enumerate(toggle_fields):
-            rect = (12 + i * (toggle_w + spacing), toggle_y, toggle_w, 17)
-            toggle = Toggle(
-                rect, label + "  ",
-                lambda key=key: self.kit.get_setting(key),
-                lambda value, key=key: self.kit.set_setting(key, value),
-                self.kit.commit)
-            toggle.opacity = 180
-            self.widgets.append(toggle)
-        action_y = min(self.top + self.panel_h - 27, toggle_y + 24)
-        action_w = min(106, (W - 40) // 2)
+        self.widgets, self.headers = [], []
+        self.portrait = W < 280 or W < H * 0.85
+        slider_fields = (("MASTER VOLUME", "master_volume"),
+                         ("MUSIC VOLUME", "music_volume"),
+                         ("SOUND FX VOLUME", "sfx_volume"),
+                         ("JOYSTICK SIZE", "joystick_size"))
+        toggle_fields = (("FPS COUNTER", "show_fps"), ("LOW EFFECTS", "low_fx"),
+                         ("SCREEN SHAKE", "screen_shake"), ("SCREEN FLASH", "flash"))
+
+        def slider_commit(key):
+            return self.kit.commit_sfx if key in ("master_volume", "sfx_volume") else self.kit.commit
+
+        if not self.portrait:
+            # Match the supplied 320x180 reference: Audio/Touch left,
+            # Options right, with the reset/back actions in a footer.
+            self.panel = pygame.Rect(8, max(19, (H - 156) // 2), W - 16, 128)
+            self.top = self.panel.y
+            self.panel_h = self.panel.h
+            left_x, left_w = 18, max(92, W // 2 - 22)
+            right_x = W // 2 + 10
+            right_w = max(80, W - right_x - 18)
+            self.headers.extend((("AUDIO", left_x, self.panel.y + 5, left_w),
+                                 ("OPTIONS", right_x, self.panel.y + 5, right_w),
+                                 ("TOUCH", left_x, self.panel.y + 87, left_w)))
+            slider_y = (self.panel.y + 15, self.panel.y + 39,
+                        self.panel.y + 63, self.panel.y + 97)
+            slider_keys = (slider_fields[0], slider_fields[1], slider_fields[2], slider_fields[3])
+            for (label, key), y in zip(slider_keys, slider_y):
+                self.widgets.append(Slider((left_x, y, left_w, 20), label,
+                    lambda key=key: self.kit.get_setting(key),
+                    lambda value, key=key: self.kit.set_setting(key, value), slider_commit(key)))
+            for i, (label, key) in enumerate(toggle_fields):
+                self.widgets.append(Toggle((right_x, self.panel.y + 15 + i * 26, right_w, 22), label,
+                    lambda key=key: self.kit.get_setting(key),
+                    lambda value, key=key: self.kit.set_setting(key, value), self.kit.commit))
+            action_y = min(H - 26, self.panel.bottom + 4)
+        else:
+            # Portrait has enough vertical room for a readable single column.
+            # Keep every row inside the panel so mouse/touch hit areas match.
+            self.panel_h = min(260, max(160, H - 60))
+            group_h = self.panel_h + 8 + 24
+            self.top = max(8, (H - group_h) // 2)
+            footer_h = 24
+            self.panel = pygame.Rect(8, self.top, W - 16, self.panel_h)
+            x, width = 18, max(1, W - 36)
+            self.headers.append(("AUDIO", x, self.panel.y + 6, width))
+            y = self.panel.y + 17
+            for i, (label, key) in enumerate(slider_fields):
+                if i == 3:
+                    self.headers.append(("TOUCH", x, y + 1, width))
+                    y += 10
+                self.widgets.append(Slider((x, y, width, 20), label,
+                    lambda key=key: self.kit.get_setting(key),
+                    lambda value, key=key: self.kit.set_setting(key, value), slider_commit(key)))
+                y += 22
+            self.headers.append(("OPTIONS", x, y + 1, width))
+            y += 11
+            for label, key in toggle_fields:
+                self.widgets.append(Toggle((x, y, width, 20), label,
+                    lambda key=key: self.kit.get_setting(key),
+                    lambda value, key=key: self.kit.set_setting(key, value), self.kit.commit))
+                y += 21
+            action_y = self.panel.bottom + 8
+
+        action_w = min(128, max(64, (W - 40) // 2))
+        action_h = 24 if not self.portrait else min(24, max(20, H // 14))
         self.widgets.extend((
-            Button((W // 2 - action_w - 4, action_y, action_w, 20),
-                   "RESET DEFAULTS", self.kit.reset_settings, "normal", 1, 180),
-            Button((W // 2 + 4, action_y, action_w, 20), "BACK", self.back, "normal", 1, 180),
+            Button((W // 2 - action_w - 8, action_y, action_w, action_h),
+                   "RESET DEFAULTS", self._ask_reset, "normal", 1, 185),
+            Button((W // 2 + 8, action_y, action_w, action_h), "BACK", self.back, "normal", 1, 185),
         ))
+
+    def _ask_reset(self):
+        self.kit.push(ConfirmScreen(self.kit, "RESET SETTINGS?", "RESTORE DEFAULTS?",
+                                    "RESET", self._do_reset, "KEEP"))
+
+    def _do_reset(self):
+        self.kit.reset_settings()
+        self.kit.pop()
 
     def back(self):
         self.kit.commit()
@@ -389,11 +445,18 @@ class SettingsScreen(Screen):
 
     def draw(self, surf):
         text, W = self.kit.text, self.kit.W
-        draw_panel(surf, pygame.Rect(8, self.top + 24, W - 16, self.panel_h - 24),
-                   opacity=145)
-        text(surf, "SETTINGS", W // 2, self.top + 2, WHITE, 2, "c")
+        draw_panel(surf, self.panel, opacity=190)
+        title_y = max(3, self.panel.y - 15)
+        text(surf, "SETTINGS", W // 2, title_y, WHITE, 2, "c")
+        for label, x, y, width in self.headers:
+            text(surf, label, x, y, GRAY, 1)
+            line_x = x + text_width(label) + 4
+            if line_x < x + width:
+                pygame.draw.line(surf, DGRAY, (line_x, y + 2), (x + width, y + 2))
+        if not self.portrait:
+            pygame.draw.line(surf, DGRAY, (W // 2, self.panel.y + 6),
+                             (W // 2, self.panel.bottom - 6))
         self._draw_widgets(surf)
-        text(surf, "ARROWS / DRAG  -  ESC BACK", W // 2, self.top + self.panel_h + 3, GRAY, 1, "c")
 
 
 class ConfirmScreen(Screen):
@@ -407,9 +470,11 @@ class ConfirmScreen(Screen):
     def resize(self):
         W, H = self.kit.W, self.kit.H
         self.top = (H - 86) // 2
+        bw, gap = min(100, max(64, (W - 32) // 2)), 8
+        left = (W - (bw * 2 + gap)) // 2
         self.widgets = [
-            Button((W // 2 - 104, self.top + 52, 100, 24), self.no_label, self.back, "primary", 1),
-            Button((W // 2 + 4, self.top + 52, 100, 24), self.yes_label,
+            Button((left, self.top + 52, bw, 24), self.no_label, self.back, "primary", 1),
+            Button((left + bw + gap, self.top + 52, bw, 24), self.yes_label,
                    self._on_yes, "danger", 1),
         ]
 
@@ -418,7 +483,8 @@ class ConfirmScreen(Screen):
 
     def draw(self, surf):
         text, W = self.kit.text, self.kit.W
-        draw_panel(surf, pygame.Rect(24, self.top, W - 48, 86))
+        margin = 24 if W >= 240 else 8
+        draw_panel(surf, pygame.Rect(margin, self.top, W - margin * 2, 86))
         text(surf, self.title, W // 2, self.top + 10, WHITE, 2, "c")
         text(surf, self.sub, W // 2, self.top + 32, GRAY, 1, "c")
         self._draw_widgets(surf)

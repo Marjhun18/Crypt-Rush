@@ -446,3 +446,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/pause_menu.py` adjusts slider track placement and row spacing so each volume label is clear of the previous track. `game/rooms/role4_marjhun_integration/ui.py` moves REVIVE READY to the left side of the status row, separated from KILLS on the right. `tests/test_role1_records_settings.py` adds geometry and HUD-label alignment regressions.
 - Validation: full cross-room suite `py -3.14 -m unittest discover -s tests -q` passed 64/64; 90-second headless gameplay smoke completed (88.7 seconds, 73 kills, level 2, 122 enemies) without an exception; settings and gameplay HUD screenshots were rendered and visually inspected; compile and diff checks passed. No Android/device playtest was performed.
 - Follow-up: none for desktop layout; verify the same alignment on a phone aspect ratio.
+
+### 2026-12-13 - Apply supplied settings-screen reference
+- Room/owner: Room 4 / Marjhun.
+- Changed: `game/pause_menu.py` adopts the archive's two-column Audio/Touch + Options layout for landscape, uses a readable single-column stack in portrait, adds live-style switches and confirmation before resetting defaults, and keeps mouse hit targets aligned with every slider, switch, and action. Master/SFX sliders play the configured preview on release. `tests/test_role1_records_settings.py` exercises mouse interaction with all settings controls, reset/back actions, and portrait geometry.
+- Validation: full cross-room suite `py -3.14 -m unittest discover -s tests -q` passed 66/66; rendered landscape and portrait settings screens were visually inspected; compile and diff checks passed. No Android/device test was performed.
+- Follow-up: confirm interaction and scale on the installed phone build.

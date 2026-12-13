@@ -452,3 +452,9 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/pause_menu.py` adopts the archive's two-column Audio/Touch + Options layout for landscape, uses a readable single-column stack in portrait, adds live-style switches and confirmation before resetting defaults, and keeps mouse hit targets aligned with every slider, switch, and action. Master/SFX sliders play the configured preview on release. `tests/test_role1_records_settings.py` exercises mouse interaction with all settings controls, reset/back actions, and portrait geometry.
 - Validation: full cross-room suite `py -3.14 -m unittest discover -s tests -q` passed 66/66; rendered landscape and portrait settings screens were visually inspected; compile and diff checks passed. No Android/device test was performed.
 - Follow-up: confirm interaction and scale on the installed phone build.
+
+### 2026-12-13 - Connect expanded skill icons to card rendering
+- Room/owner: Room 4 / Marjhun; icon rendering integration.
+- Changed: game/art.py now imports the expanded icon builder from game/skill_icons.py instead of resolving the older limited builder from game/shared.py. Added a Hailstorm ring-volley icon so the super card also has artwork.
+- Validation: reviewed the current skill/super IDs against the icon builder; git diff --check passed. Automated tests and in-game rendering were not run.
+- Follow-up: inspect level-up cards in the running game on desktop and Android, including all expanded skills and Hailstorm.

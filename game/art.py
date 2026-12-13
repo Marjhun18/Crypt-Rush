@@ -1,4 +1,5 @@
 from .shared import *
+from .skill_icons import build_skill_icons
 
 # Upgrade icons are defined in shared.py UPGRADE_ICONS (legacy 8x8 tinted)
 # New 14x14 hand-drawn icons from ICON_ROWS + build_skill_icons()

@@ -223,4 +223,16 @@ def build_skill_icons():
     s.set_at((1, 7), WHITE)
     s.set_at((12, 9), WHITE)
     icons["error404"] = s
+    # HAILSTORM: a ring volley of eight bolts.
+    s = pygame.Surface((14, 14), pygame.SRCALPHA)
+    pygame.draw.circle(s, (72, 54, 120), (7, 7), 6, 1)
+    for a in range(0, 360, 45):
+        r = math.radians(a)
+        x, y = round(7 + math.cos(r) * 5), round(7 + math.sin(r) * 5)
+        pygame.draw.line(s, (95, 126, 220), (7, 7), (x, y), 1)
+        pygame.draw.rect(s, CYAN, (x - 1, y - 1, 3, 3))
+        s.set_at((x, y), WHITE)
+    pygame.draw.circle(s, YELLOW, (7, 7), 2)
+    s.set_at((7, 7), WHITE)
+    icons["hailstorm"] = s
     return icons

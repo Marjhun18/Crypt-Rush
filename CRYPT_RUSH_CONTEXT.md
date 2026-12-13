@@ -43,7 +43,7 @@ What the repo page says: 79 game-dev skills plus a **router**, covering Godot, U
 | One file | Easy to share and hand off. Split into modules only if it passes ~2–3k lines. |
 | `Game.step(dt)` as single-frame entry | Enables headless bot testing and screenshots without a real loop. |
 | `Game.get_move()` as the only movement input | A bot can replace it by assignment (`g.get_move = bot`). |
-| Fixed 4:00 boss, ~5 min run | Short runs are replayable. The boss gives a clear win condition ("complete start to end"). |
+| Standard progression runs about 20 minutes | Staged bosses and recurring waves sustain a longer survivor run with a clear finale. |
 
 ---
 
@@ -52,7 +52,7 @@ What the repo page says: 79 game-dev skills plus a **router**, covering Godot, U
 File order: docstring → imports → constants/colours → helpers → font → save → sprite data → `Art` → `Audio` → data tables → entity classes → `Game` → `main()`.
 
 ### Constants
-`W,H=320,180`, `SCALE=4`, `FPS=60`, `BOSS_TIME=240.0`, `MAX_ENEMIES=150`, `SAVE_PATH` (next to the script: `crypt_rush_save.json`).
+`W,H=320,180`, `SCALE=4`, `FPS=60`, Standard finale boss milestone at 19:00 (nominal run target about 20 minutes), `MAX_ENEMIES=150`, `SAVE_PATH` (next to the script: `crypt_rush_save.json`).
 
 ### Helpers
 `clamp`, `need_xp(level)`, `midi_freq`, `fmt_time`, `text_surf` / `draw_text(dst,s,x,y,color,scale,align,shadow)` (`align` is `"l"`, `"c"` or `"r"`), `draw_bar`.
@@ -125,7 +125,7 @@ Run the game headless with `SDL_VIDEODRIVER=dummy` and save `pygame.transform.sc
 ### XP
 `need_xp(L) = int(5 + 4.2L + 0.07L²)`. Gems: bat 1, skeleton 2, ooze 5, boss 80. Gem cap is 260 (the oldest is converted to XP). 1.2% of kills drop a heal gem (+20 HP).
 
-### Enemies (`ETYPES`, non-boss HP × `(1 + t/80)`)
+### Enemies (base HP scales by `(1 + t/600)` in Standard, before stage multipliers)
 | kind | hp | speed | contact dmg | xp | radius |
 |---|---|---|---|---|---|
 | bat | 6 | 70 | 8 | 1 | 5 |
@@ -136,8 +136,8 @@ Run the game headless with `SDL_VIDEODRIVER=dummy` and save `pygame.transform.sc
 Bats weave sinusoidally; the others wobble slightly to avoid perfect stacking. Enemies more than 330 px away are teleported back to a spawn ring (200 px). Cap is 150 enemies (boss summons may exceed it by up to 20).
 
 ### Director (`Game.director`)
-Spawn rate per second: `0.75 + 0.02t + (t/60)^1.6 × 0.5`, ×0.55 while the boss lives. Kind weights: bat `max(0.25, 1−t/150)`, skel `min(1,t/40)×0.7`, ooze 0 until t=70, then up to 0.5.
-Scripted events: **40 s** bat swarm line, **95 s** ring of 26 skeletons, **150 s** two bat swarms, **190 s** ring of 12 oozes + 14 skeletons, **240 s** boss.
+Standard spawn rate follows the 20-minute curve in `data/modes.py` (0.65/s base, gradually rising to about 4.3/s at 20 minutes, ×0.55 while a boss lives); non-boss HP grows as `1 + t/600` before stage multipliers. Kind weights: bat `max(0.25, 1−t/150)`, skel `min(1,t/40)×0.7`, ooze 0 until t=70, then up to 0.5.
+Standard scripted events include the 40 s bat line, 95 s skeleton ring, recurring twists and enemy waves about every 45–90 seconds through the late game, and six staged bosses at 3:00, 6:00, 9:00, 12:00, 15:00, and 19:00. Infinity schedules a boss every five minutes, and boss HP increases by 15% of base per Infinity round so recurring bosses keep scaling.
 
 ### Boss AI (`boss_ai`)
 Approaches to ~70 px, then strafes. Cycles 3 bullet patterns (14-ring, 5-spread aimed, double ring), every 2.5 s (1.7 s under 50% HP). Summons 6 skeletons every 7.5 s (5 s in phase 2). Phase 2 under 50% HP gives ×1.5 speed. Bullets do 12 damage. Boss knockback is ×0.12.

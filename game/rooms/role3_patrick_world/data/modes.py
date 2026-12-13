@@ -44,6 +44,14 @@ MODES = {
              "enemies": ["wraith", "crypt_hound", "ember_adept", "mire_wisp", "cinder_husk"]},
         ],
         "next_boss_delay": 7.0,
+        "duration_target": 1200,
+        "spawn_curve": {
+            "base": 0.65, "linear_per_second": 0.001,
+            "power_seconds": 180, "power": 1.2,
+            "power_coefficient": 0.25, "cap": 4.5,
+        },
+        "hp_scale_seconds": 600,
+        "boss_hp_scale": 0.15,
         "enemy_phases": [
             {
                 "hp_mul": 1.2,
@@ -104,10 +112,53 @@ MODES = {
                 "twist": "armored_round",
             },
             {
-                "id": "lich_240", "t": 240, "type": "boss",
+                "id": "lich_180", "t": 180, "type": "boss",
                 "boss": "boss", "boss_id": "lich", "spawn_radius": 150,
                 "banner": "THE LICH AWAKENS", "banner_color": "purple", "banner_duration": 3.2,
             },
+            {"id": "wave_285", "t": 285, "type": "line", "kind": "bat", "count": 16,
+             "sides": 2, "spawn_radius": 195, "spacing": 9, "banner": "BAT SWARM!", "banner_color": "pink"},
+            {"id": "wave_330", "t": 330, "type": "ring", "kind": "skel", "count": 22,
+             "radius": 190, "banner": "BONE CIRCLE!", "banner_color": "red"},
+            {"id": "warden_360", "t": 360, "type": "boss", "boss": "boss", "boss_id": "bone_warden",
+             "spawn_radius": 150, "banner": "THE WARDEN RISES!", "banner_color": "purple"},
+            {"id": "twist_420", "t": 420, "type": "twist", "twist": "swarm"},
+            {"id": "wave_465", "t": 465, "type": "ring", "kind": "ooze", "count": 9,
+             "radius": 190, "extra": {"kind": "skel", "count": 14, "radius": 220},
+             "banner": "CRYPT SURGE!", "banner_color": "green"},
+            {"id": "wave_510", "t": 510, "type": "line", "kind": "shooter", "count": 8,
+             "sides": 1, "spawn_radius": 210, "spacing": 15, "banner": "SPITTER LINE!", "banner_color": "yellow"},
+            {"id": "matriarch_540", "t": 540, "type": "boss", "boss": "boss", "boss_id": "crypt_matriarch",
+             "spawn_radius": 150, "banner": "THE MATRIARCH STIRS!", "banner_color": "purple"},
+            {"id": "wave_600", "t": 600, "type": "ring", "world": 2, "world_offset": 60, "kind": "wraith", "count": 18,
+             "radius": 210, "banner": "WRAITHS RISE!", "banner_color": "cyan"},
+            {"id": "twist_660", "t": 660, "type": "twist", "twist": "fast_round"},
+            {"id": "wave_690", "t": 690, "type": "ring", "world": 2, "world_offset": 150, "kind": "crypt_hound", "count": 12,
+             "radius": 195, "extra": {"kind": "ember_adept", "count": 8, "radius": 225},
+             "banner": "ASHEN HUNT!", "banner_color": "orange"},
+            {"id": "colossus_720", "t": 720, "type": "boss", "boss": "boss", "boss_id": "ash_colossus",
+             "spawn_radius": 150, "banner": "THE COLOSSUS AWAKENS!", "banner_color": "purple"},
+            {"id": "wave_780", "t": 780, "type": "line", "world": 2, "world_offset": 240, "kind": "wraith", "count": 13,
+             "sides": 2, "spawn_radius": 210, "spacing": 12, "banner": "WRAITH SWARM!", "banner_color": "cyan"},
+            {"id": "wave_840", "t": 840, "type": "ring", "world": 2, "world_offset": 300, "kind": "cinder_husk", "count": 12,
+             "radius": 205, "extra": {"kind": "mire_wisp", "count": 5, "radius": 235},
+             "banner": "ASHEN AMBUSH!", "banner_color": "orange"},
+            {"id": "twist_870", "t": 870, "type": "twist", "twist": "armored_round"},
+            {"id": "matron_900", "t": 900, "type": "boss", "boss": "boss", "boss_id": "mire_matron",
+             "spawn_radius": 150, "banner": "THE MIRE MATRON!", "banner_color": "purple"},
+            {"id": "wave_960", "t": 960, "type": "ring", "world": 2, "world_offset": 420, "kind": "crypt_hound", "count": 14,
+             "radius": 200, "extra": {"kind": "ember_adept", "count": 10, "radius": 230},
+             "banner": "DEPTHS UNLEASHED!", "banner_color": "orange"},
+            {"id": "wave_1020", "t": 1020, "type": "line", "world": 2, "world_offset": 480, "kind": "wraith", "count": 16,
+             "sides": 2, "spawn_radius": 215, "spacing": 12, "banner": "WRAITH SWARM!", "banner_color": "cyan"},
+            {"id": "twist_1050", "t": 1050, "type": "twist", "twist": "swarm"},
+            {"id": "wave_1080", "t": 1080, "type": "ring", "world": 2, "world_offset": 540, "kind": "cinder_husk", "count": 14,
+             "radius": 205, "extra": {"kind": "mire_wisp", "count": 6, "radius": 235},
+             "banner": "FINAL DESCENT!", "banner_color": "orange"},
+            {"id": "wave_1110", "t": 1110, "type": "ring", "world": 2, "world_offset": 570, "kind": "crypt_hound", "count": 16,
+             "radius": 215, "banner": "THE HUNT CLOSES IN!", "banner_color": "red"},
+            {"id": "rift_stalker_1140", "t": 1140, "type": "boss", "boss": "boss", "boss_id": "rift_stalker",
+             "spawn_radius": 150, "banner": "RIFT STALKER!", "banner_color": "purple", "banner_duration": 3.2},
         ],
     },
     "infinity": {
@@ -122,6 +173,31 @@ MODES = {
         "spawn_rate_cap": 3.5,
         "speed_mul_cap": 1.4,
         "hp_mul_cap": 6.0,
-        "boss_hp_mul_cap": 3.0,
+        "boss_hp_per_round": 0.15,
     },
 }
+
+# Keep scripted processing chronological for catch-up frames and regression checks.
+MODES["standard"]["events"].sort(key=lambda event: event["t"])
+
+
+def infinity_boss_hp_multiplier(round_number):
+    """Boss HP rises 15% of base per Infinity round, including repeat visits."""
+    return 1.0 + MODES["infinity"]["boss_hp_per_round"] * max(0, int(round_number))
+
+
+def standard_spawn_rate(elapsed_seconds):
+    """Gentle 20-minute spawn curve; scripted waves add readable pressure spikes."""
+    t = max(0.0, float(elapsed_seconds))
+    curve = MODES["standard"]["spawn_curve"]
+    rate = (curve["base"] + curve["linear_per_second"] * t +
+            curve["power_coefficient"] * (t / curve["power_seconds"]) ** curve["power"])
+    return min(curve["cap"], rate)
+
+
+def standard_enemy_hp_multiplier(elapsed_seconds):
+    return 1.0 + max(0.0, float(elapsed_seconds)) / MODES["standard"]["hp_scale_seconds"]
+
+
+def standard_event_due_time(event, world_started_at):
+    return max(event["t"], float(world_started_at) + event.get("world_offset", 0))

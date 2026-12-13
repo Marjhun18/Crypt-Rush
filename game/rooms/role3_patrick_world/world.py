@@ -4,7 +4,9 @@ from ...entities import *
 from .enemy import Enemy
 from .data.enemies import ENEMIES
 from .data.bosses import BOSSES
-from .data.modes import MODES, TWISTS
+from .data.modes import (MODES, TWISTS, infinity_boss_hp_multiplier,
+                         standard_enemy_hp_multiplier, standard_event_due_time,
+                         standard_spawn_rate)
 
 
 def _move_wavering_chaser(enemy, dt, ux, uy, speed_mul=1.0, distance=0.0):
@@ -35,7 +37,8 @@ ENEMY_AI = {
     "keep_distance": _move_keep_distance,
 }
 
-BANNER_COLORS = {"pink": PINK, "red": RED, "purple": PURPLE, "yellow": YELLOW}
+BANNER_COLORS = {"pink": PINK, "red": RED, "purple": PURPLE, "yellow": YELLOW,
+                 "green": GREEN, "cyan": CYAN, "orange": ORANGE}
 
 
 class WorldMixin:
@@ -52,6 +55,7 @@ class WorldMixin:
         self.standard_boss_index = -1
         self.standard_enemy_phase = 0
         self.world_index = 1
+        self.standard_world_started_at = 0.0
         self.standard_next_boss_time = None
         self.bosses_killed = 0
         self.kills = 0
@@ -99,6 +103,7 @@ class WorldMixin:
                            if world["starts_at_boss_index"] == phase_index), None)
         if next_world and self.world_index != next_world["id"]:
             self.world_index = next_world["id"]
+            self.standard_world_started_at = self.time
             for enemy in self.enemies:
                 if enemy.kind != "boss" and not enemy.dead:
                     enemy.dead = True
@@ -118,8 +123,8 @@ class WorldMixin:
     def spawn_enemy(self, kind, x, y, boss_id=None):
         if self.mode == "infinity":
             if kind == "boss":
-                hpm = min(MODES["infinity"]["boss_hp_mul_cap"],
-                          1.0 + 0.15 * self.infinity_round)
+                # Endless scaling keeps recurring bosses tougher at every return.
+                hpm = infinity_boss_hp_multiplier(self.infinity_round)
             else:
                 round_count = self.infinity_round
                 if round_count <= 15:
@@ -128,9 +133,10 @@ class WorldMixin:
                     hpm = 4.75 + 1.25 * (1 - math.exp(-(round_count - 15) / 20.0))
                 hpm = min(MODES["infinity"]["hp_mul_cap"], hpm)
         else:
-            hpm = 1.0 if kind == "boss" else 1 + self.time / 80.0
+            hpm = 1.0 if kind == "boss" else standard_enemy_hp_multiplier(self.time)
             if kind == "boss" and boss_id:
-                hpm = BOSSES[boss_id].get("hp_mul", 1.0)
+                hpm = (MODES["standard"]["boss_hp_scale"] *
+                       BOSSES[boss_id].get("hp_mul", 1.0))
             elif self.standard_enemy_phase:
                 phase = MODES["standard"]["enemy_phases"][self.standard_enemy_phase - 1]
                 hpm *= phase["hp_mul"]
@@ -195,23 +201,13 @@ class WorldMixin:
                 self.active_twist = None
         if self.end_timer is not None:
             return
-        if (self.mode == "standard" and self.standard_next_boss_time is not None and
-                t >= self.standard_next_boss_time):
-            boss_id = MODES["standard"]["boss_sequence"][self.standard_boss_index]
-            boss = BOSSES[boss_id]
-            self.boss = self.spawn_enemy(boss["enemy_kind"], *self.ring_pos(150),
-                                         boss_id=boss_id)
-            self.standard_next_boss_time = None
-            self.show_banner("%s APPROACHES!" % boss["name"], PURPLE, 3.0)
-            self.audio.play("boss")
-            self.audio.music("boss")
         if self.mode == "infinity":
             self.update_infinity_round()
             self.spawn_queued_boss()
             inf = MODES["infinity"]
             rate = 1.0 + 0.12 * self.infinity_round
         else:
-            rate = 0.75 + t * 0.02 + (t / 60.0) ** 1.6 * 0.5
+            rate = standard_spawn_rate(t)
         if self.boss:
             rate *= 0.55
         if self.active_twist:
@@ -229,7 +225,14 @@ class WorldMixin:
             events = MODES["standard"]["events"]
             for event in events:
                 event_id = event["id"]
-                if t >= event["t"] and event_id not in self.done_events:
+                event_time = standard_event_due_time(event, self.standard_world_started_at)
+                if (event.get("world", self.world_index) != self.world_index or
+                        (event.get("type") == "boss" and
+                         (self.boss is not None or
+                          (self.standard_next_boss_time is not None and
+                           t < self.standard_next_boss_time)))):
+                    continue
+                if t >= event_time and event_id not in self.done_events:
                     self.done_events.add(event_id)
                     self.run_event(event)
 
@@ -317,6 +320,7 @@ class WorldMixin:
         elif event["type"] == "boss":
             boss_id = event.get("boss_id", ENEMIES[event["boss"]].get("boss_id"))
             self.standard_boss_index = MODES["standard"]["boss_sequence"].index(boss_id)
+            self.standard_next_boss_time = None
             self.boss = self.spawn_enemy(event["boss"], *self.ring_pos(event["spawn_radius"]),
                                          boss_id=boss_id)
             self.audio.play("boss")

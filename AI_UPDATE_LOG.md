@@ -458,3 +458,9 @@ questions, or planning-only replies when no files changed.
 - Changed: game/art.py now imports the expanded icon builder from game/skill_icons.py instead of resolving the older limited builder from game/shared.py. Added a Hailstorm ring-volley icon so the super card also has artwork.
 - Validation: reviewed the current skill/super IDs against the icon builder; git diff --check passed. Automated tests and in-game rendering were not run.
 - Follow-up: inspect level-up cards in the running game on desktop and Android, including all expanded skills and Hailstorm.
+
+### 2026-12-13 - Record Room 4 emergency assistance for Room 3
+- Room/owner: Room 3 / Patrick Paton-og; emergency assistant Codex AI (Room 4 / Marjhun), owner unchanged.
+- Changed: `game/rooms/role3_patrick_world/CLAIM_STATUS.md` records the narrow approved scope: reduce base BAT speed by 1% (70 to 69.3), on separate branch `assist/room4-bat-speed`.
+- Validation: pulled latest `origin/main` before work; confirmed Room 3 remains CLAIMED by Patrick. No feature code/test changes in this lock-record step.
+- Follow-up: implement the data change, test, then publish this assistance branch for the Room 3 owner to review.

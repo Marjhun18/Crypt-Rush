@@ -98,8 +98,11 @@ class CoreMixin:
         self.new_run(start=False)
 
     def _pointer_to_canvas(self, pos):
-        """Identity transform unless we scale manually."""
-        return pos
+        """Map window-space mouse coordinates to the stretched game canvas."""
+        window_w, window_h = self.window.get_size()
+        canvas_w, canvas_h = self.canvas.get_size()
+        return (int(pos[0] * canvas_w / max(1, window_w)),
+                int(pos[1] * canvas_h / max(1, window_h)))
 
     def _get_setting(self, key):
         value = self.settings[key]

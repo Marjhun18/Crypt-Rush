@@ -459,3 +459,17 @@ questions, or planning-only replies when no files changed.
 - Changed: `game/rooms/role2_justin_skills/expansion.py` now replenishes ambient gems around the explored route, biases new offscreen gems ahead of player movement, and prevents distant spawn-area gems suppressing replenishment; Eye cooldown decreases 2% per level and base Eye damage one-shots a 20-HP skeleton at level 1. `game/rooms/role2_justin_skills/content.py` reduces Magnetism from +45% to +10% per level. Updated `tests/test_expansion_field_and_eye.py` and `tests/test_role2_skills.py` for these changes.
 - Validation: `python -m unittest discover -s tests -v` using Python 3.13.14; 69 tests passed. One initial full-suite run exposed the old Magnetism expectation; updated it and reran the full suite successfully.
 - Follow-up: 1% Bat speed change belongs to claimed Room 3; requires explicit `assist room 3` before editing that room. No device playtest performed.
+
+
+### 2026-12-13 - Room 4: correct HUD placement, focus highlight, pointer scaling, and Watcher firing origin
+- Room/owner: Room 4 integration; Room 2 skill behavior changes remain within the existing Room 4 assistance scope.
+- Changed: `game/rooms/role4_marjhun_integration/ui.py` moves the gameplay KILLS counter to the right edge and changes result selection from the yellow accent bar to the white focus outline. `game/rooms/role4_marjhun_integration/core.py` maps physical mouse positions through the actual window-to-canvas scale so Settings targets respond on scaled/resized windows. `game/rooms/role2_justin_skills/expansion.py` shares the rendered eye positions with shot origins and starts Red Eye laser attacks at the eye.
+- Validation: targeted settings, pointer mapping, result selection, and eye tests passed. Full suite pending.
+- Follow-up: device mouse/touch testing not performed.
+
+
+### 2026-12-13 - Validation update: HUD, mouse scaling, result focus, and Eye origin
+- Room/owner: Room 4 integration; Room 2 assistance scope unchanged.
+- Changed: `AI_UPDATE_LOG.md` records the final validation result for the preceding update.
+- Validation: full suite `python -m unittest discover -s tests -q` passed 72/72 using Python 3.13.14; targeted mouse mapping/settings, white result focus, and Eye-origin regressions passed. `git diff --check` pending before commit.
+- Follow-up: verify mouse controls and visuals on the actual device/window; no device playtest performed.

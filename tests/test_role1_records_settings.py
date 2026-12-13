@@ -34,6 +34,13 @@ class RecordsSettingsTests(unittest.TestCase):
     def make_game(self):
         return game.Game()
 
+    @staticmethod
+    def window_pos(g, canvas_pos):
+        window_w, window_h = g.window.get_size()
+        canvas_w, canvas_h = g.canvas.get_size()
+        return (round(canvas_pos[0] * window_w / canvas_w),
+                round(canvas_pos[1] * window_h / canvas_h))
+
     def test_escape_opens_pause_without_immediately_resuming(self):
         g = self.make_game()
         g.set_state("play")
@@ -76,7 +83,15 @@ class RecordsSettingsTests(unittest.TestCase):
         revive = next(item for item in labels if item[0] == "REVIVE READY")
         kills = next(item for item in labels if item[0].startswith("KILLS "))
         self.assertEqual(revive[1:], (6, 30))
+        self.assertEqual(kills[1], g.canvas.get_width() - 6)
         self.assertGreater(kills[1], revive[1])
+
+    def test_window_pointer_maps_to_logical_canvas_coordinates(self):
+        g = self.make_game()
+        width, height = g.window.get_size()
+        canvas_w, canvas_h = g.canvas.get_size()
+        self.assertEqual(g._pointer_to_canvas((width // 2, height // 2)),
+                         (canvas_w // 2, canvas_h // 2))
 
     def test_settings_mouse_can_adjust_every_control_and_action(self):
         g = self.make_game()
@@ -84,7 +99,7 @@ class RecordsSettingsTests(unittest.TestCase):
         screen = g.kit.stack[-1]
 
         def click(widget):
-            pos = (widget.rect.centerx, widget.rect.centery)
+            pos = self.window_pos(g, (widget.rect.centerx, widget.rect.centery))
             g.kit.handle_event(pygame.event.Event(
                 pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
             g.kit.handle_event(pygame.event.Event(
@@ -94,7 +109,7 @@ class RecordsSettingsTests(unittest.TestCase):
         toggles = [widget for widget in screen.widgets if isinstance(widget, Toggle)]
         for widget in sliders:
             x = widget.track.x + widget.track.w * 3 // 4
-            pos = (x, widget.track.centery)
+            pos = self.window_pos(g, (x, widget.track.centery))
             g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
             g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
         self.assertAlmostEqual(g.settings["master_volume"], 0.75)
@@ -116,6 +131,7 @@ class RecordsSettingsTests(unittest.TestCase):
 
     def test_settings_layout_adapts_to_portrait_and_keeps_mouse_targets_visible(self):
         g = self.make_game()
+        g.canvas = pygame.Surface((180, 320))
         g.kit.resize(180, 320)
         g.kit.open_settings()
         screen = g.kit.stack[-1]
@@ -124,11 +140,29 @@ class RecordsSettingsTests(unittest.TestCase):
         screen.draw(pygame.Surface((180, 320)))
         reset = next(widget for widget in screen.widgets
                      if type(widget) is Button and widget.label == "RESET DEFAULTS")
-        pos = (reset.rect.centerx, reset.rect.centery)
+        pos = self.window_pos(g, (reset.rect.centerx, reset.rect.centery))
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
         g.kit.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=pos))
         confirmation = g.kit.stack[-1]
         self.assertTrue(all(bounds.contains(widget.rect) for widget in confirmation.widgets))
+
+    def test_result_selection_uses_white_outline_not_yellow_bar(self):
+        g = self.make_game()
+        g.result = {"won": False, "mode": "standard", "time": 15,
+                    "new_time": False, "kills": 2, "new_kills": False,
+                    "level": 1, "gold": 0}
+        g.set_state("gameover")
+        g.state_t = 1.0
+        focused_styles = []
+        original_draw = Button.draw
+
+        def capture(self, *args, **kwargs):
+            focused_styles.append((args[2], self.subtle))
+            return original_draw(self, *args, **kwargs)
+
+        with patch.object(Button, "draw", capture):
+            g.draw_result(g.canvas)
+        self.assertEqual(focused_styles[0], (True, False))
 
     def test_result_screen_continue_and_exit_are_mobile_tappable(self):
         g = self.make_game()
@@ -305,6 +339,7 @@ class RecordsSettingsTests(unittest.TestCase):
         track = music_slider.track
         px = track.x + int(track.w * 0.45)
         py = track.centery
+        px, py = self.window_pos(g, (px, py))
         g.kit.handle_event(pygame.event.Event(
             pygame.MOUSEBUTTONDOWN, pos=(px, py), button=1))
         g.kit.handle_event(pygame.event.Event(

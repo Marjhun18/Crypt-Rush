@@ -299,6 +299,8 @@ class ExpansionMixin:
         branch = self.skill_evolutions.get("eye")
         if not branch:
             self.expansion_clock["eye"] = max(0.70, (2.0 - level * 0.14) * (1.0 - 0.02 * level))
+            eye_origins = [(self.p.x + dx, self.p.y + dy)
+                           for dx, dy in self._watcher_eye_offsets(level)]
             targets = sorted((enemy for enemy in self.enemies if not enemy.dead),
                              key=lambda enemy: (enemy.x - self.p.x) ** 2 + (enemy.y - self.p.y) ** 2)
             targets = [enemy for enemy in targets
@@ -307,29 +309,31 @@ class ExpansionMixin:
                 shot_count = min(level, 8)
                 for i in range(shot_count):
                     target = targets[i % len(targets)]
-                    angle = math.atan2(target.y - self.p.y, target.x - self.p.x)
+                    ox, oy = eye_origins[i % len(eye_origins)]
+                    angle = math.atan2(target.y - oy, target.x - ox)
                     if len(targets) == 1 and shot_count > 1:
                         angle += (i - (shot_count - 1) / 2.0) * 0.035
                     vx, vy = math.cos(angle) * 270, math.sin(angle) * 270
                     # One-shot a base 20-HP skeleton at level one; later levels scale modestly.
                     damage = (20 + (level - 1) * 2) * self.p.dmg_mult
-                    self.eye_fx.append({"kind": "shot", "x": self.p.x, "y": self.p.y,
+                    self.eye_fx.append({"kind": "shot", "x": ox, "y": oy,
                                         "vx": vx, "vy": vy, "dmg": damage, "t": 0.78})
                 self.audio.play("eye_shot")
             return
         if branch == "red":
             self.expansion_clock["eye"] = 4.6 * (1.0 - 0.02 * level)
+            eye_x, eye_y = self.p.x, self.p.y - 17
             target = self.nearest_enemy(240)
             if target:
-                dx, dy = target.x - self.p.x, target.y - self.p.y
+                dx, dy = target.x - eye_x, target.y - eye_y
                 length = math.hypot(dx, dy) or 1
                 ux, uy = dx / length, dy / length
-                end = (self.p.x + ux * 260, self.p.y + uy * 260)
-                self.eye_fx.append({"kind": "laser", "a": (self.p.x, self.p.y), "b": end, "t": 0.2})
+                end = (eye_x + ux * 260, eye_y + uy * 260)
+                self.eye_fx.append({"kind": "laser", "a": (eye_x, eye_y), "b": end, "t": 0.2})
                 for enemy in self.enemies:
                     if enemy.dead:
                         continue
-                    ex, ey = enemy.x - self.p.x, enemy.y - self.p.y
+                    ex, ey = enemy.x - eye_x, enemy.y - eye_y
                     along = ex * ux + ey * uy
                     side = abs(ex * uy - ey * ux)
                     if 0 <= along <= 260 and side < enemy.r + 5:
@@ -501,6 +505,18 @@ class ExpansionMixin:
             self.p.hp = min(self.p.maxhp, self.p.hp + 0.35 * level)
             self.siphon_cd = 0.65
 
+    def _watcher_eye_offsets(self, level):
+        """Return pixel offsets shared by the Watcher sprite and its shots."""
+        eye_count = 1 if self.skill_evolutions.get("eye") else min(8, level)
+        if eye_count == 1:
+            return [(0, -17)]
+        offsets = []
+        for i in range(eye_count):
+            angle = math.pi + math.pi * i / (eye_count - 1)
+            offsets.append((int(math.cos(angle) * 17),
+                            int(math.sin(angle) * 15 - 2)))
+        return offsets
+
     def draw_expansion_world(self, surf):
         if not self.p:
             return
@@ -509,18 +525,12 @@ class ExpansionMixin:
         eye_level = self.p.upg.get("eye", 0)
         if eye_level:
             branch = self.skill_evolutions.get("eye")
-            eye_count = 1 if branch else min(8, eye_level)
             branch_color = {"red": (255, 72, 72), "purple": (195, 100, 255),
                             "amber": (255, 195, 62)}.get(branch, (190, 120, 255))
             eye_size = 3 if branch else 2
             px, py = int(self.p.x - cx), int(self.p.y - cy)
-            for i in range(eye_count):
-                if eye_count == 1:
-                    ex, ey = px, py - 17
-                else:
-                    angle = math.pi + math.pi * i / (eye_count - 1)
-                    ex = int(px + math.cos(angle) * 17)
-                    ey = int(py + math.sin(angle) * 15 - 2)
+            for dx, dy in self._watcher_eye_offsets(eye_level):
+                ex, ey = px + dx, py + dy
                 # A compact pixel eye (not a floating orb): dark outline,
                 # narrow colored shell, and a bright pupil/highlight.
                 pygame.draw.polygon(surf, BLACK, ((ex - eye_size - 1, ey),

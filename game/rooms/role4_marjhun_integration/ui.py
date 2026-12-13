@@ -244,7 +244,7 @@ class UIMixin:
             fps = int(self.clock.get_fps()) if hasattr(self, 'clock') and self.clock else 0
             draw_text(surf, "FPS %d" % fps, W - 6, 5, YELLOW, 1, "r")
         # Keep the run counter grouped with the top-right controls, below pause.
-        draw_text(surf, "KILLS %d" % self.kills, self.kit.hud_rect.x - 4, 30, WHITE, 1, "r")
+        draw_text(surf, "KILLS %d" % self.kills, W - 6, 30, WHITE, 1, "r")
         if self.p.revive:
             # Pair it across the screen from KILLS; stacking both labels near
             # the pause control caused them to collide at the default scale.
@@ -343,7 +343,7 @@ class UIMixin:
                 style = "primary" if action in ("again", "infinity") else "normal"
                 hovered = index == self.result_hover
                 focused = hovered or index == self.result_focus
-                Button(rect, label, None, style, 1, 145, subtle=True).draw(
+                Button(rect, label, None, style, 1, 145, subtle=False).draw(
                     surf, draw_text, focused, False)
 
     def draw_splash(self, surf):

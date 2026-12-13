@@ -64,9 +64,23 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
             p=SimpleNamespace(x=0.0, y=0.0, dmg_mult=1.0),
             enemies=[], eye_fx=[], skill_evolutions={},
             expansion_clock={"eye": 0.0}, audio=SilentAudio(),
+            _watcher_eye_offsets=lambda level: ExpansionMixin._watcher_eye_offsets(game, level),
         )
         ExpansionMixin._cast_eye(game, 1)
         self.assertAlmostEqual(game.expansion_clock["eye"], 1.86 * 0.98)
+
+    def test_red_eye_laser_starts_at_head_eye_not_player_center(self):
+        enemy = SimpleNamespace(x=600.0, y=350.0, r=4, dead=False)
+        game = SimpleNamespace(
+            p=SimpleNamespace(x=500.0, y=350.0, dmg_mult=1.0),
+            enemies=[enemy], eye_fx=[], skill_evolutions={"eye": "red"},
+            expansion_clock={"eye": 0.0}, audio=SilentAudio(),
+            nearest_enemy=lambda _radius: enemy,
+            hurt_enemy=lambda *_args: None,
+        )
+        ExpansionMixin._cast_eye(game, 8)
+        self.assertEqual(game.eye_fx[0]["kind"], "laser")
+        self.assertEqual(game.eye_fx[0]["a"], (500.0, 333.0))
 
     def test_base_eye_shot_visibly_hits_and_damages_nearby_enemy(self):
         enemy = SimpleNamespace(x=590.0, y=350.0, r=4, dead=False)
@@ -76,11 +90,13 @@ class ExpansionFieldAndEyeTests(unittest.TestCase):
             enemies=[enemy], eye_fx=[], skill_evolutions={},
             expansion_clock={"eye": 0.0}, audio=SilentAudio(),
             hurt_enemy=lambda target, damage, _kx, _ky: damages.append((target, damage)),
+            _watcher_eye_offsets=lambda level: ExpansionMixin._watcher_eye_offsets(game, level),
         )
 
         ExpansionMixin._cast_eye(game, 1)
 
         self.assertEqual(game.eye_fx[0]["kind"], "shot")
+        self.assertEqual((game.eye_fx[0]["x"], game.eye_fx[0]["y"]), (500.0, 333.0))
         self.assertGreater(game.eye_fx[0]["t"], 0)
         ExpansionMixin._advance_eye_fx(game, 0.3)
         ExpansionMixin._advance_eye_fx(game, 0.04)
